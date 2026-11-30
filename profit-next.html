@@ -336,6 +336,25 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .pbtn:hover{filter:brightness(1.08)} .pbtn:active{transform:scale(.97)}
 .pbtn.sec2{background:var(--ghost);color:var(--fg)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+/* 厨房チャレンジのくわしい表（profit.html の表を そのまま読んで この見た目にする） */
+.kx{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;border:1px solid var(--line);background:var(--card);overscroll-behavior-x:contain}
+.kx table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+.kx th,.kx td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+.kx th{font-size:12.5px;font-weight:700;color:var(--fg2);vertical-align:bottom}
+.kx th:first-child,.kx td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--card);min-width:7.4em;max-width:9.5em;white-space:normal;box-shadow:1px 0 0 var(--line)}
+.kx tbody tr[data-store]{cursor:pointer}
+.kx td:not(:first-child),.kx th:not(:first-child){white-space:nowrap}.kx td[colspan]{white-space:normal;text-align:left}
+.kx .kcp-sub{display:block;font-size:12px;color:var(--fg2);font-weight:400}
+.kx .kcp-v{font-weight:800;color:var(--warn)}.kx .kcp-v0{font-weight:700;color:var(--bad)}
+.kx .kcp-ng{font-size:12px;color:var(--bad);background:var(--bad-bg);border-radius:6px;padding:3px 6px;margin-top:4px;line-height:1.4;min-width:9.5em;white-space:normal;text-align:left}
+.kx .kcp-wait{color:var(--warn);font-size:12px;font-weight:700}.kx .kcp-fut{color:var(--fg3);font-size:12px}
+.kx .kcp-tot{font-weight:800}.kx tfoot td{border-bottom:0;border-top:2px solid var(--fg3)}
+.kx .kce-good{color:var(--good);font-weight:800}.kx .kce-bad{color:var(--bad);font-weight:800}
+.kx .kce-judge,.kx .kc-st{display:inline-block;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:800;white-space:nowrap}
+.kx .kce-judge.ok,.kx .kc-on{background:var(--good-bg);color:var(--good)}.kx .kce-judge.ng{background:var(--bad-bg);color:var(--bad)}.kx .kce-judge.mid,.kx .kc-pre{background:var(--warn-bg);color:var(--warn)}
+.kxhow{font-size:14px;line-height:1.8;color:var(--fg2);margin-top:14px}.kxhow b{color:var(--fg)}
+.kxbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.kxbtns .pbtn{flex:1 1 240px;background:rgba(255,255,255,.14);color:#f5f5f7}
 .alertbox{border-radius:18px;padding:16px 18px;background:var(--warn-bg);color:var(--fg);font-size:15px;line-height:1.6;margin-bottom:18px}
 .alertbox b{color:var(--warn)}.alertbox small{display:block;margin-top:6px;font-size:13px;line-height:1.6}
 .fold summary{min-height:52px;list-style:none;display:inline-flex;align-items:center;gap:10px;padding:0 20px;border-radius:999px;background:var(--card);
@@ -813,7 +832,7 @@ function pathHtml(path) {
       <div class="chart rv" style="--d:120ms"><div class="k" style="font-weight:700;margin:0 4px 10px">必要ラインとの差の積み上げ（万円）</div><div id="ch2"></div>
         <div class="legend" style="margin:10px 4px 0"><span><i class="ln" style="background:var(--fg3)"></i>このまま</span><span><i class="ln" style="background:var(--good)"></i>上限まで下げた場合</span><span><i class="ln" style="background:var(--fg);height:1px"></i>0＝必要ライン</span></div></div>
     </div>
-    <p class="note rv">「このまま」＝これからの月も、今までと同じ予算達成率（${(path.ach * 100).toFixed(1)}%）だった場合。上限は ${esc(E.PLAN.start)}から段階で下げる（値引 ${E.PLAN.caps.A.join('→')}%・AICO ${E.PLAN.caps.B.join('→')}% など）。${last ? `6月の予算は ${man(last.bud)}万円。` : ''}</p>
+    <p class="note rv">「このまま」＝売変率が今のままの場合（前の予算［売変4.0%］に、10・11月の達成率 ${(path.ach * 100).toFixed(1)}% をかける。社内資料と同じ計算）。上限は ${esc(E.PLAN.start)}から段階で下げる（値引 ${E.PLAN.caps.A.join('→')}%・AICO ${E.PLAN.caps.B.join('→')}% など）。${last ? `6月の予算は ${man(last.bud)}万円。` : ''}</p>
   </div></section>`;
 }
 // ---------- ⑧ の下：組織の売変率のうごき（2026-11-24〜） ----------
@@ -1301,6 +1320,22 @@ function cardsOf(sel) {
 function miniCards(cs, d0 = 0) {
   return `<div class="mini">${cs.map((c, i) => `<div class="mc rv" style="--d:${d0 + i * 60}ms"><div class="k">${esc(c.h)}</div><div class="n ${c.n.length > 12 ? 'sm' : ''} ${c.cls || ''}">${esc(c.n)}</div><div class="s">${esc(c.s)}</div></div>`).join('')}</div>`;
 }
+let KX = {};
+// profit.html の表（table.kcp）を、この画面の色に合わせて読む。行を押すと その店のシートが開く
+function kxTable(t) {
+  if (!t) return '';
+  return '<div class="kx">' + t.outerHTML
+    .replace(/onclick="showStoreDetail\('([^']*)'\)"/g, (m, n) => `data-store="${esc(n)}" tabindex="0"`)
+    .replace(/color:#2e7d32/g, 'color:var(--good)').replace(/color:#c62828/g, 'color:var(--bad)').replace(/color:#(90a4ae|888)/g, 'color:var(--fg3)')
+    .replace(/ class="kcp( stick1)?"/, '') + '</div>';
+}
+function kxHow(el) { return el ? el.innerHTML.replace(/<span style="color:#888">[\s\S]*?<\/span>/g, '').replace(/ style="[^"]*"/g, '') : ''; }
+function openKx(k) {
+  const T = {eff: ['前と後の荒利益', 'チャレンジの前の月と、スタート後の1日平均'], cover: ['9品のうち 欠けている品', '12月1日からは、9品を全部そろえた週だけ支援あり'], week: ['週ごとの本部支援', '精算書に入る金額（原価）と、0円になった理由']}[k];
+  if (!T || !KX[k]) return;
+  const how = KX[k + 'How'];
+  openSheet('厨房チャレンジ：' + T[0], T[1] + '・' + who(), KX[k] + `<p class="note" style="margin-top:10px">表は横に動かせます。店の行を押すと、その店の数字が出ます。</p>` + (how ? `<div class="kxhow">${how}</div>` : ''));
+}
 function kitchenHtml() {
   runInEngine(['renderKcEffect', 'renderKcProg']);
   const eff = cardsOf('#kcEff .kcp-card'), prog = cardsOf('#kcProg .kcp-card');
@@ -1310,6 +1345,15 @@ function kitchenHtml() {
     if (td.length < 7) return {name, pre: true};
     return {name, judge: txt(tr.querySelector('.kce-judge')), net: txt(td[5].firstChild), month: txt(td[5].querySelector('.kcp-sub')), start: txt(td[0].querySelector('.kcp-sub'))};
   }).filter(r => r.name);
+  // くわしい表（今の画面と同じ中身）を 読んでおく。ボタンを押すと シートで開く
+  const kcTabs = [...W.document.querySelectorAll('#kcProg table.kcp')];
+  const wkT = kcTabs.find(t => t.querySelector('tfoot')), cvT = kcTabs.find(t => !t.querySelector('tfoot'));
+  const cvNote = cvT && cvT.closest('.table-wrap').nextElementSibling;
+  KX = {
+    eff: kxTable(W.document.querySelector('#kcEff table.kcp')), effHow: kxHow(W.document.querySelector('#kcEff .kcp-how')),
+    cover: kxTable(cvT), coverHow: cvNote && cvNote.classList.contains('nb-mini') ? esc(txt(cvNote)) : '',
+    week: kxTable(wkT), weekHow: kxHow(W.document.querySelector('#kcProg .kcp-how')),
+  };
   // 9品のカード（profit.html の kcCoverHtml が #kcProg の先頭に出す分）と、支援の進み具合のカードを分ける
   const cov = prog.filter(c => /9品|12月/.test(c.h)), prog2 = prog.filter(c => !/9品|12月/.test(c.h));
   if (cov[0]) cov[0].cls = '';
@@ -1327,7 +1371,7 @@ function kitchenHtml() {
       ? `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'l v'"><div class="l">${esc(r.name)}</div><div class="v mut" style="font-size:14px">まだデータなし</div></div>`
       : `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'l v'"><div class="l">${esc(r.name)} <span class="cchip ${jc(r.judge)}" style="background:var(--${jc(r.judge)}-bg);color:var(--${jc(r.judge)})">${esc(r.judge)}</span><br><small>${esc(r.start)}</small></div><div class="v ${/^−/.test(r.net) ? 'bad' : 'good'}">${esc(r.net)}<br><small class="mut" style="font-size:13px;font-weight:500">${esc(r.month)}</small></div></div>`).join('')}</div>` : ''}
     ${prog2.length ? `<h3 class="h3 rv">本部支援の進み具合<small>本部の週ごとのレポートから（精算書に入る金額・原価）</small></h3>${miniCards(prog2)}` : ''}
-    <a class="more" href="profit.html#kitchen">週ごとの表は今の画面で</a>
+    <div class="kxbtns rv">${KX.eff ? '<button type="button" class="pbtn" data-kx="eff">前と後の荒利益をくわしく</button>' : ''}${KX.cover ? '<button type="button" class="pbtn" data-kx="cover">9品のうち欠けている品</button>' : ''}${KX.week ? '<button type="button" class="pbtn" data-kx="week">週ごとの支援と 0円の理由</button>' : ''}</div>
   </div></section>`;
 }
 // ゴースト売上のセル＝行の最後のセル（profit.html の grTd）。レポートなしの行（店名・案内・ゴーストの3セル）でも読む。
@@ -1613,8 +1657,9 @@ function setSC(s) {
 }
 function bindGlobal() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana]');
+    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx]');
     if (!t) return;
+    if (t.dataset.kx) { openKx(t.dataset.kx); return; }
     if (t.dataset.tana) { openTana(t.dataset.tana); return; }
     if (t.dataset.decl) { openDecl(t.dataset.decl, t.dataset.week); return; }
     if (t.dataset.copy) { const p = E.PROFIT.find(s => s.name === t.dataset.copy); copyText(E.nwStoreText(E.nwRow(p))); return; }
