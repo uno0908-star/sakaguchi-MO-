@@ -538,7 +538,7 @@ const ALERT_KIND={
   split:{lb:'1日に何回も分かれた勤務',w:'本当に分けて働いたか。ほかの日の分をまとめて入れていないか'},
   overlap:{lb:'同じ時間に2か所',w:'同じ人が同じ時間に2つの店にいることはできない。どちらかが入力ミスか、乗せ換え'},
   alias:{lb:'会社で把握している名義の勤務',w:'期限までになくす分（神田さんだけに表示）'},
-  genga:{lb:'名義の人の減額（5%・10%）の入れ忘れ・まちがい',w:'給与の「手当１」にマイナスで入れる。入れ忘れ・率ちがいは給与担当に直してもらう（神田さんだけに表示）'},
+  genga:{lb:'名義の人の減額（5%・10%）の入れ忘れ・まちがい',w:'給与の「手当１」にマイナスで入れる。入れ忘れ・率ちがいは 担当のSCが 給与担当に直してもらう（SCと神田さんに表示）'},
   roster:{lb:'名簿にいない人',w:'個店カルテ（名簿）に登録がない。新人の登録漏れか、だれの勤務か確認（神田さんだけに表示）'},
   kotsu:{lb:'交通費',w:'出勤した日数×往復の金額より多い／この店で働いていない。どの日の分か確認'},
   tatekae:{lb:'立替金',w:'何の立替か、レシートと理由を確認'},
@@ -546,14 +546,15 @@ const ALERT_KIND={
   teate:{lb:'手当',w:'有給なら有給の日数と合っているか。臨時・スキルなら、だれが決めた何の手当か確認'},
 };
 // 名簿にいない人・会社で把握している名義の人が関わるもの（adm）は管理者だけ
-function alertsOf(s){return (s.alerts||[]).filter(a=>ME.role==='admin'||(a.k!=='roster'&&!a.adm))}
+// 2026-11-30〜 減額の入れ忘れ・まちがい（genga）は SC が対応するので、SCにも見せる（神田さん）
+function alertsOf(s){return (s.alerts||[]).filter(a=>ME.role==='admin'||(a.k==='genga'&&ME.role==='sc')||(a.k!=='roster'&&!a.adm))}
 function alertCard(s){
   const L=alertsOf(s);
   if(!L.length) return '';
   const g={}; L.forEach(a=>(g[a.k]=g[a.k]||[]).push(a));
   const body=Object.keys(ALERT_KIND).filter(k=>g[k]).map(k=>`<div class="al">
       <div class="alh">${ALERT_KIND[k].lb} <span class="note">${g[k].length}件</span></div>
-      <ul>${g[k].map(a=>`<li><b>${esc(a.n)}</b>　${esc(a.t)}${a.adm&&a.k!=='alias'?' <span class="tag">神田さんだけ</span>':''}</li>`).join('')}</ul>
+      <ul>${g[k].map(a=>`<li><b>${esc(a.n)}</b>　${esc(a.t)}${a.adm&&a.k!=='alias'?(a.k==='genga'?' <span class="tag">SC・神田さん</span>':' <span class="tag">神田さんだけ</span>'):''}</li>`).join('')}</ul>
       <p class="note">→ ${ALERT_KIND[k].w}</p></div>`).join('');
   return `<div class="card alertcard"><h2>⚠ 確認してほしいこと（予算の多い少ないに関係なく）</h2>
     <p class="note">不正と決まったわけではありません。入力のあとが気になるものを機械的に拾っています。店長・SCは中身を確かめて、理由を「なぜ？ 来月どうする？」に書いてください。</p>
