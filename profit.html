@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>26年11月度 店利益着地シミュレーション（11/25時点）</title>
+<title>26年11月度 店利益着地シミュレーション（11/29時点）</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#f0f2f7;color:#1a1a2e;font-family:'Hiragino Sans','Meiryo',sans-serif;font-size:14px;min-height:100vh}
@@ -442,7 +442,7 @@ table.kp-mx{min-width:1100px}table.kp-mx thead th{font-size:12px;padding:6px 3px
 <body>
 
 <div class="top-bar">
-  <h1>店利益ダッシュボード　<span style="font-size:13px;opacity:.85">26年11月度・11/25時点</span></h1>
+  <h1>店利益ダッシュボード　<span style="font-size:13px;opacity:.85">26年11月度・11/29時点</span></h1>
   <div class="tab-row">
     <button class="tab-btn active" onclick="switchTab('now')">🧭 現在地・やること</button>
     <button class="tab-btn" onclick="switchTab('profit')">💰 店利益</button>
@@ -481,12 +481,12 @@ table.kp-mx{min-width:1100px}table.kp-mx thead th{font-size:12px;padding:6px 3px
   </div>
   <!-- 利益構造サマリー -->
   <div class="section" id="section-profit-analysis">
-    <div class="section-title">📊 利益構造 サマリー — 3秒で分かる要因分析　<span style="font-size:11px;font-weight:400;color:#888">11/25時点</span></div>
+    <div class="section-title">📊 利益構造 サマリー — 3秒で分かる要因分析　<span style="font-size:11px;font-weight:400;color:#888">11/29時点</span></div>
     <div id="profitAnalysisContent"></div>
   </div>
   <!-- カテゴリ別検証 -->
   <div class="section" id="section-cat-impact">
-    <div class="section-title">🔍 利益影響 カテゴリ別検証（廃棄連動）　<span style="font-size:11px;font-weight:400;color:#888">11/25時点</span></div>
+    <div class="section-title">🔍 利益影響 カテゴリ別検証（廃棄連動）　<span style="font-size:11px;font-weight:400;color:#888">11/29時点</span></div>
     <div id="catImpactContent"></div>
   </div>
   <div class="section">
@@ -675,7 +675,7 @@ const SC_MAP = {
 const SC_LIST = [...new Set(Object.values(SC_MAP))];
 
 // 現在表示中のデータの月度・時点（update_profit_final.py が日付置換で自動更新）
-const CUR_LABEL = {month:'26年11月度', date:'11/25時点'};
+const CUR_LABEL = {month:'26年11月度', date:'11/29時点'};
 
 // 週次スナップショット（古い→新しい）。更新スクリプトが毎週1件追記する
 const HISTORY = [
@@ -996,50 +996,50 @@ const HISTORY = [
 // kitchenSupportMonth=厨房支援金/月, kitchenSupportRate=厨房支援金率
 // miscExtra=雑益追加分(CN/TS店舗)
 const PROFIT = [
-  {name:'吹田警察署前', type:'CN', nisshu:459.598, yoy:107.61, yoyBudget:103.899, sales:13788, fjIncome:2170, fjBudget:2186, miscBudget:231, laborBudget:1104, otherExp:580, markdownActual:669, markdownBudget:405, hqSupport:5, hqKc:5, kitchenSalesDay:22.365, kitchenSupportMonth:53.676, kitchenSupportRate:0.08, miscExtra:221, miscExtraMin:0, landing:389, budget:389, diff:0, markdownAmount:3.06, nebiki:17.735, baihen3:33.584},
-  {name:'吹田朝日町', type:'CN', nisshu:633.58, yoy:109.2, yoyBudget:104.047, sales:19007, fjIncome:3266, fjBudget:3232, miscBudget:331, laborBudget:1303, otherExp:876, markdownActual:724, markdownBudget:563, hqSupport:10, hqKc:10, kitchenSalesDay:31.156, kitchenSupportMonth:93.469, kitchenSupportRate:0.1, miscExtra:156, miscExtraMin:0, landing:1118, budget:985, diff:133, markdownAmount:0.992, nebiki:26.648, baihen3:35.036},
-  {name:'池田市役所前', type:'TS', nisshu:384.901, yoy:108.25, yoyBudget:100.0, sales:11547, fjIncome:2214, fjBudget:2120, miscBudget:239, laborBudget:1118, otherExp:448, markdownActual:369, markdownBudget:315, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:17, miscExtraMin:0, landing:574, budget:517, diff:57, markdownAmount:1.738, nebiki:5.344, baihen3:18.557},
-  {name:'吹田青山台三丁目', type:'CN', nisshu:639.082, yoy:107.3, yoyBudget:103.98, sales:19172, fjIncome:3054, fjBudget:3141, miscBudget:269, laborBudget:1734, otherExp:891, markdownActual:715, markdownBudget:563, hqSupport:50, hqKc:0, kitchenSalesDay:25.709, kitchenSupportMonth:61.701, kitchenSupportRate:0.08, miscExtra:155, miscExtraMin:0, landing:340, budget:312, diff:28, markdownAmount:1.603, nebiki:19.161, baihen3:34.964},
-  {name:'五月ケ丘東', type:'CN', nisshu:352.36, yoy:85.74, yoyBudget:100.0, sales:10571, fjIncome:1626, fjBudget:1845, miscBudget:836, laborBudget:1074, otherExp:498, markdownActual:241, markdownBudget:360, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:30, miscExtraMin:274, landing:995, budget:791, diff:204, markdownAmount:0.663, nebiki:3.197, baihen3:11.84},
-  {name:'江坂東', type:'CN', nisshu:610.208, yoy:102.57, yoyBudget:104.119, sales:18306, fjIncome:2897, fjBudget:3081, miscBudget:283, laborBudget:1331, otherExp:747, markdownActual:793, markdownBudget:563, hqSupport:23, hqKc:7, kitchenSalesDay:27.011, kitchenSupportMonth:64.826, kitchenSupportRate:0.08, miscExtra:172, miscExtraMin:0, landing:687, budget:841, diff:-154, markdownAmount:3.638, nebiki:20.784, baihen3:39.855},
-  {name:'吹田豊津中学校前', type:'CN', nisshu:538.872, yoy:104.34, yoyBudget:104.008, sales:16166, fjIncome:3006, fjBudget:2983, miscBudget:249, laborBudget:1010, otherExp:743, markdownActual:616, markdownBudget:495, hqSupport:49, hqKc:3, kitchenSalesDay:25.782, kitchenSupportMonth:61.876, kitchenSupportRate:0.08, miscExtra:152, miscExtraMin:0, landing:1197, budget:1033, diff:164, markdownAmount:2.054, nebiki:16.149, baihen3:30.518},
-  {name:'豊中利倉東一丁目', type:'CN', nisshu:620.802, yoy:105.23, yoyBudget:104.02, sales:18624, fjIncome:2906, fjBudget:2945, miscBudget:259, laborBudget:1288, otherExp:750, markdownActual:775, markdownBudget:563, hqSupport:9, hqKc:9, kitchenSalesDay:23.366, kitchenSupportMonth:56.079, kitchenSupportRate:0.08, miscExtra:194, miscExtraMin:0, landing:684, budget:676, diff:8, markdownAmount:2.873, nebiki:20.469, baihen3:38.556},
-  {name:'豊中服部元町一丁目', type:'CN', nisshu:592.949, yoy:103.19, yoyBudget:103.952, sales:17788, fjIncome:2679, fjBudget:2953, miscBudget:270, laborBudget:1325, otherExp:662, markdownActual:718, markdownBudget:540, hqSupport:0, hqKc:0, kitchenSalesDay:21.48, kitchenSupportMonth:51.552, kitchenSupportRate:0.08, miscExtra:149, miscExtraMin:0, landing:535, budget:786, diff:-251, markdownAmount:2.572, nebiki:20.064, baihen3:35.665},
-  {name:'東淀川大道南', type:'CN', nisshu:523.688, yoy:110.65, yoyBudget:103.934, sales:15711, fjIncome:2513, fjBudget:2390, miscBudget:233, laborBudget:1735, otherExp:580, markdownActual:904, markdownBudget:450, hqSupport:76, hqKc:9, kitchenSalesDay:22.519, kitchenSupportMonth:54.044, kitchenSupportRate:0.08, miscExtra:296, miscExtraMin:0, landing:49, budget:-46, diff:95, markdownAmount:2.32, nebiki:33.063, baihen3:44.386},
-  {name:'大道南一丁目', type:'TS', nisshu:457.153, yoy:95.63, yoyBudget:103.958, sales:13715, fjIncome:2288, fjBudget:2472, miscBudget:296, laborBudget:1450, otherExp:652, markdownActual:666, markdownBudget:450, hqSupport:36, hqKc:36, kitchenSalesDay:16.704, kitchenSupportMonth:35.078, kitchenSupportRate:0.07, miscExtra:-31, miscExtraMin:0, landing:-118, budget:242, diff:-360, markdownAmount:2.306, nebiki:20.656, baihen3:33.045},
-  {name:'豊里六丁目', type:'TS', nisshu:386.449, yoy:101.42, yoyBudget:100.0, sales:11593, fjIncome:2029, fjBudget:2034, miscBudget:221, laborBudget:999, otherExp:411, markdownActual:440, markdownBudget:338, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:-1, miscExtraMin:0, landing:442, budget:551, diff:-109, markdownAmount:1.214, nebiki:10.484, baihen3:21.66},
-  {name:'東淀川豊里五丁目', type:'CN', nisshu:640.138, yoy:101.06, yoyBudget:104.05, sales:19204, fjIncome:2699, fjBudget:3151, miscBudget:270, laborBudget:1560, otherExp:647, markdownActual:893, markdownBudget:608, hqSupport:32, hqKc:10, kitchenSalesDay:26.67, kitchenSupportMonth:64.009, kitchenSupportRate:0.08, miscExtra:251, miscExtraMin:0, landing:307, budget:697, diff:-390, markdownAmount:3.479, nebiki:26.375, baihen3:44.511},
-  {name:'豊中原田南一丁目', type:'CN', nisshu:483.116, yoy:106.09, yoyBudget:103.871, sales:14493, fjIncome:2521, fjBudget:2546, miscBudget:236, laborBudget:1074, otherExp:561, markdownActual:694, markdownBudget:428, hqSupport:8, hqKc:8, kitchenSalesDay:21.661, kitchenSupportMonth:51.986, kitchenSupportRate:0.08, miscExtra:206, miscExtraMin:0, landing:754, budget:778, diff:-24, markdownAmount:2.697, nebiki:17.826, baihen3:34.574},
-  {name:'南金田二丁目', type:'CN', nisshu:793.753, yoy:110.39, yoyBudget:103.951, sales:23813, fjIncome:3611, fjBudget:3657, miscBudget:305, laborBudget:1718, otherExp:837, markdownActual:946, markdownBudget:675, hqSupport:138, hqKc:2, kitchenSalesDay:24.058, kitchenSupportMonth:57.738, kitchenSupportRate:0.08, miscExtra:86, miscExtraMin:0, landing:824, budget:859, diff:-35, markdownAmount:2.863, nebiki:24.197, baihen3:46.701},
-  {name:'豊中服部西町三丁目', type:'TS', nisshu:374.856, yoy:93.55, yoyBudget:100.0, sales:11246, fjIncome:2047, fjBudget:2111, miscBudget:231, laborBudget:1122, otherExp:460, markdownActual:314, markdownBudget:360, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:-12, miscExtraMin:0, landing:383, budget:414, diff:-31, markdownAmount:1.446, nebiki:5.733, baihen3:15.783},
-  {name:'箕面白島二丁目', type:'CN', nisshu:595.182, yoy:125.85, yoyBudget:104.202, sales:17855, fjIncome:2775, fjBudget:2530, miscBudget:222, laborBudget:1140, otherExp:544, markdownActual:857, markdownBudget:450, hqSupport:81, hqKc:6, kitchenSalesDay:28.916, kitchenSupportMonth:69.399, kitchenSupportRate:0.08, miscExtra:232, miscExtraMin:0, landing:884, budget:664, diff:220, markdownAmount:2.43, nebiki:22.892, baihen3:42.214},
-  {name:'吹田垂水三丁目', type:'CN', nisshu:312.772, yoy:93.96, yoyBudget:100.0, sales:9383, fjIncome:1694, fjBudget:1768, miscBudget:327, laborBudget:1041, otherExp:564, markdownActual:271, markdownBudget:293, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:35, miscExtraMin:206, landing:423, budget:233, diff:190, markdownAmount:0.833, nebiki:5.438, baihen3:13.362},
-  {name:'新御堂筋上新田', type:'CN', nisshu:709.36, yoy:104.17, yoyBudget:103.947, sales:21281, fjIncome:3369, fjBudget:3471, miscBudget:265, laborBudget:1550, otherExp:701, markdownActual:799, markdownBudget:630, hqSupport:6, hqKc:6, kitchenSalesDay:24.831, kitchenSupportMonth:59.594, kitchenSupportRate:0.08, miscExtra:138, miscExtraMin:0, landing:859, budget:927, diff:-68, markdownAmount:1.531, nebiki:26.33, baihen3:38.899},
-  {name:'江坂駅南口', type:'CN', nisshu:1058.16, yoy:95.54, yoyBudget:103.975, sales:31745, fjIncome:4854, fjBudget:5741, miscBudget:349, laborBudget:2814, otherExp:963, markdownActual:1124, markdownBudget:1058, hqSupport:21, hqKc:10, kitchenSalesDay:41.366, kitchenSupportMonth:124.098, kitchenSupportRate:0.1, miscExtra:166, miscExtraMin:0, landing:823, budget:1464, diff:-641, markdownAmount:4.218, nebiki:31.474, baihen3:55.91},
+  {name:'吹田警察署前', type:'CN', nisshu:468.987, yoy:107.36, yoyBudget:103.899, sales:14070, fjIncome:2199, fjBudget:2218, miscBudget:231, laborBudget:1104, otherExp:580, markdownActual:657, markdownBudget:405, hqSupport:5, hqKc:5, kitchenSalesDay:22.844, kitchenSupportMonth:54.826, kitchenSupportRate:0.08, miscExtra:217, miscExtraMin:0, landing:394, budget:389, diff:5, markdownAmount:2.817, nebiki:17.71, baihen3:32.909},
+  {name:'吹田朝日町', type:'CN', nisshu:638.914, yoy:108.08, yoyBudget:104.047, sales:19167, fjIncome:3292, fjBudget:3291, miscBudget:331, laborBudget:1303, otherExp:876, markdownActual:730, markdownBudget:563, hqSupport:10, hqKc:10, kitchenSalesDay:31.386, kitchenSupportMonth:94.158, kitchenSupportRate:0.1, miscExtra:158, miscExtraMin:0, landing:1082, budget:985, diff:97, markdownAmount:0.947, nebiki:27.008, baihen3:35.312},
+  {name:'池田市役所前', type:'TS', nisshu:387.711, yoy:107.52, yoyBudget:100.0, sales:11631, fjIncome:2221, fjBudget:2134, miscBudget:239, laborBudget:1118, otherExp:448, markdownActual:368, markdownBudget:315, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:16, miscExtraMin:0, landing:567, budget:517, diff:50, markdownAmount:1.749, nebiki:5.432, baihen3:18.544},
+  {name:'吹田青山台三丁目', type:'CN', nisshu:636.857, yoy:106.23, yoyBudget:103.98, sales:19106, fjIncome:3044, fjBudget:3161, miscBudget:269, laborBudget:1734, otherExp:891, markdownActual:702, markdownBudget:563, hqSupport:50, hqKc:0, kitchenSalesDay:25.686, kitchenSupportMonth:61.647, kitchenSupportRate:0.08, miscExtra:153, miscExtraMin:0, landing:320, budget:312, diff:8, markdownAmount:1.466, nebiki:19.541, baihen3:34.274},
+  {name:'五月ケ丘東', type:'CN', nisshu:352.839, yoy:86.02, yoyBudget:100.0, sales:10585, fjIncome:1628, fjBudget:1843, miscBudget:836, laborBudget:1074, otherExp:498, markdownActual:233, markdownBudget:360, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:29, miscExtraMin:272, landing:1004, budget:791, diff:213, markdownAmount:0.605, nebiki:3.392, baihen3:11.432},
+  {name:'江坂東', type:'CN', nisshu:620.37, yoy:102.27, yoyBudget:104.119, sales:18611, fjIncome:2945, fjBudget:3142, miscBudget:283, laborBudget:1331, otherExp:747, markdownActual:786, markdownBudget:563, hqSupport:23, hqKc:7, kitchenSalesDay:27.83, kitchenSupportMonth:66.792, kitchenSupportRate:0.08, miscExtra:171, miscExtraMin:0, landing:682, budget:841, diff:-159, markdownAmount:3.683, nebiki:20.415, baihen3:39.524},
+  {name:'吹田豊津中学校前', type:'CN', nisshu:541.005, yoy:102.95, yoyBudget:104.008, sales:16230, fjIncome:3018, fjBudget:3036, miscBudget:249, laborBudget:1010, otherExp:743, markdownActual:626, markdownBudget:495, hqSupport:49, hqKc:3, kitchenSalesDay:26.033, kitchenSupportMonth:62.479, kitchenSupportRate:0.08, miscExtra:155, miscExtraMin:0, landing:1149, budget:1033, diff:116, markdownAmount:2.145, nebiki:17.115, baihen3:31.018},
+  {name:'豊中利倉東一丁目', type:'CN', nisshu:623.478, yoy:104.37, yoyBudget:104.02, sales:18704, fjIncome:2918, fjBudget:2980, miscBudget:259, laborBudget:1288, otherExp:750, markdownActual:752, markdownBudget:563, hqSupport:9, hqKc:9, kitchenSalesDay:23.652, kitchenSupportMonth:56.765, kitchenSupportRate:0.08, miscExtra:188, miscExtraMin:0, landing:679, budget:676, diff:3, markdownAmount:2.722, nebiki:19.972, baihen3:37.366},
+  {name:'豊中服部元町一丁目', type:'CN', nisshu:594.068, yoy:102.19, yoyBudget:103.952, sales:17822, fjIncome:2684, fjBudget:2985, miscBudget:270, laborBudget:1325, otherExp:662, markdownActual:689, markdownBudget:540, hqSupport:0, hqKc:0, kitchenSalesDay:21.775, kitchenSupportMonth:52.26, kitchenSupportRate:0.08, miscExtra:143, miscExtraMin:0, landing:531, budget:786, diff:-255, markdownAmount:2.38, nebiki:19.38, baihen3:34.147},
+  {name:'東淀川大道南', type:'CN', nisshu:518.136, yoy:108.09, yoyBudget:103.934, sales:15544, fjIncome:2488, fjBudget:2419, miscBudget:233, laborBudget:1735, otherExp:580, markdownActual:878, markdownBudget:450, hqSupport:76, hqKc:9, kitchenSalesDay:22.487, kitchenSupportMonth:53.969, kitchenSupportRate:0.08, miscExtra:287, miscExtraMin:0, landing:12, budget:-46, diff:58, markdownAmount:2.235, nebiki:32.483, baihen3:43.102},
+  {name:'大道南一丁目', type:'TS', nisshu:460.085, yoy:95.92, yoyBudget:103.958, sales:13803, fjIncome:2295, fjBudget:2477, miscBudget:296, laborBudget:1450, otherExp:652, markdownActual:650, markdownBudget:450, hqSupport:36, hqKc:36, kitchenSalesDay:16.608, kitchenSupportMonth:34.877, kitchenSupportRate:0.07, miscExtra:-31, miscExtraMin:0, landing:-99, budget:242, diff:-341, markdownAmount:2.172, nebiki:20.877, baihen3:32.198},
+  {name:'豊里六丁目', type:'TS', nisshu:384.697, yoy:100.1, yoyBudget:100.0, sales:11541, fjIncome:2025, fjBudget:2042, miscBudget:221, laborBudget:999, otherExp:411, markdownActual:437, markdownBudget:338, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:-3, miscExtraMin:0, landing:432, budget:551, diff:-119, markdownAmount:1.124, nebiki:10.419, baihen3:21.461},
+  {name:'東淀川豊里五丁目', type:'CN', nisshu:642.656, yoy:101.13, yoyBudget:104.05, sales:19280, fjIncome:2709, fjBudget:3161, miscBudget:270, laborBudget:1560, otherExp:647, markdownActual:879, markdownBudget:608, hqSupport:32, hqKc:10, kitchenSalesDay:27.029, kitchenSupportMonth:64.87, kitchenSupportRate:0.08, miscExtra:247, miscExtraMin:0, landing:318, budget:697, diff:-379, markdownAmount:3.301, nebiki:26.523, baihen3:43.747},
+  {name:'豊中原田南一丁目', type:'CN', nisshu:490.777, yoy:105.7, yoyBudget:103.871, sales:14723, fjIncome:2561, fjBudget:2596, miscBudget:236, laborBudget:1074, otherExp:561, markdownActual:663, markdownBudget:428, hqSupport:8, hqKc:8, kitchenSalesDay:22.409, kitchenSupportMonth:53.782, kitchenSupportRate:0.08, miscExtra:197, miscExtraMin:0, landing:767, budget:778, diff:-11, markdownAmount:2.546, nebiki:17.448, baihen3:33.034},
+  {name:'南金田二丁目', type:'CN', nisshu:799.389, yoy:109.28, yoyBudget:103.951, sales:23982, fjIncome:3636, fjBudget:3718, miscBudget:305, laborBudget:1718, otherExp:837, markdownActual:892, markdownBudget:675, hqSupport:138, hqKc:2, kitchenSalesDay:24.449, kitchenSupportMonth:58.677, kitchenSupportRate:0.08, miscExtra:81, miscExtraMin:0, landing:838, budget:859, diff:-21, markdownAmount:2.897, nebiki:22.796, baihen3:44.132},
+  {name:'豊中服部西町三丁目', type:'TS', nisshu:372.063, yoy:93.96, yoyBudget:100.0, sales:11162, fjIncome:2040, fjBudget:2100, miscBudget:231, laborBudget:1122, otherExp:460, markdownActual:305, markdownBudget:360, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:-11, miscExtraMin:0, landing:398, budget:414, diff:-16, markdownAmount:1.551, nebiki:5.484, baihen3:15.421},
+  {name:'箕面白島二丁目', type:'CN', nisshu:594.313, yoy:125.53, yoyBudget:104.202, sales:17829, fjIncome:2771, fjBudget:2533, miscBudget:222, laborBudget:1140, otherExp:544, markdownActual:793, markdownBudget:450, hqSupport:81, hqKc:6, kitchenSalesDay:29.168, kitchenSupportMonth:70.003, kitchenSupportRate:0.08, miscExtra:215, miscExtraMin:0, landing:925, budget:664, diff:261, markdownAmount:2.177, nebiki:22.265, baihen3:39.024},
+  {name:'吹田垂水三丁目', type:'CN', nisshu:316.263, yoy:93.39, yoyBudget:100.0, sales:9488, fjIncome:1713, fjBudget:1784, miscBudget:327, laborBudget:1041, otherExp:564, markdownActual:256, markdownBudget:293, hqSupport:0, hqKc:0, kitchenSalesDay:0.0, kitchenSupportMonth:0.0, kitchenSupportRate:0.0, miscExtra:33, miscExtraMin:187, landing:419, budget:233, diff:186, markdownAmount:0.805, nebiki:5.219, baihen3:12.645},
+  {name:'新御堂筋上新田', type:'CN', nisshu:712.217, yoy:104.51, yoyBudget:103.947, sales:21367, fjIncome:3382, fjBudget:3474, miscBudget:265, laborBudget:1550, otherExp:701, markdownActual:764, markdownBudget:630, hqSupport:6, hqKc:6, kitchenSalesDay:25.142, kitchenSupportMonth:60.341, kitchenSupportRate:0.08, miscExtra:132, miscExtraMin:0, landing:900, budget:927, diff:-27, markdownAmount:1.529, nebiki:25.524, baihen3:37.232},
+  {name:'江坂駅南口', type:'CN', nisshu:1066.308, yoy:94.49, yoyBudget:103.975, sales:31989, fjIncome:4891, fjBudget:5849, miscBudget:349, laborBudget:2814, otherExp:963, markdownActual:1057, markdownBudget:1058, hqSupport:21, hqKc:10, kitchenSalesDay:41.653, kitchenSupportMonth:124.958, kitchenSupportRate:0.1, miscExtra:156, miscExtraMin:0, landing:809, budget:1464, diff:-655, markdownAmount:3.858, nebiki:29.906, baihen3:52.549},
 ];
 
 // 総荒利益高 実績・予算（Excelから取得）
 const GROSS_PROFIT = {
-  '吹田警察署前'            :{gpa:4345, gpb:4393},
-  '吹田朝日町'             :{gpa:6774, gpb:6701},
-  '池田市役所前'            :{gpa:3866, gpb:3520},
-  '吹田青山台三丁目'          :{gpa:6313, gpb:6503},
-  '五月ケ丘東'             :{gpa:2803, gpb:3329},
-  '江坂東'               :{gpa:5942, gpb:6318},
-  '吹田豊津中学校前'          :{gpa:5519, gpb:5479},
-  '豊中利倉東一丁目'          :{gpa:5991, gpb:6075},
-  '豊中服部元町一丁目'         :{gpa:5498, gpb:6093},
-  '東淀川大道南'            :{gpa:5137, gpb:4870},
-  '大道南一丁目'            :{gpa:4142, gpb:4771},
-  '豊里六丁目'             :{gpa:3180, gpb:3201},
-  '東淀川豊里五丁目'          :{gpa:5542, gpb:6525},
-  '豊中原田南一丁目'          :{gpa:4638, gpb:4683},
-  '南金田二丁目'            :{gpa:7525, gpb:7624},
-  '豊中服部西町三丁目'         :{gpa:3247, gpb:3486},
-  '箕面白島二丁目'           :{gpa:5707, gpb:5174},
-  '吹田垂水三丁目'           :{gpa:2871, gpb:2996},
-  '新御堂筋上新田'           :{gpa:6997, gpb:7220},
-  '江坂駅南口'             :{gpa:9936, gpb:11746},
+  '吹田警察署前'            :{gpa:4433, gpb:4493},
+  '吹田朝日町'             :{gpa:6831, gpb:6827},
+  '池田市役所前'            :{gpa:3894, gpb:3570},
+  '吹田青山台三丁目'          :{gpa:6292, gpb:6545},
+  '五月ケ丘東'             :{gpa:2807, gpb:3322},
+  '江坂東'               :{gpa:6041, gpb:6442},
+  '吹田豊津中学校前'          :{gpa:5541, gpb:5575},
+  '豊中利倉東一丁目'          :{gpa:6017, gpb:6152},
+  '豊中服部元町一丁目'         :{gpa:5509, gpb:6164},
+  '東淀川大道南'            :{gpa:5083, gpb:4932},
+  '大道南一丁目'            :{gpa:4168, gpb:4787},
+  '豊里六丁目'             :{gpa:3166, gpb:3228},
+  '東淀川豊里五丁目'          :{gpa:5564, gpb:6546},
+  '豊中原田南一丁目'          :{gpa:4711, gpb:4775},
+  '南金田二丁目'            :{gpa:7578, gpb:7756},
+  '豊中服部西町三丁目'         :{gpa:3222, gpb:3445},
+  '箕面白島二丁目'           :{gpa:5698, gpb:5180},
+  '吹田垂水三丁目'           :{gpa:2903, gpb:3048},
+  '新御堂筋上新田'           :{gpa:7025, gpb:7226},
+  '江坂駅南口'             :{gpa:10013, gpb:11968},
 };
 PROFIT.forEach(s => {
   const gp   = GROSS_PROFIT[s.name] || {};
@@ -1173,50 +1173,50 @@ function renderCatImpact(fp) {
 
 // 廃棄データ (PSA/D 千円/日)
 const WASTE = [
-  {name:'吹田警察署前', aico:{bench:5.173,actual:7.13,diff:1.957,sales:103.466,rate:0.05}, op:{bench:1.214,actual:1.754,diff:0.54}, ff:{bench:2.854,actual:3.426,diff:0.572}, kitch:{bench:3.321,actual:2.694,diff:-0.627}, dry:{bench:0.387,actual:0.845,diff:0.458}},
-  {name:'吹田朝日町', aico:{bench:7.347,actual:5.416,diff:-1.931,sales:146.935,rate:0.05}, op:{bench:1.871,actual:0.877,diff:-0.994}, ff:{bench:4.282,actual:1.03,diff:-3.252}, kitch:{bench:4.96,actual:0.953,diff:-4.007}, dry:{bench:0.689,actual:0.112,diff:-0.577}},
-  {name:'池田市役所前', aico:{bench:5.835,actual:7.321,diff:1.486,sales:116.699,rate:0.05}, op:{bench:1.478,actual:2.039,diff:0.561}, ff:{bench:2.062,actual:3.475,diff:1.413}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.39,actual:0.378,diff:-0.012}},
-  {name:'吹田青山台三丁目', aico:{bench:7.361,actual:9.831,diff:2.47,sales:147.227,rate:0.05}, op:{bench:1.622,actual:2.113,diff:0.491}, ff:{bench:4.464,actual:2.169,diff:-2.295}, kitch:{bench:4.452,actual:1.038,diff:-3.414}, dry:{bench:0.595,actual:0.652,diff:0.057}},
-  {name:'五月ケ丘東', aico:{bench:2.876,actual:4.356,diff:1.48,sales:57.512,rate:0.05}, op:{bench:0.883,actual:1.857,diff:0.974}, ff:{bench:1.328,actual:1.326,diff:-0.002}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.267,actual:1.104,diff:0.837}},
-  {name:'江坂東', aico:{bench:6.719,actual:9.429,diff:2.71,sales:134.372,rate:0.05}, op:{bench:1.657,actual:1.482,diff:-0.175}, ff:{bench:3.632,actual:5.057,diff:1.425}, kitch:{bench:4.289,actual:2.218,diff:-2.071}, dry:{bench:0.543,actual:0.885,diff:0.342}},
-  {name:'吹田豊津中学校前', aico:{bench:6.672,actual:8.17,diff:1.498,sales:133.438,rate:0.05}, op:{bench:1.848,actual:1.442,diff:-0.406}, ff:{bench:3.248,actual:2.02,diff:-1.228}, kitch:{bench:4.009,actual:2.088,diff:-1.921}, dry:{bench:0.497,actual:0.649,diff:0.152}},
-  {name:'豊中利倉東一丁目', aico:{bench:6.526,actual:9.785,diff:3.259,sales:130.51,rate:0.05}, op:{bench:1.545,actual:2.185,diff:0.64}, ff:{bench:4.291,actual:3.39,diff:-0.901}, kitch:{bench:3.57,actual:2.356,diff:-1.214}, dry:{bench:0.558,actual:0.371,diff:-0.187}},
-  {name:'豊中服部元町一丁目', aico:{bench:7.175,actual:8.104,diff:0.929,sales:143.507,rate:0.05}, op:{bench:1.62,actual:1.87,diff:0.25}, ff:{bench:3.642,actual:2.915,diff:-0.727}, kitch:{bench:3.404,actual:2.228,diff:-1.176}, dry:{bench:0.567,actual:0.484,diff:-0.083}},
-  {name:'東淀川大道南', aico:{bench:4.959,actual:5.39,diff:0.431,sales:99.173,rate:0.05}, op:{bench:1.201,actual:0.331,diff:-0.87}, ff:{bench:3.359,actual:2.673,diff:-0.686}, kitch:{bench:3.449,actual:1.966,diff:-1.483}, dry:{bench:0.485,actual:0.963,diff:0.478}},
-  {name:'大道南一丁目', aico:{bench:3.905,actual:5.506,diff:1.601,sales:78.096,rate:0.05}, op:{bench:1.03,actual:1.636,diff:0.606}, ff:{bench:2.922,actual:1.461,diff:-1.461}, kitch:{bench:2.511,actual:3.151,diff:0.64}, dry:{bench:0.436,actual:0.635,diff:0.199}},
-  {name:'豊里六丁目', aico:{bench:3.067,actual:5.815,diff:2.748,sales:61.331,rate:0.05}, op:{bench:1.066,actual:1.224,diff:0.158}, ff:{bench:1.715,actual:2.427,diff:0.712}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.36,actual:1.71,diff:1.35}},
-  {name:'東淀川豊里五丁目', aico:{bench:6.451,actual:9.244,diff:2.793,sales:129.014,rate:0.05}, op:{bench:1.594,actual:1.123,diff:-0.471}, ff:{bench:3.831,actual:4.102,diff:0.271}, kitch:{bench:4.125,actual:2.856,diff:-1.269}, dry:{bench:0.588,actual:0.811,diff:0.223}},
-  {name:'豊中原田南一丁目', aico:{bench:5.067,actual:8.863,diff:3.796,sales:101.333,rate:0.05}, op:{bench:1.132,actual:1.833,diff:0.701}, ff:{bench:3.235,actual:2.226,diff:-1.009}, kitch:{bench:3.666,actual:3.168,diff:-0.498}, dry:{bench:0.413,actual:0.658,diff:0.245}},
-  {name:'南金田二丁目', aico:{bench:9.635,actual:14.772,diff:5.137,sales:192.703,rate:0.05}, op:{bench:2.253,actual:1.75,diff:-0.503}, ff:{bench:5.05,actual:3.745,diff:-1.305}, kitch:{bench:3.718,actual:1.981,diff:-1.737}, dry:{bench:0.731,actual:0.256,diff:-0.475}},
-  {name:'豊中服部西町三丁目', aico:{bench:4.13,actual:5.424,diff:1.294,sales:82.593,rate:0.05}, op:{bench:0.999,actual:1.294,diff:0.295}, ff:{bench:2.456,actual:2.893,diff:0.437}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.291,actual:0.439,diff:0.148}},
-  {name:'箕面白島二丁目', aico:{bench:7.035,actual:11.548,diff:4.513,sales:140.694,rate:0.05}, op:{bench:1.524,actual:2.453,diff:0.929}, ff:{bench:4.22,actual:3.121,diff:-1.099}, kitch:{bench:4.443,actual:1.739,diff:-2.704}, dry:{bench:0.505,actual:0.461,diff:-0.044}},
-  {name:'吹田垂水三丁目', aico:{bench:3.858,actual:4.455,diff:0.597,sales:77.151,rate:0.05}, op:{bench:1.06,actual:1.353,diff:0.293}, ff:{bench:1.6,actual:1.665,diff:0.065}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.313,actual:0.451,diff:0.138}},
-  {name:'新御堂筋上新田', aico:{bench:8.624,actual:8.733,diff:0.109,sales:172.476,rate:0.05}, op:{bench:1.944,actual:0.589,diff:-1.355}, ff:{bench:4.203,actual:1.325,diff:-2.878}, kitch:{bench:4.026,actual:1.737,diff:-2.289}, dry:{bench:0.69,actual:0.185,diff:-0.505}},
-  {name:'江坂駅南口', aico:{bench:12.218,actual:14.504,diff:2.286,sales:244.361,rate:0.05}, op:{bench:3.096,actual:1.316,diff:-1.78}, ff:{bench:5.882,actual:5.811,diff:-0.071}, kitch:{bench:6.202,actual:2.624,diff:-3.578}, dry:{bench:1.016,actual:0.181,diff:-0.835}},
+  {name:'吹田警察署前', aico:{bench:5.178,actual:7.05,diff:1.872,sales:103.566,rate:0.05}, op:{bench:1.22,actual:1.737,diff:0.517}, ff:{bench:2.878,actual:3.34,diff:0.462}, kitch:{bench:3.378,actual:2.294,diff:-1.084}, dry:{bench:0.388,actual:0.778,diff:0.39}},
+  {name:'吹田朝日町', aico:{bench:7.414,actual:5.409,diff:-2.005,sales:148.285,rate:0.05}, op:{bench:1.86,actual:0.863,diff:-0.997}, ff:{bench:4.265,actual:0.908,diff:-3.357}, kitch:{bench:4.895,actual:0.987,diff:-3.908}, dry:{bench:0.685,actual:0.138,diff:-0.547}},
+  {name:'池田市役所前', aico:{bench:5.782,actual:7.229,diff:1.447,sales:115.632,rate:0.05}, op:{bench:1.436,actual:2.029,diff:0.593}, ff:{bench:1.972,actual:3.498,diff:1.526}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.384,actual:0.355,diff:-0.029}},
+  {name:'吹田青山台三丁目', aico:{bench:7.316,actual:9.095,diff:1.779,sales:146.322,rate:0.05}, op:{bench:1.581,actual:2.029,diff:0.448}, ff:{bench:4.419,actual:1.886,diff:-2.533}, kitch:{bench:4.359,actual:1.046,diff:-3.313}, dry:{bench:0.592,actual:0.677,diff:0.085}},
+  {name:'五月ケ丘東', aico:{bench:2.81,actual:4.104,diff:1.294,sales:56.209,rate:0.05}, op:{bench:0.866,actual:1.687,diff:0.821}, ff:{bench:1.337,actual:1.209,diff:-0.128}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.264,actual:1.04,diff:0.776}},
+  {name:'江坂東', aico:{bench:6.782,actual:9.433,diff:2.651,sales:135.641,rate:0.05}, op:{bench:1.683,actual:1.458,diff:-0.225}, ff:{bench:3.696,actual:5.192,diff:1.496}, kitch:{bench:4.392,actual:2.173,diff:-2.219}, dry:{bench:0.552,actual:0.852,diff:0.3}},
+  {name:'吹田豊津中学校前', aico:{bench:6.778,actual:7.565,diff:0.787,sales:135.55,rate:0.05}, op:{bench:1.842,actual:1.476,diff:-0.366}, ff:{bench:3.273,actual:1.979,diff:-1.294}, kitch:{bench:4.014,actual:2.31,diff:-1.704}, dry:{bench:0.488,actual:0.572,diff:0.084}},
+  {name:'豊中利倉東一丁目', aico:{bench:6.513,actual:9.327,diff:2.814,sales:130.253,rate:0.05}, op:{bench:1.518,actual:2.218,diff:0.7}, ff:{bench:4.255,actual:3.17,diff:-1.085}, kitch:{bench:3.61,actual:2.273,diff:-1.337}, dry:{bench:0.555,actual:0.407,diff:-0.148}},
+  {name:'豊中服部元町一丁目', aico:{bench:7.197,actual:7.669,diff:0.472,sales:143.944,rate:0.05}, op:{bench:1.589,actual:1.857,diff:0.268}, ff:{bench:3.558,actual:2.786,diff:-0.772}, kitch:{bench:3.425,actual:1.974,diff:-1.451}, dry:{bench:0.563,actual:0.482,diff:-0.081}},
+  {name:'東淀川大道南', aico:{bench:4.916,actual:4.942,diff:0.026,sales:98.317,rate:0.05}, op:{bench:1.187,actual:0.285,diff:-0.902}, ff:{bench:3.364,actual:2.544,diff:-0.82}, kitch:{bench:3.424,actual:1.925,diff:-1.499}, dry:{bench:0.471,actual:0.923,diff:0.452}},
+  {name:'大道南一丁目', aico:{bench:3.914,actual:4.963,diff:1.049,sales:78.289,rate:0.05}, op:{bench:1.016,actual:1.449,diff:0.433}, ff:{bench:2.908,actual:1.469,diff:-1.439}, kitch:{bench:2.49,actual:2.876,diff:0.386}, dry:{bench:0.438,actual:0.564,diff:0.126}},
+  {name:'豊里六丁目', aico:{bench:3.046,actual:6.222,diff:3.176,sales:60.911,rate:0.05}, op:{bench:1.042,actual:1.225,diff:0.183}, ff:{bench:1.693,actual:2.248,diff:0.555}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.352,actual:1.345,diff:0.993}},
+  {name:'東淀川豊里五丁目', aico:{bench:6.389,actual:8.811,diff:2.422,sales:127.789,rate:0.05}, op:{bench:1.581,actual:1.074,diff:-0.507}, ff:{bench:3.845,actual:3.903,diff:0.058}, kitch:{bench:4.138,actual:2.699,diff:-1.439}, dry:{bench:0.583,actual:0.737,diff:0.154}},
+  {name:'豊中原田南一丁目', aico:{bench:5.077,actual:8.069,diff:2.992,sales:101.549,rate:0.05}, op:{bench:1.12,actual:1.739,diff:0.619}, ff:{bench:3.2,actual:2.123,diff:-1.077}, kitch:{bench:3.653,actual:2.97,diff:-0.683}, dry:{bench:0.416,actual:0.685,diff:0.269}},
+  {name:'南金田二丁目', aico:{bench:9.651,actual:13.475,diff:3.824,sales:193.027,rate:0.05}, op:{bench:2.24,actual:1.749,diff:-0.491}, ff:{bench:5.032,actual:3.84,diff:-1.192}, kitch:{bench:3.716,actual:1.954,diff:-1.762}, dry:{bench:0.73,actual:0.318,diff:-0.412}},
+  {name:'豊中服部西町三丁目', aico:{bench:4.077,actual:5.167,diff:1.09,sales:81.538,rate:0.05}, op:{bench:0.949,actual:1.29,diff:0.341}, ff:{bench:2.389,actual:3.103,diff:0.714}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.289,actual:0.378,diff:0.089}},
+  {name:'箕面白島二丁目', aico:{bench:6.904,actual:9.76,diff:2.856,sales:138.076,rate:0.05}, op:{bench:1.508,actual:2.205,diff:0.697}, ff:{bench:4.179,actual:2.825,diff:-1.354}, kitch:{bench:4.463,actual:1.529,diff:-2.934}, dry:{bench:0.504,actual:0.44,diff:-0.064}},
+  {name:'吹田垂水三丁目', aico:{bench:3.904,actual:3.944,diff:0.04,sales:78.073,rate:0.05}, op:{bench:1.061,actual:1.371,diff:0.31}, ff:{bench:1.627,actual:1.609,diff:-0.018}, kitch:{bench:0.0,actual:0.0,diff:0.0}, dry:{bench:0.322,actual:0.501,diff:0.179}},
+  {name:'新御堂筋上新田', aico:{bench:8.611,actual:7.939,diff:-0.672,sales:172.214,rate:0.05}, op:{bench:1.953,actual:0.552,diff:-1.401}, ff:{bench:4.143,actual:1.376,diff:-2.767}, kitch:{bench:3.99,actual:1.681,diff:-2.309}, dry:{bench:0.685,actual:0.16,diff:-0.525}},
+  {name:'江坂駅南口', aico:{bench:12.3,actual:13.462,diff:1.162,sales:246.005,rate:0.05}, op:{bench:3.06,actual:1.302,diff:-1.758}, ff:{bench:5.819,actual:5.323,diff:-0.496}, kitch:{bench:6.18,actual:2.393,diff:-3.787}, dry:{bench:1.002,actual:0.163,diff:-0.839}},
 ];
 
 // AICO の DEPT 別 [売上, 廃棄]（千円/日）
 const AICO_DEPT = {
-  '吹田警察署前':{'米飯':[39.583,3.351], '調理パン':[8.324,0.562], '調理麺':[10.93,0.375], 'デリカ':[7.414,0.692], 'デザート':[13.424,0.502], 'ベーカリー':[22.774,1.508], '生鮮品':[1.017,0.14]},
-  '吹田朝日町':{'米飯':[45.577,1.69], '調理パン':[10.111,0.418], '調理麺':[15.666,0.406], 'デリカ':[11.734,0.621], 'デザート':[30.873,1.001], 'ベーカリー':[31.2,1.086], '生鮮品':[1.774,0.194]},
-  '池田市役所前':{'米飯':[40.292,2.192], '調理パン':[8.98,0.414], '調理麺':[11.476,0.775], 'デリカ':[10.024,1.197], 'デザート':[19.309,0.877], 'ベーカリー':[24.632,1.733], '生鮮品':[1.986,0.133]},
-  '吹田青山台三丁目':{'米飯':[46.67,3.821], '調理パン':[11.908,0.83], '調理麺':[15.696,1.039], 'デリカ':[10.513,1.067], 'デザート':[26.049,0.994], 'ベーカリー':[28.35,2.022], '生鮮品':[8.041,0.058]},
-  '五月ケ丘東':{'米飯':[16.762,1.357], '調理パン':[4.837,0.319], '調理麺':[3.227,0.704], 'デリカ':[3.603,0.495], 'デザート':[11.169,0.574], 'ベーカリー':[17.381,0.901], '生鮮品':[0.533,0.006]},
-  '江坂東':{'米飯':[42.185,3.196], '調理パン':[9.488,0.948], '調理麺':[18.512,0.606], 'デリカ':[15.693,0.695], 'デザート':[21.409,1.422], 'ベーカリー':[24.138,2.25], '生鮮品':[2.947,0.312]},
-  '吹田豊津中学校前':{'米飯':[44.118,3.184], '調理パン':[10.412,0.709], '調理麺':[15.414,0.785], 'デリカ':[14.097,0.861], 'デザート':[22.796,1.198], 'ベーカリー':[24.39,1.253], '生鮮品':[2.211,0.18]},
-  '豊中利倉東一丁目':{'米飯':[47.578,4.555], '調理パン':[12.031,0.8], '調理麺':[10.798,0.556], 'デリカ':[7.688,0.797], 'デザート':[18.9,1.032], 'ベーカリー':[31.276,1.867], '生鮮品':[2.239,0.178]},
-  '豊中服部元町一丁目':{'米飯':[43.566,2.857], '調理パン':[9.812,0.759], '調理麺':[15.553,0.568], 'デリカ':[12.768,0.73], 'デザート':[28.113,1.0], 'ベーカリー':[30.191,1.755], '生鮮品':[3.504,0.435]},
-  '東淀川大道南':{'米飯':[31.077,1.825], '調理パン':[6.927,0.41], '調理麺':[13.025,0.594], 'デリカ':[7.682,0.552], 'デザート':[16.863,0.443], 'ベーカリー':[20.517,1.242], '生鮮品':[3.082,0.324]},
-  '大道南一丁目':{'米飯':[27.365,1.822], '調理パン':[7.086,0.548], '調理麺':[7.467,0.316], 'デリカ':[3.358,0.53], 'デザート':[12.179,0.771], 'ベーカリー':[19.711,1.391], '生鮮品':[0.93,0.128]},
-  '豊里六丁目':{'米飯':[20.883,2.275], '調理パン':[6.467,0.569], '調理麺':[7.099,0.363], 'デリカ':[3.092,0.319], 'デザート':[9.314,0.548], 'ベーカリー':[12.88,1.445], '生鮮品':[1.596,0.296]},
-  '東淀川豊里五丁目':{'米飯':[44.494,3.21], '調理パン':[10.058,0.972], '調理麺':[13.91,0.859], 'デリカ':[10.455,1.138], 'デザート':[17.531,1.095], 'ベーカリー':[28.573,1.514], '生鮮品':[3.993,0.456]},
-  '豊中原田南一丁目':{'米飯':[38.312,4.552], '調理パン':[9.365,0.559], '調理麺':[8.407,0.623], 'デリカ':[5.9,0.709], 'デザート':[12.446,1.206], 'ベーカリー':[25.859,1.13], '生鮮品':[1.044,0.084]},
-  '南金田二丁目':{'米飯':[67.772,5.951], '調理パン':[15.92,1.273], '調理麺':[23.761,0.865], 'デリカ':[18.62,1.119], 'デザート':[29.161,0.968], 'ベーカリー':[34.509,4.212], '生鮮品':[2.96,0.384]},
-  '豊中服部西町三丁目':{'米飯':[28.219,2.22], '調理パン':[8.025,0.399], '調理麺':[8.176,0.633], 'デリカ':[4.981,0.452], 'デザート':[13.906,0.68], 'ベーカリー':[18.88,0.894], '生鮮品':[0.406,0.146]},
-  '箕面白島二丁目':{'米飯':[51.155,4.092], '調理パン':[12.022,1.359], '調理麺':[13.693,1.777], 'デリカ':[10.849,1.952], 'デザート':[20.192,0.767], 'ベーカリー':[31.275,1.507], '生鮮品':[1.508,0.094]},
-  '吹田垂水三丁目':{'米飯':[26.445,1.602], '調理パン':[4.994,0.101], '調理麺':[9.586,0.656], 'デリカ':[7.301,0.471], 'デザート':[15.962,0.745], 'ベーカリー':[12.457,0.868], '生鮮品':[0.406,0.012]},
-  '新御堂筋上新田':{'米飯':[49.958,4.189], '調理パン':[15.367,0.782], '調理麺':[14.594,0.59], 'デリカ':[10.973,0.89], 'デザート':[26.175,0.88], 'ベーカリー':[36.988,1.185], '生鮮品':[18.421,0.217]},
-  '江坂駅南口':{'米飯':[96.758,6.975], '調理パン':[19.174,1.953], '調理麺':[19.691,1.284], 'デリカ':[22.684,0.788], 'デザート':[36.452,1.238], 'ベーカリー':[47.147,2.109], '生鮮品':[2.455,0.157]},
+  '吹田警察署前':{'米飯':[39.252,3.229], '調理パン':[8.082,0.584], '調理麺':[11.236,0.365], 'デリカ':[7.52,0.701], 'デザート':[14.152,0.469], 'ベーカリー':[22.329,1.539], '生鮮品':[0.994,0.162]},
+  '吹田朝日町':{'米飯':[45.831,1.674], '調理パン':[9.874,0.428], '調理麺':[16.455,0.35], 'デリカ':[11.499,0.612], 'デザート':[31.76,1.175], 'ベーカリー':[31.105,1.003], '生鮮品':[1.762,0.167]},
+  '池田市役所前':{'米飯':[40.066,2.164], '調理パン':[8.379,0.523], '調理麺':[11.765,0.815], 'デリカ':[9.669,1.055], 'デザート':[19.649,0.918], 'ベーカリー':[24.162,1.625], '生鮮品':[1.942,0.13]},
+  '吹田青山台三丁目':{'米飯':[45.871,3.565], '調理パン':[11.717,0.77], '調理麺':[16.199,0.979], 'デリカ':[10.386,1.006], 'デザート':[26.538,0.956], 'ベーカリー':[28.027,1.774], '生鮮品':[7.584,0.046]},
+  '五月ケ丘東':{'米飯':[16.259,1.265], '調理パン':[4.626,0.301], '調理麺':[3.219,0.57], 'デリカ':[3.508,0.571], 'デザート':[11.021,0.586], 'ベーカリー':[17.068,0.806], '生鮮品':[0.509,0.005]},
+  '江坂東':{'米飯':[42.151,3.084], '調理パン':[9.223,0.838], '調理麺':[19.299,0.838], 'デリカ':[15.607,0.698], 'デザート':[22.496,1.383], 'ベーカリー':[24.057,2.284], '生鮮品':[2.809,0.309]},
+  '吹田豊津中学校前':{'米飯':[44.576,2.902], '調理パン':[10.22,0.643], '調理麺':[16.495,0.686], 'デリカ':[14.037,0.742], 'デザート':[23.874,1.222], 'ベーカリー':[24.196,1.133], '生鮮品':[2.153,0.235]},
+  '豊中利倉東一丁目':{'米飯':[46.796,4.07], '調理パン':[11.546,0.79], '調理麺':[11.535,0.577], 'デリカ':[7.67,0.868], 'デザート':[19.618,0.982], 'ベーカリー':[30.883,1.823], '生鮮品':[2.205,0.215]},
+  '豊中服部元町一丁目':{'米飯':[43.017,2.709], '調理パン':[9.535,0.731], '調理麺':[16.403,0.647], 'デリカ':[12.544,0.684], 'デザート':[29.204,0.959], 'ベーカリー':[29.726,1.59], '生鮮品':[3.515,0.349]},
+  '東淀川大道南':{'米飯':[30.44,1.542], '調理パン':[6.618,0.371], '調理麺':[12.999,0.548], 'デリカ':[7.46,0.485], 'デザート':[17.837,0.474], 'ベーカリー':[19.931,1.223], '生鮮品':[3.03,0.298]},
+  '大道南一丁目':{'米飯':[26.934,1.766], '調理パン':[6.857,0.457], '調理麺':[8.008,0.292], 'デリカ':[3.275,0.457], 'デザート':[12.769,0.714], 'ベーカリー':[19.514,1.136], '生鮮品':[0.93,0.141]},
+  '豊里六丁目':{'米飯':[20.14,2.408], '調理パン':[6.19,0.591], '調理麺':[7.455,0.47], 'デリカ':[3.034,0.366], 'デザート':[10.107,0.55], 'ベーカリー':[12.477,1.505], '生鮮品':[1.508,0.332]},
+  '東淀川豊里五丁目':{'米飯':[43.868,2.994], '調理パン':[9.692,0.949], '調理麺':[13.901,0.817], 'デリカ':[10.27,1.05], 'デザート':[17.839,1.199], 'ベーカリー':[28.477,1.4], '生鮮品':[3.742,0.401]},
+  '豊中原田南一丁目':{'米飯':[37.802,3.976], '調理パン':[9.08,0.524], '調理麺':[8.964,0.648], 'デリカ':[5.682,0.663], 'デザート':[13.031,1.145], 'ベーカリー':[25.932,1.041], '生鮮品':[1.058,0.072]},
+  '南金田二丁目':{'米飯':[67.4,5.265], '調理パン':[15.695,1.143], '調理麺':[24.207,0.783], 'デリカ':[18.421,1.029], 'デザート':[30.02,0.919], 'ベーカリー':[34.3,3.948], '生鮮品':[2.984,0.389]},
+  '豊中服部西町三丁目':{'米飯':[27.322,1.953], '調理パン':[7.595,0.421], '調理麺':[8.243,0.7], 'デリカ':[5.091,0.521], 'デザート':[14.445,0.641], 'ベーカリー':[18.464,0.789], '生鮮品':[0.377,0.142]},
+  '箕面白島二丁目':{'米飯':[49.662,3.364], '調理パン':[11.244,1.125], '調理麺':[13.79,1.568], 'デリカ':[10.036,1.677], 'デザート':[21.033,0.618], 'ベーカリー':[30.854,1.308], '生鮮品':[1.458,0.1]},
+  '吹田垂水三丁目':{'米飯':[26.254,1.381], '調理パン':[4.796,0.087], '調理麺':[10.263,0.565], 'デリカ':[7.351,0.454], 'デザート':[16.862,0.668], 'ベーカリー':[12.176,0.779], '生鮮品':[0.371,0.01]},
+  '新御堂筋上新田':{'米飯':[48.932,3.741], '調理パン':[15.245,0.667], '調理麺':[15.126,0.496], 'デリカ':[10.856,0.829], 'デザート':[27.109,0.94], 'ベーカリー':[36.868,1.075], '生鮮品':[18.078,0.192]},
+  '江坂駅南口':{'米飯':[94.988,6.127], '調理パン':[18.745,1.72], '調理麺':[20.696,1.304], 'デリカ':[22.86,0.785], 'デザート':[39.158,1.251], 'ベーカリー':[47.124,2.085], '生鮮品':[2.435,0.19]},
 };
 
 // 本部資料から自動取り込み（parse_hq_support.py）：AICO本部支援(SVレポートPDF)・まちかど厨房チャレンジ(xlsb)
@@ -2801,7 +2801,7 @@ const PLAN = {
   rec:  {A:0.5, B:0.7, C:0.7, D:0.7, E:0.7, F:0.7},     // 効果を数える割合（減らすと売上も少し減る）
   cost: {A:0.7, B:0.7, C:0.7, D:0.7, E:0.5, F:0.5},     // 売価→原価
   budRateCost: 0.03,       // 見切・処分の予算＝売上の3.0%（原価）
-  // 見切の本部負担率（CN店・着地Excel AZ列 11/25時点）
+  // 見切の本部負担率（CN店・着地Excel AZ列 11/29時点）
   hq: {'吹田警察署前':0.3301,'吹田朝日町':0.2159,'池田市役所前':0,'吹田青山台三丁目':0.2173,'五月ケ丘東':0.1241,'江坂東':0.2173,'吹田豊津中学校前':0.247,'豊中利倉東一丁目':0.2502,'豊中服部元町一丁目':0.207,'東淀川大道南':0.3269,'大道南一丁目':0,'豊里六丁目':0,'東淀川豊里五丁目':0.2812,'豊中原田南一丁目':0.2976,'南金田二丁目':0.091,'豊中服部西町三丁目':0,'箕面白島二丁目':0.2708,'吹田垂水三丁目':0.1285,'新御堂筋上新田':0.1732,'江坂駅南口':0.1476},
 };
 const NW_KEYS = ['A','B','C','D','E','F'];
