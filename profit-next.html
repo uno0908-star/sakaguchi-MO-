@@ -570,7 +570,7 @@ if (ANIM) ROOT.classList.add('anim');
 if (SHOT) ROOT.classList.add('shot');
 
 const SECTIONS = [
-  ['now', '現在地'], ['cut', 'へらす額'], ['stores', '店ごと'], ['path', '6月まで'],
+  ['now', '現在地'], ['cut', 'へらす額'], ['goal', '12月から'], ['stores', '店ごと'], ['path', '6月まで'],
   ['profit', '店利益'], ['waste', '値引・廃棄'], ['trend', '前週対比'], ['baihen', '売変の宣言'],
   ['kitchen', '厨房'], ['delivery', 'デリバリー'], ['kpi', 'KPI・AICO'], ['tana', '棚卸ロス'],
 ];
@@ -581,6 +581,7 @@ let E = null;      // profit.html の中身（定数・関数）
 let W = null;      // iframe の window
 let SC = 'all';
 let storeSort = 'cut', wsMode = 'rate';
+let goalM = 0;     // 12月からの目標：0＝12月（26年12月度）・1＝1月から（27年1月度〜）
 try { const s = localStorage.getItem('pn_sc'); if (s) SC = s; } catch (e) {}
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -667,7 +668,7 @@ function summary(rows) {
 let IO = null, NAVIO = null;
 function renderAll(first) {
   const rows = rowsSC(), S = summary(rows), path = E.nwPath();
-  const html = [heroHtml(S), nowHtml(S, path), cutHtml(rows, S), storesHtml(rows), pathHtml(path),
+  const html = [heroHtml(S), nowHtml(S, path), cutHtml(rows, S), goalHtml(rows), storesHtml(rows), pathHtml(path),
     profitHtml(rows, S), wasteHtml(rows, S), trendHtml(rows), baihenWrap(), kitchenHtml(), deliveryHtml(), kpiHtml(rows), tanaHtml(), footHtml()];
   $('#app').innerHTML = html.join('');
   try {
@@ -793,6 +794,83 @@ function cutHtml(rows, S) {
     </div>
     <h3 class="h3 rv">6つの指標<small>線＝上限。押すと、超えている店が出ます</small></h3>
     <div class="inds">${inds}</div>
+  </div></section>`;
+}
+
+// ---------- ②の次：12月からの目標（2026-11-30） ----------
+//   上限＝E.PLAN.caps[k][goalM]（0＝12月度・1＝1月度から）。目標＝min(今, 上限)。上限より少ない所は今のまま。
+//   予算は E.PLAN.months（全社）。数字はこのファイルに持たない。
+const capTxt = (k, v) => (k === 'A' || k === 'B') ? v.toFixed(1) + '%' : (k === 'D' ? v.toFixed(1) : String(v)) + '%';
+function goalCalc(rows, m) {
+  const N = rows.reduce((a, r) => a + r.p.nisshu, 0);
+  const K = {}; E.NW_KEYS.forEach(k => { K[k] = {cap: E.PLAN.caps[k][m], capAmt: 0, v: 0, tgt: 0, cut: 0}; });
+  const st = rows.map(r => {
+    let tgt = 0, cut = 0;
+    E.NW_KEYS.forEach(k => {
+      const capAmt = K[k].cap / 100 * (r.S[k] || 0), v = r.V[k] || 0;
+      const t = Math.min(v, capAmt), c = Math.max(0, v - capAmt);
+      K[k].capAmt += capAmt; K[k].v += v; K[k].tgt += t; K[k].cut += c; tgt += t; cut += c;
+    });
+    return {r, tgt, cut, v: r.v};
+  });
+  const T = {capAmt: 0, v: 0, tgt: 0, cut: 0};
+  E.NW_KEYS.forEach(k => { ['capAmt', 'v', 'tgt', 'cut'].forEach(f => { T[f] += K[k][f]; }); });
+  return {N, K, T, st};
+}
+function goalHtml(rows) {
+  const m = goalM, G = goalCalc(rows, m), {N, K, T} = G;
+  const si = Math.max(0, E.PLAN.months.findIndex(x => x.lab === E.PLAN.start));
+  const fut = E.PLAN.months.slice(si);
+  const mo = fut[Math.min(m, fut.length - 1)] || {lab: '', bud: 0};
+  const need = E.PLAN.need, gap = mo.bud - need;
+  const rateNow = T.v / N * 100, rateTgt = T.tgt / N * 100;
+  const cut = (v, ok) => v * 1000 >= 50 ? `<td class="tb">−${yen(v)}</td>` : `<td class="tg">${ok}</td>`;
+  // 表① 6つの指標
+  let t1 = `<table class="ht sm"><thead><tr><th scope="col">指標</th><th scope="col">上限<small>カテゴリの売上に対して</small></th><th scope="col">全体の売上に対して</th><th scope="col">1日の上限<small>売価</small></th><th scope="col">今<small>1日</small></th><th scope="col">へらす額<small>上限を こえた店の分・1日</small></th></tr></thead><tbody>`;
+  E.NW_KEYS.forEach(k => {
+    const x = K[k];
+    t1 += `<tr style="cursor:default"><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${KCOL[k]};margin-right:6px"></i>${E.NW_LAB[k]}</td>
+      <td>${k === 'A' ? '日販の ' + pc(k, x.cap) : pc(k, x.cap)}</td><td>${(x.capAmt / N * 100).toFixed(2)}%</td><td>${yen(x.capAmt)}</td><td>${yen(x.v)}</td>${cut(x.cut, '上限内')}</tr>`;
+  });
+  t1 += `<tr class="tot" style="cursor:default"><td>合計</td><td>─</td><td>${(T.capAmt / N * 100).toFixed(2)}%</td><td>${yen(T.capAmt)}</td><td>${yen(T.v)}</td>${cut(T.cut, '上限内')}</tr></tbody></table>`;
+  // 表② 店ごと
+  const st = G.st.slice().sort((a, b) => b.cut - a.cut);
+  let t2 = `<table class="ht sm"><thead><tr><th scope="col">店</th><th scope="col" style="text-align:left">担当</th><th scope="col">1日の目標<small>値引＋廃棄</small></th><th scope="col">売変率の目標<small>日販に対して</small></th><th scope="col">今<small>1日</small></th><th scope="col">へらす額<small>1日</small></th></tr></thead><tbody>`;
+  st.forEach(x => {
+    const n = x.r.p.nisshu;
+    t2 += `<tr data-store="${esc(x.r.name)}"><td>${tdBtn(x.r.name)}</td><td style="text-align:left">${esc(x.r.sc)}</td><td>${yen(x.tgt)}</td><td>${n ? (x.tgt / n * 100).toFixed(1) + '%' : '─'}</td><td>${yen(x.v)}</td>${cut(x.cut, '✓ 上限内')}</tr>`;
+  });
+  t2 += `<tr class="tot" style="cursor:default"><td>${esc(who())}</td><td></td><td>${yen(T.tgt)}</td><td>${rateTgt.toFixed(1)}%</td><td>${yen(T.v)}</td>${cut(T.cut, '✓ 上限内')}</tr></tbody></table>`;
+  // 月ごとの予算（全社）
+  const t3 = `<table class="ht sm" style="min-width:0;max-width:520px"><thead><tr><th scope="col">月</th><th scope="col">店利益の予算<small>万円</small></th><th scope="col">必要ラインとの差<small>万円</small></th></tr></thead><tbody>${
+    fut.map(x => `<tr style="cursor:default"><td>${esc(x.lab)}</td><td>${man(x.bud)}</td><td class="${x.bud - need < 0 ? 'tb' : 'tg'}">${sgMan(x.bud - need)}</td></tr>`).join('')}</tbody></table>`;
+  // 注記（上限の数字は E.PLAN.caps から）
+  const capList = i => E.NW_KEYS.filter(k => E.PLAN.caps[k][0] !== E.PLAN.caps[k][1]).map(k => `${E.NW_LAB[k]} ${capTxt(k, E.PLAN.caps[k][i])}`).join('・');
+  const same = E.NW_KEYS.filter(k => E.PLAN.caps[k][0] === E.PLAN.caps[k][1]).map(k => `${E.NW_LAB[k]} ${capTxt(k, E.PLAN.caps[k][0])}`).join('・');
+  const tabs = [['0', `12月（${fut[0] ? fut[0].lab : ''}）`], ['1', `1月から（${fut[1] ? fut[1].lab : ''}〜）`]];
+  return `<section class="sec light" id="goal"><div class="wrap">
+    <div class="eyebrow rv">12月からの目標</div>
+    <h2 class="h2 rv" style="--d:60ms">12月から、ここまで下げる。</h2>
+    <p class="lead rv" style="--d:120ms">上限より多い分だけ へらします。上限より少ない所は 今のまま。${esc(who())}（${rows.length}店）・売価・1日あたり。</p>
+    <div class="tabs rv" role="group" aria-label="月">${tabs.map(([k, t]) => `<button type="button" data-goal="${k}" class="${String(m) === k ? 'on' : ''}" aria-pressed="${String(m) === k}">${esc(t)}</button>`).join('')}</div>
+    <div class="bento b3">
+      <div class="card rv"><div class="k">売変率の目標（値引＋廃棄の合計）</div>
+        <div class="big m good">${rateTgt.toFixed(1)}<small>%</small></div>
+        <div class="s">今 <b>${rateNow.toFixed(1)}%</b> → 目標 <b class="good">${rateTgt.toFixed(1)}%</b><br>1日 <b>${man(T.tgt, 1)}万円</b>まで（売価）</div></div>
+      <div class="card rv" style="--d:80ms"><div class="k">1日に へらす額</div>
+        <div class="big m ${T.cut > 0.05 ? 'bad' : 'good'}">−${man(T.cut, 1)}<small>万円／日</small></div>
+        <div class="s">今 1日 ${man(T.v, 1)}万円 → ${man(T.tgt, 1)}万円</div></div>
+      <div class="card rv" style="--d:160ms"><div class="k">店利益の予算（全社）</div>
+        <div class="big m">${man(mo.bud)}<small>万円</small></div>
+        <div class="s">${esc(mo.lab)}<br>必要ライン ${man(need)}万円との差 <b class="${gap < 0 ? 'bad' : 'good'}">${sgMan(gap)}万円</b></div></div>
+    </div>
+    <h3 class="h3 rv">6つの指標の目標<small>${esc(who())}・1日あたり（売価）</small></h3>
+    <div class="rv"><div class="tw">${t1}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
+    <h3 class="h3 rv">店ごとの目標<small>1日・売価。へらす額が大きい順。店を押すと「やること」</small></h3>
+    <div class="rv"><div class="tw">${t2}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
+    <h3 class="h3 rv">月ごとの店利益の予算<small>全社・万円。必要ライン＝毎月 ${man(need)}万円</small></h3>
+    <div class="rv"><div class="tw" style="max-width:520px">${t3}</div></div>
+    <p class="note rv">目標＝上限より多い分だけ減らした場合。上限より少ない所は今のまま。<br>1月から：${capList(1)}（12月は ${capList(0)}）。${same ? `${same} は同じ。` : ''}上限はカテゴリの売上に対して（値引は日販に対して）。</p>
   </div></section>`;
 }
 
@@ -1662,8 +1740,16 @@ function setSC(s) {
 }
 function bindGlobal() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx]');
+    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal]');
     if (!t) return;
+    if (t.dataset.goal) {   // 12月からの目標：月の切替（このセクションだけ描き直す）
+      goalM = t.dataset.goal === '1' ? 1 : 0;
+      const sec = $('#goal'); if (!sec) return;
+      const tmp = document.createElement('div'); tmp.innerHTML = goalHtml(rowsSC());
+      const ns = tmp.firstElementChild; sec.replaceWith(ns);
+      ns.querySelectorAll('.rv').forEach(x => x.classList.add('in'));
+      observe(); const nb = ns.querySelector(`[data-goal="${goalM}"]`); if (nb) nb.focus({preventScroll: true}); return;
+    }
     if (t.dataset.kx) { openKx(t.dataset.kx); return; }
     if (t.dataset.tana) { openTana(t.dataset.tana); return; }
     if (t.dataset.decl) { openDecl(t.dataset.decl, t.dataset.week); return; }
