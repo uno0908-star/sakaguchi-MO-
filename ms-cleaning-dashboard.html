@@ -604,7 +604,9 @@ async function apiGet(action, params={}) {
   return d.data;
 }
 async function apiPost(action, body={}) {
-  const d = await fetch(S.gasUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...body})}).then(r=>r.json());
+  const t = await fetch(S.gasUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...body})}).then(r=>r.text());
+  // サーバーが 時間切れの時は 英語のエラー画面（HTML）が 返る → 分かる 言葉に する（2026-11-30）
+  let d; try{ d=JSON.parse(t); }catch(e){ throw new Error('サーバーが こんでいて 返事が ありません。少し 待ってから もう一度 押してください'); }
   if (!d.success) throw new Error(d.error||'APIエラー');
   return d;
 }
@@ -803,6 +805,9 @@ function showToast(msg,type='success') {
 // ルーター
 // ============================================================
 function navigate(view,params={}) {
+  const prev=S.view;
+  // 店舗の 画面の「戻る」先：担当の 画面から 来たら 担当へ（報告して 戻った 時は そのまま）
+  if(view==='store-detail'){ if(prev==='sc') S.detailBack='sc'; else if(prev!=='submit'&&prev!=='store-detail') S.detailBack='stores'; }
   S.view=view;
   if(view==='submit'){ selectedPhotos=[]; _subReqId=null; }
   if(params.storeId!==undefined) S.selStoreId=params.storeId;
@@ -817,9 +822,9 @@ function showLoading() {
 function renderView() {
   const app=document.getElementById('app');
   if(!S.gasUrl){app.innerHTML=renderSetup();return;}
-  const views={dashboard:renderDashboard,'item-detail':renderItemDetail,stores:renderStores,'store-detail':renderStoreDetail,submit:renderSubmitForm,analysis:renderAnalysis,admin:renderAdmin,photos:renderPhotos,review:renderReview};
+  const views={dashboard:renderDashboard,'item-detail':renderItemDetail,stores:renderStores,'store-detail':renderStoreDetail,submit:renderSubmitForm,analysis:renderAnalysis,admin:renderAdmin,photos:renderPhotos,review:renderReview,sc:renderSc};
   app.innerHTML=(views[S.view]||renderDashboard)()+renderNav();
-  if(S.view==='photos'||S.view==='admin') setTimeout(autoLoadThumbnails,300);
+  if(S.view==='photos'||S.view==='admin'||S.view==='sc') setTimeout(autoLoadThumbnails,300);
 }
 
 // ============================================================
@@ -900,6 +905,7 @@ function renderDashboard() {
   </div>
   <div class="view-content">
     <div class="alert ${alertCls}">${alertTxt}</div>
+    ${renderScBand()}
     ${renderReviewBanner()}
     ${S.isAdmin?renderExclReqAlert():''}
     ${renderRejectedAlert()}
@@ -1198,7 +1204,7 @@ function renderStoreDetail() {
   }).join('');
 
   return`<div class="app-header">
-    <button class="header-back" data-nav="stores">← 戻る</button>
+    <button class="header-back" data-nav="${S.detailBack==='sc'?'sc':'stores'}">← 戻る</button>
     <div class="header-title">${store.storeName}</div>
     <button class="header-action" onclick="refreshData()">↻</button>
   </div>
@@ -1227,6 +1233,7 @@ async function showSubDetail(settingId,storeId,itemId) {
   const setting=S.storeSettings.find(s=>String(s.settingId)===String(settingId));
   const item=S.cleaningItems.find(i=>String(i.itemId)===String(itemId));
   const sid=sub.submissionId;
+  const canMng=canManageStore(sub.storeId); // 管理者 or 担当店の SC・MOTR（削除は 管理者だけ）
   const metaHtml=`<div style="font-size:.87rem;line-height:1.75;color:var(--gray-dark)">
     <div><span style="color:var(--gray-text)">改善者: </span><strong>${sub.improvedBy}</strong>（${sub.role}）</div>
     <div><span style="color:var(--gray-text)">改善日: </span>${fmtD(sub.improvedDate)}</div>
@@ -1236,7 +1243,7 @@ async function showSubDetail(settingId,storeId,itemId) {
       <div style="font-weight:700;margin-bottom:4px">💡 ワンポイントアドバイス${sub.adviceAt?`（${sub.adviceAt}）`:''}</div>
       <div>${sub.adviceComment}</div>
     </div>`:''}
-    ${S.isAdmin&&!sub.rejectedBy?`<div style="margin-top:6px"><button class='btn-link' style='color:#b45309' onclick='openAdviceModal("${sub.submissionId}")'>💡 アドバイスを${sub.adviceComment?'編集する':'入力する'} →</button></div>`:''}
+    ${canMng&&!sub.rejectedBy?`<div style="margin-top:6px"><button class='btn-link' style='color:#b45309' onclick='openAdviceModal("${sub.submissionId}")'>💡 アドバイスを${sub.adviceComment?'編集する':'入力する'} →</button></div>`:''}
     ${sub.rejectedBy?
       `<div style="margin-top:10px;padding:10px 12px;background:#fff5f5;border:1px solid var(--red);border-radius:var(--rs);color:var(--red);font-size:.83rem">
         <div style="font-weight:700;margin-bottom:4px">⚠ 差し戻し済（${sub.rejectedAt||''}）</div>
@@ -1245,9 +1252,9 @@ async function showSubDetail(settingId,storeId,itemId) {
       ${S.isAdmin?`<div style="margin-top:8px"><button class='btn-link' style='color:var(--gray-text);font-size:.78rem' onclick='confirmDeleteSub("${sub.submissionId}")'>この報告を削除して再提出させる →</button></div>`:''}`:
       sub.managerConfirmedBy?
       `<div style="margin-top:10px;padding:8px 12px;background:var(--green-light);border-radius:var(--rs);color:var(--green);font-weight:700;font-size:.83rem">★ 店長確認済: ${sub.managerConfirmedBy}（${fmtD(sub.managerConfirmedDate)}）</div>
-      ${S.isAdmin?`<div style="margin-top:8px"><button class='btn-link' style='color:var(--red)' onclick='openRejectModal("${sub.submissionId}",true)'>⚠ 差し戻す →</button></div>`:''}`:
+      ${canMng?`<div style="margin-top:8px"><button class='btn-link' style='color:var(--red)' onclick='openRejectModal("${sub.submissionId}",true)'>⚠ 差し戻す →</button></div>`:''}`:
       `<div style="margin-top:10px"><button class='btn-link' onclick='openManagerModal("${sub.submissionId}")'>店長確認を記録する →</button></div>
-      ${S.isAdmin?`<div style="margin-top:2px"><button class='btn-link' style='color:var(--red)' onclick='openRejectModal("${sub.submissionId}",false)'>⚠ 差し戻す →</button></div>`:''}`}
+      ${canMng?`<div style="margin-top:2px"><button class='btn-link' style='color:var(--red)' onclick='openRejectModal("${sub.submissionId}",false)'>⚠ 差し戻す →</button></div>`:''}`}
   </div>`;
   // 写真エリアを含むモーダルを先に表示
   showConfirmModal(`${item?.itemName} ／ ${setting?.unitLabel}`,
@@ -1799,6 +1806,148 @@ function rvLift(id){
     RV.busy.delete(id);if(S.view==='review')renderView();
   },'除外を やめる');
 }
+// ── 担当の 画面（SC・MOTRが 自分の 担当店を 見る・確認／差し戻し／アドバイス）──────────
+//   名前は 見直しタブと 同じ 鍵（ms_rv_name）。担当店は RV_SC が 正。MOTRは 下の 受け持ちを 足す。神田は 全店
+const SC_MOTR_EXTRA={
+  '髙橋':['吹田警察署前','新御堂筋上新田','東淀川大道南','大道南一丁目','豊里六丁目','吹田青山台三丁目','吹田朝日町','東淀川豊里五丁目','池田市役所前','箕面白島二丁目'],
+  '五島':['吹田垂水三丁目','江坂東','江坂駅南口','豊中原田南一丁目','南金田二丁目','吹田豊津中学校前','豊中服部西町三丁目','豊中利倉東一丁目','五月ケ丘東','豊中服部元町一丁目']};
+const SC_ALL_NAME='神田';
+function scName(){const n=rvGet('ms_rv_name');return Object.prototype.hasOwnProperty.call(RV_SC,n)?n:'';}
+function scRoleLabel(n){return n===SC_ALL_NAME?'ぜんぶの 店':SC_MOTR_EXTRA[n]?'MOTR':'SC';}
+// 担当店（S.stores の 順）
+function scStores(n){
+  if(!n)return[];
+  if(n===SC_ALL_NAME)return S.stores.slice();
+  const set=new Set([...(RV_SC[n]||[]),...(SC_MOTR_EXTRA[n]||[])]);
+  return S.stores.filter(s=>set.has(s.storeName));
+}
+// この店の 報告に 確認・差し戻し・アドバイスが できるか（管理者 or 名前を えらんだ 担当者）
+function canManageStore(storeId){
+  if(S.isAdmin)return true;
+  return scStores(scName()).some(s=>String(s.storeId)===String(storeId));
+}
+// 差し戻し・アドバイスに 残す 名前（管理者は 今までどおり「管理者」）
+function scActor(){return S.isAdmin?'管理者':(scName()||'管理者');}
+// 確認まち＝今の 報告（latestSub）が 報告ずみで、確認も 差し戻しも まだ（一括確認と 同じ 決まり）
+function isUnconfLatest(sub){return !!sub&&!isExcluded(sub)&&!isExclReq(sub)&&!isRejected(sub)&&!sub.managerConfirmedBy;}
+// 店ごとの 数（進み具合は storeProgress を そのまま 使う＝店舗一覧と 同じ 数字）
+function scStoreStat(st){
+  const p=storeProgress(st.storeId);let unconf=0,rej=0,req=0,none=0;
+  getSettings(st.storeId).forEach(set=>{const sub=latestSub(set.settingId);
+    if(!sub)none++;else if(isExcluded(sub))return;else if(isRejected(sub))rej++;else if(isExclReq(sub))req++;else if(!sub.managerConfirmedBy)unconf++;});
+  let last='';
+  S.submissions.forEach(s=>{if(String(s.storeId)!==String(st.storeId)||s.role==='除外'||s.role==='除外申請')return;
+    if(s.submittedAt&&(!last||new Date(s.submittedAt)>new Date(last)))last=s.submittedAt;});
+  return{st,p,unconf,rej,req,none,last};
+}
+function scPendingList(stores){
+  const ids=new Set(stores.map(s=>String(s.storeId))), out=[];
+  S.storeSettings.forEach(set=>{if(!ids.has(String(set.storeId)))return;const sub=latestSub(set.settingId);if(isUnconfLatest(sub))out.push({set,sub});});
+  return out.sort((a,b)=>new Date(a.sub.submittedAt||0)-new Date(b.sub.submittedAt||0));
+}
+function scSummary(n){
+  const stats=scStores(n).map(scStoreStat);
+  const t=stats.reduce((a,x)=>{a.done+=x.p.done;a.active+=x.p.active;a.unconf+=x.unconf;a.rej+=x.rej;a.req+=x.req;a.none+=x.none;return a;},{done:0,active:0,unconf:0,rej:0,req:0,none:0});
+  t.pct=t.active?Math.round(t.done/t.active*100):0;
+  return{stats,t};
+}
+function scPickName(v){rvSetLs('ms_rv_name',v);S.scLimit=30;renderView();}
+// ホームの 帯（名前を えらんで いる 人だけ）
+function renderScBand(){
+  const n=scName();if(!n)return'';
+  const {t}=scSummary(n);
+  return`<div data-nav="sc" style="background:var(--blue-light);border:2px solid var(--blue);border-radius:var(--rs);padding:12px 14px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:48px">
+    <div style="font-size:1.4rem">👥</div>
+    <div style="flex:1;min-width:0"><div style="font-weight:900;color:var(--blue-dark);font-size:.9rem">あなたの 担当店（${rvE(n)}さん）</div>
+    <div style="font-size:.82rem;color:var(--blue-dark);font-weight:700">確認まち ${t.unconf}件・まだ ${t.none}箇所</div></div>
+    <div style="font-weight:900;color:var(--blue-dark)">→</div></div>`;
+}
+function renderSc(){
+  const n=scName();
+  const sel=`<div class="card" style="padding:12px">
+      <label class="form-label">あなたの 名前</label>
+      <select style="width:100%;min-height:48px;font-size:1rem;font-family:var(--font);padding:0 12px;border:1px solid var(--gray-border);border-radius:10px;background:#fff" onchange="scPickName(this.value)">
+        <option value="">えらんでください</option>
+        ${Object.keys(RV_SC).map(k=>`<option value="${rvE(k)}" ${k===n?'selected':''}>${rvE(k)}（${scRoleLabel(k)}）</option>`).join('')}
+      </select>
+      <div style="font-size:.74rem;color:var(--gray-text);margin-top:6px">えらんだ 名前は この スマホに 残ります（見直しタブと 同じ）。</div>
+    </div>`;
+  const head=`<div class="app-header"><div class="header-title">担当の 店</div><button class="header-action" onclick="refreshData()">↻</button></div>`;
+  if(!n)return`${head}<div class="view-content">
+    <div class="alert alert-info" style="line-height:1.7">名前を えらぶと、<strong>あなたの 担当の 店</strong>だけ 出ます。<br>担当の 店の 報告を 確認・差し戻し・アドバイス できます。</div>${sel}</div>`;
+  const {stats,t}=scSummary(n), stores=stats.map(x=>x.st);
+  const dl=daysLeft(), dlTxt=dl<0?`期限を ${-dl}日 すぎています`:dl===0?'期限は 今日まで':`あと ${dl}日`;
+  const pend=scPendingList(stores), lim=S.scLimit||30, shown=pend.slice(0,lim);
+  const barC=p=>p===100?'var(--green)':p>=50?'var(--blue)':'var(--orange)';
+  const tile=(num,unit,lbl,bg,fg)=>`<div style="background:${bg};border-radius:8px;padding:10px 4px;text-align:center"><div style="font-size:1.35rem;font-weight:900;color:${fg};line-height:1.2">${num}<span style="font-size:.7rem">${unit}</span></div><div style="font-size:.7rem;font-weight:700;color:${fg}">${lbl}</div></div>`;
+  const cards=stats.slice().sort((a,b)=>a.p.pct-b.p.pct||a.st.storeId-b.st.storeId).map(x=>`
+    <div class="card" style="padding:12px 14px;cursor:pointer;margin-bottom:8px" data-nav="store-detail" data-store="${x.st.storeId}">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;min-width:0;font-weight:900;font-size:.95rem">${rvE(x.st.storeName)}</div>
+        <div style="font-size:1.2rem;font-weight:900;color:${barC(x.p.pct)}">${x.p.pct}%</div>
+      </div>
+      <div style="font-size:.78rem;color:var(--gray-text);margin-top:2px">報告ずみ ${x.p.done}／${x.p.active}箇所${x.p.excluded?`（除外 ${x.p.excluded}）`:''}</div>
+      <div class="store-card-bar" style="margin:6px 0"><div class="store-card-bar-fill" style="width:${x.p.pct}%;background:${barC(x.p.pct)}"></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.8rem;font-weight:700">
+        <span style="color:${x.unconf?'var(--orange)':'var(--gray-text)'}">確認まち ${x.unconf}</span>
+        <span style="color:${x.rej?'var(--red)':'var(--gray-text)'}">差し戻し中 ${x.rej}</span>
+        <span style="color:var(--gray-text)">まだ ${x.none}</span>
+        ${x.req?`<span style="color:var(--blue-dark)">除外申請中 ${x.req}</span>`:''}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;font-size:.74rem;color:var(--gray-text)">
+        <span>最後の 報告: ${x.last?fmtD(x.last):'まだ ありません'}</span><span style="color:var(--blue);font-weight:700">箇所を 見る →</span>
+      </div>
+    </div>`).join('');
+  const btn='min-height:44px;flex:1;border-radius:var(--rs);font-size:.82rem;font-weight:700;font-family:var(--font);cursor:pointer;padding:4px 6px;background:#fff';
+  const rows=shown.map(({set,sub})=>{
+    const st=S.stores.find(s=>String(s.storeId)===String(set.storeId)), item=S.cleaningItems.find(i=>String(i.itemId)===String(set.itemId));
+    const id=String(sub.submissionId).replace(/[^\w-]/g,'');
+    return`<div class="submission-item">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:900;font-size:.9rem">${rvE(st?st.storeName:'')}</div>
+          <div style="font-size:.8rem;color:var(--gray-dark);margin-top:2px">${rvE(item?item.itemName:'')} ／ ${rvE(set.unitLabel)}</div>
+          <div style="font-size:.74rem;color:var(--gray-text);margin-top:3px">${rvE(sub.improvedBy)}（${rvE(sub.role)}）／ ${rvE(fmtDT(sub.submittedAt))}</div>
+          ${sub.comment?`<div style="font-size:.74rem;color:var(--gray-dark);background:var(--gray-bg);border-radius:4px;padding:4px 6px;margin-top:4px">${rvE(sub.comment)}</div>`:''}
+          ${sub.adviceComment?`<div style="font-size:.74rem;color:#b45309;margin-top:4px">💡 ${rvE(sub.adviceComment)}</div>`:''}
+        </div>
+        ${sub.imageData?`<div onclick="loadAndOpenPhoto('${id}')" id="pgw-${id}" style="width:64px;height:64px;border-radius:6px;background:var(--gray-bg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden;position:relative"><span>📷</span></div>`:''}
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button onclick="openManagerModal('${id}')" style="${btn};background:var(--green);color:#fff;border:none">✓ 確認する</button>
+        <button onclick="openRejectModal('${id}',false)" style="${btn};color:var(--red);border:2px solid var(--red)">⚠ 差し戻す</button>
+        <button onclick="openAdviceModal('${id}')" style="${btn};color:#b45309;border:2px solid #d97706">💡 アドバイス</button>
+      </div>
+    </div>`;}).join('');
+  return`${head}<div class="view-content">
+    ${sel}
+    <div class="card">
+      <div class="card-title">${rvE(n)}さんの 担当（${stores.length}店）</div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+        <div style="font-size:.85rem;font-weight:700">報告ずみ <span style="font-size:1.3rem;font-weight:900">${t.done}</span>／${t.active}箇所</div>
+        <div style="font-size:1.5rem;font-weight:900;color:${barC(t.pct)}">${t.pct}%</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill ${t.pct===100?'green':''}" style="width:${t.pct}%"></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">
+        ${tile(t.unconf,'件','確認まち',t.unconf?'var(--orange-light)':'#F3F4F6',t.unconf?'#92400E':'var(--gray-text)')}
+        ${tile(t.rej,'件','差し戻し中',t.rej?'var(--red-light)':'#F3F4F6',t.rej?'var(--red)':'var(--gray-text)')}
+        ${tile(t.none,'箇所','まだの 箇所','#F3F4F6','var(--gray-dark)')}
+      </div>
+      ${t.req?`<div style="font-size:.76rem;color:var(--blue-dark);margin-top:8px">🙋 除外申請中 ${t.req}箇所（管理者の 承認まち）</div>`:''}
+      <div style="font-size:.82rem;font-weight:700;margin-top:10px;color:${dl<0?'var(--red)':dl<=7?'var(--orange)':'var(--blue-dark)'}">📅 改善の 期限 ${CFG.IMPROVEMENT_DL} まで ${dlTxt}</div>
+    </div>
+    <div class="card-title" style="margin:4px 0 8px">店ごと（進みが 遅い 順・押すと 箇所の 一覧）</div>
+    ${cards||'<div class="card" style="text-align:center;color:var(--gray-text)">担当の 店が ありません</div>'}
+    <div class="card-title" style="margin:16px 0 8px">確認まち ${pend.length}件（古い 順）</div>
+    ${pend.length?`<button class="btn-primary" style="margin-bottom:10px" onclick="scBulkConfirm()">✓ 担当店の 確認まちを まとめて 確認する（${pend.length}件）</button>`:''}
+    ${pend.length?rows:'<div class="card" style="text-align:center;color:var(--gray-text)">✓ 確認まちは ありません</div>'}
+    ${pend.length>lim?`<button class="btn-secondary" style="width:100%;min-height:44px;margin-top:4px" onclick="S.scLimit=(S.scLimit||30)+30;renderView()">さらに 表示（のこり ${pend.length-lim}件）</button>`:''}
+  </div>`;
+}
+function scBulkConfirm(){
+  const n=scName();if(!n){showToast('先に あなたの 名前を えらんでください','error');return;}
+  bulkManagerConfirm(new Set(scStores(n).map(s=>String(s.storeId))),n);
+}
 // 一括選択
 function toggleBulkSelect(settingId,checked){
   if(checked)S.bulkSelected.add(String(settingId));else S.bulkSelected.delete(String(settingId));
@@ -2066,7 +2215,7 @@ async function loadAndOpenPhoto(submissionId){
 function renderNav() {
   const v=S.view;
   return`<nav class="bottom-nav">
-    ${[['dashboard','🏠','ホーム'],['stores','🏪','店舗一覧'],['submit','＋','報告する'],['photos','📷','写真'],['analysis','📊','分析'],['review','🔎','見直し'],['admin','⚙️','管理']].map(([nv,ic,lb])=>`
+    ${[['dashboard','🏠','ホーム'],['stores','🏪','店舗一覧'],['submit','＋','報告する'],['photos','📷','写真'],['sc','👥','担当'],['analysis','📊','分析'],['review','🔎','見直し'],['admin','⚙️','管理']].map(([nv,ic,lb])=>`
     <button class="nav-item ${v===nv?'active':''}" data-nav="${nv}">
       <span class="nav-icon">${ic}</span><span class="nav-label">${lb}</span>
     </button>`).join('')}
@@ -2079,7 +2228,7 @@ function renderNav() {
 function openAdminModal(){document.getElementById('modal-admin-login').classList.remove('hidden');document.getElementById('admin-password-input').value='';document.getElementById('admin-login-error').classList.add('hidden');setTimeout(()=>document.getElementById('admin-password-input').focus(),100);}
 function closeAdminModal(){document.getElementById('modal-admin-login').classList.add('hidden');}
 function doAdminLogin(){const pw=document.getElementById('admin-password-input').value;if(pw===CFG.ADMIN_PASS){S.isAdmin=true;closeAdminModal();navigate('admin');}else document.getElementById('admin-login-error').classList.remove('hidden');}
-function openManagerModal(id){S.pendingManagerId=id;document.getElementById('modal-manager-confirm').classList.remove('hidden');document.getElementById('manager-name-input').value=localStorage.getItem('ms_mgr_name')||'';document.getElementById('manager-date-input').value=jstToday();closeConfirmModal();}
+function openManagerModal(id){S.pendingManagerId=id;document.getElementById('modal-manager-confirm').classList.remove('hidden');const _ms=S.submissions.find(s=>String(s.submissionId)===String(id));let _mn='';try{_mn=localStorage.getItem('ms_mgr_name')||'';}catch(e){}if(!S.isAdmin&&_ms&&scName()&&canManageStore(_ms.storeId))_mn=scName();document.getElementById('manager-name-input').value=_mn;document.getElementById('manager-date-input').value=jstToday();closeConfirmModal();}
 function closeManagerModal(){document.getElementById('modal-manager-confirm').classList.add('hidden');S.pendingManagerId=null;}
 // 確認結果をローカルに即反映（毎回の全データ再取得を不要に）
 function _applyManagerConfirmLocal(id,name,date){const sub=S.submissions.find(s=>String(s.submissionId)===String(id));if(sub){sub.managerConfirmedBy=name;sub.managerConfirmedDate=date;}saveCache(S.submissions);_clearSubIdx();}
@@ -2095,14 +2244,17 @@ async function quickManagerConfirm(id){
   }catch(e){showToast('失敗: '+e.message,'error');}
 }
 // 一括確認: 未確認の報告をまとめて店長確認
-async function bulkManagerConfirm(){
-  let name=prompt('店長確認者の名前',localStorage.getItem('ms_mgr_name')||'');
+//   onlyStoreIds（Set）を 渡すと その店だけ（担当の 画面から）。defName は 名前の 初期値
+async function bulkManagerConfirm(onlyStoreIds,defName){
+  const scope=onlyStoreIds instanceof Set?onlyStoreIds:null;
+  const targets=S.submissions.filter(s=>!s.managerConfirmedBy&&!s.rejectedBy&&s.role!=='除外'&&s.role!=='除外申請'&&latestSub(s.settingId)===s&&(!scope||scope.has(String(s.storeId))));
+  if(scope&&!targets.length){showToast('確認まちは ありません');return;}
+  let name=prompt(scope?`担当店の 確認まち ${targets.length}件\n確認する 人の 名前`:'店長確認者の名前',(scope&&defName)||localStorage.getItem('ms_mgr_name')||'');
   if(name===null)return; name=name.trim();
   if(!name){showToast('名前を入力してください','error');return;}
-  localStorage.setItem('ms_mgr_name',name);
-  const targets=S.submissions.filter(s=>!s.managerConfirmedBy&&!s.rejectedBy&&s.role!=='除外'&&s.role!=='除外申請'&&latestSub(s.settingId)===s);
+  try{localStorage.setItem('ms_mgr_name',name);}catch(e){}
   if(!targets.length){showToast('未確認の報告はありません');return;}
-  if(!confirm(`未確認 ${targets.length}件 をまとめて店長確認します。\n確認者: ${name}\n\nよろしいですか？`))return;
+  if(!confirm(scope?`担当店の 確認まち ${targets.length}件 を まとめて 確認します。\n確認する 人: ${name}\n\nよろしいですか？`:`未確認 ${targets.length}件 をまとめて店長確認します。\n確認者: ${name}\n\nよろしいですか？`))return;
   const date=jstToday();
   showToast(`一括確認中...（${targets.length}件）`);
   let ok=0;
@@ -2197,9 +2349,9 @@ async function doResubmit(){
   }
 }
 // 差し戻し結果をローカルに即反映（全データ再取得を不要に）
-function _applyRejectLocal(id,comment,clearManager){
+function _applyRejectLocal(id,comment,clearManager,by){
   const sub=S.submissions.find(s=>String(s.submissionId)===String(id));
-  if(sub){sub.rejectedBy='管理者';sub.rejectionComment=comment;sub.rejectedAt=new Date().toISOString();if(clearManager){sub.managerConfirmedBy='';sub.managerConfirmedDate='';}}
+  if(sub){sub.rejectedBy=by||'管理者';sub.rejectionComment=comment;sub.rejectedAt=new Date().toISOString();if(clearManager){sub.managerConfirmedBy='';sub.managerConfirmedDate='';}}
   saveCache(S.submissions);_clearSubIdx();
 }
 // 削除結果をローカルに即反映
@@ -2212,10 +2364,13 @@ async function doRejectSubmission(){
   const comment=document.getElementById('reject-comment-input').value.trim();
   if(!comment){showToast('差し戻し理由を入力してください','error');return;}
   const clearManager=document.getElementById('reject-clear-manager').checked;
+  const _rs=S.submissions.find(s=>String(s.submissionId)===String(id));
+  if(!_rs||!canManageStore(_rs.storeId)){closeRejectModal();showToast('担当の 店では ないので 差し戻せません','error');return;}
+  const by=scActor();
   closeRejectModal();
   try{
-    await apiPost('rejectSubmission',{submissionId:id,rejectedBy:'管理者',rejectionComment:comment,clearManagerConfirm:clearManager});
-    _applyRejectLocal(id,comment,clearManager);renderView();
+    await apiPost('rejectSubmission',{submissionId:id,rejectedBy:by,rejectionComment:comment,clearManagerConfirm:clearManager});
+    _applyRejectLocal(id,comment,clearManager,by);renderView();
     showToast('差し戻しました');
   }catch(e){showToast('失敗: '+e.message,'error');}
 }
@@ -2234,18 +2389,21 @@ function dismissAdvice(submissionId){
   if(!d.includes(submissionId)){d.push(submissionId);localStorage.setItem('dismissedAdvices',JSON.stringify(d));}
   renderView();
 }
-function _applyAdviceLocal(id,comment){
+function _applyAdviceLocal(id,comment,by){
   const sub=S.submissions.find(s=>String(s.submissionId)===String(id));
-  if(sub){sub.adviceComment=comment;sub.adviceBy=comment?'管理者':'';sub.adviceAt=comment?jstToday():'';}
+  if(sub){sub.adviceComment=comment;sub.adviceBy=comment?(by||'管理者'):'';sub.adviceAt=comment?jstToday():'';}
   saveCache(S.submissions);_clearSubIdx();
 }
 async function doSaveAdvice(){
   const id=S.pendingAdviceId;
   const comment=document.getElementById('advice-comment-input').value.trim();
+  const _as=S.submissions.find(s=>String(s.submissionId)===String(id));
+  if(!_as||!canManageStore(_as.storeId)){closeAdviceModal();showToast('担当の 店では ないので アドバイス できません','error');return;}
+  const by=scActor();
   closeAdviceModal();
   try{
-    await apiPost('saveAdvice',{submissionId:id,adviceComment:comment,adviceBy:'管理者'});
-    _applyAdviceLocal(id,comment);renderView();
+    await apiPost('saveAdvice',{submissionId:id,adviceComment:comment,adviceBy:by});
+    _applyAdviceLocal(id,comment,by);renderView();
     showToast(comment?'アドバイスを保存しました':'アドバイスを削除しました');
   }catch(e){showToast('失敗: '+e.message,'error');}
 }
@@ -2372,7 +2530,7 @@ async function refreshData(){clearCache();await loadData(true);renderView();if(!
 async function init(){
   S.stores=STORES; S.cleaningItems=ITEMS; S.storeSettings=ALL_SETTINGS;
   initEvents(); // イベント登録（1回のみ）
-  try{ if(new URLSearchParams(location.search).get('view')==='review') S.view='review'; }catch(e){}   // LINEから 見直しタブを 直接 開く
+  try{ const qv=new URLSearchParams(location.search).get('view'); if(qv==='review'||qv==='sc') S.view=qv; }catch(e){}   // LINEから 見直し・担当タブを 直接 開く
   // 前回のキャッシュがあれば即表示（古くてもまず出す）
   const cached = tryCacheAny();
   const hasCache = !!(cached && cached.length);
