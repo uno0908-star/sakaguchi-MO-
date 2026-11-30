@@ -375,6 +375,26 @@ button.vg-r:hover{background:rgba(127,127,127,.08)}
 .vt-b i.p{background:var(--good);border-radius:0 4px 4px 0}
 .vt-b i.n{background:var(--bad);border-radius:4px 0 0 4px}
 .vt-gap{font-size:12.5px;color:var(--fg2);text-align:center;padding:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:4px 0}
+/* 厨房 週ごとの数字（kwHtml） */
+.kw-r{display:grid;font-size:14px;grid-template-columns:minmax(0,10em) minmax(0,1fr) 7.4em;gap:0 10px;align-items:center;width:100%;min-height:36px;padding:2px 4px;text-align:left;border-radius:8px}
+button.kw-r{min-height:44px} button.kw-r:hover{background:rgba(127,127,127,.08)}
+.kw-n{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.kw-v{font-size:13.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+.kw-v small{display:block;font-size:12px;font-weight:600;color:var(--fg2)}
+.kw-b{position:relative;height:28px}
+.kw-b i{position:absolute;top:7px;height:14px}
+.kw-b i.e{border-radius:0 4px 4px 0}
+.kw-b em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--fg);border-radius:1px}
+.kw-g{display:grid;gap:6px 28px;grid-template-columns:1fr}
+@media (min-width:640px){.kw-g{grid-template-columns:1fr 1fr}}
+.kw-g .kw-r{grid-template-columns:6.6em minmax(0,1fr) 5.6em;min-height:30px}
+.kw-gt{font-size:14px;font-weight:700;margin:10px 4px 2px}.kw-gt small{font-weight:500;color:var(--fg2);font-size:12px;margin-left:6px}
+.kv.k4{grid-template-columns:repeat(2,1fr)} @media (min-width:740px){.kv.k4{grid-template-columns:repeat(4,1fr)}}
+.kv .s{font-size:12px;color:var(--fg2);line-height:1.35}
+@media (max-width:739px){
+  .kw-r{font-size:13px;grid-template-columns:minmax(0,7.4em) minmax(0,1fr) 6em;gap:0 8px;padding:2px}
+  .kw-n{font-size:13px}.kw-v{font-size:12.5px}
+}
 @media (max-width:739px){
   .vz-h{font-size:15.5px}.vz-s{font-size:12.5px;margin-bottom:8px}
   .vb-t{font-size:14px}.vb-t b{font-size:13.5px}.vb-f{font-size:12.5px}.vb-r{padding:8px 0 6px}
@@ -682,6 +702,7 @@ function boot() {
         bdPlan, bdNow, bdWeeks, bdDecl, bdWeekActual, bdLoad, bdYen, bdWeekLab, BD, BD_GAS, bdAdd, bdYmd,
         KPI: typeof KPI !== 'undefined' ? KPI : null, kpRow, kpAgg, kpItemStat, kpGo, KP_DO, KP_ACT, kpDept,
         acList, AC, KITCHEN_START, KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, TANPIN: typeof TANPIN !== 'undefined' ? TANPIN : null,
+        KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null,
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
@@ -1630,7 +1651,7 @@ function kitchenHtml() {
       ? `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'l v'"><div class="l">${esc(r.name)}</div><div class="v mut" style="font-size:14px">まだデータなし</div></div>`
       : `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'l v'"><div class="l">${esc(r.name)} <span class="cchip ${jc(r.judge)}" style="background:var(--${jc(r.judge)}-bg);color:var(--${jc(r.judge)})">${esc(r.judge)}</span><br><small>${esc(r.start)}</small></div><div class="v ${/^−/.test(r.net) ? 'bad' : 'good'}">${esc(r.net)}<br><small class="mut" style="font-size:13px;font-weight:500">${esc(r.month)}</small></div></div>`).join('')}</div>` : ''}
     ${prog2.length ? `<h3 class="h3 rv">本部支援の進み具合<small>本部の週ごとのレポートから（精算書に入る金額・原価）</small></h3>${miniCards(prog2)}` : ''}
-    <div class="kxbtns rv">${KX.eff ? '<button type="button" class="pbtn" data-kx="eff">前と後の荒利益をくわしく</button>' : ''}${KX.cover ? '<button type="button" class="pbtn" data-kx="cover">9品のうち欠けている品</button>' : ''}${KX.week ? '<button type="button" class="pbtn" data-kx="week">週ごとの支援と 0円の理由</button>' : ''}${E.TANPIN ? '<button type="button" class="pbtn" data-tp="open">商品ごと（売れた数・廃棄・荒利益）</button>' : ''}</div>
+    <div class="kxbtns rv">${KX.eff ? '<button type="button" class="pbtn" data-kx="eff">前と後の荒利益をくわしく</button>' : ''}${KX.cover ? '<button type="button" class="pbtn" data-kx="cover">9品のうち欠けている品</button>' : ''}${KX.week ? '<button type="button" class="pbtn" data-kx="week">週ごとの支援と 0円の理由</button>' : ''}${E.TANPIN ? '<button type="button" class="pbtn" data-tp="open">商品ごと（売れた数・廃棄・荒利益）</button>' : ''}${E.KC_WEEKLY && E.KC_WEEKLY.stores ? '<button type="button" class="pbtn" data-kw="open">週ごとの数字（売上・廃棄・値引・支援金）</button>' : ''}</div>
   </div></section>`;
 }
 // ---------- ⑨-2 商品ごと（本部の「FF厨房 単品管理レポート」・profit.html の TANPIN。build_tanpin.py が毎週入れる） ----------
@@ -1699,6 +1720,151 @@ function tpClick(v) {
   const b = $('#sheetB'), y = b.scrollTop;
   b.innerHTML = tpHtml(); b.scrollTop = y;
   const nb = [...b.querySelectorAll('[data-tp]')].find(x => x.dataset.tp === v); if (nb) nb.focus({preventScroll: true});
+}
+// ---------- ⑨-3 週ごとの数字（本部の「厨房 週間検証レポート」・profit.html の KC_WEEKLY）2026-11-30 ----------
+//   KC_WEEKLY.stores[店名] = {w:{sales,waste,nebiki,gp,gpRate…[5週]}, month:{supRate,sup}, cls:{弁当…}, cmp:{self,top,avg}, pos}
+//   金額は 1日平均・売価（円）。いちばん新しい週は 火〜日の6日間の平均。率は ÷売上。
+//   グラフA/B/D と表は HTML（%で置く）。グラフC（5週のうごき）だけ 幅をはかって SVG（kwDraw）。
+let kwStore = 'all';
+const KW_POS = {1: ['売上↓・利益率↓', '売上も 利益の率も 平均より 下。まず 廃棄と値引を へらして、売れる品に しぼる。'],
+  2: ['売上↓・利益率↑', '利益の率は 平均より 上、売上は 下。作る数と 品の数を ふやして 売上を のばす。'],
+  3: ['売上↑・利益率↓', '売上は 平均より 上、利益の率は 下。値引と 廃棄を へらして 利益を のこす。'],
+  4: ['売上↑・利益率↑', '売上も 利益の率も 平均より 上。もっと売れる時間が ないか 見る。']};
+const kwYen = v => (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString() + '円';
+const kwSg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(Math.round(v)).toLocaleString() + '円';
+const kwPc = v => (Math.round(v * 10) / 10).toFixed(1) + '%';
+const kwMan = v => (v / 10000).toFixed(1) + '万円';
+function kwNames() { const S = E.KC_WEEKLY.stores; return rowsSC().map(r => r.name).filter(n => S[n]); }
+function kwLast(x) { const w = x.w, i = w.sales.length - 1; return {s: w.sales[i], ps: w.sales[i - 1], wa: w.waste[i], nb: w.nebiki[i], gr: w.gpRate[i]}; }
+function kwHtml() {
+  const K = E.KC_WEEKLY, S = K.stores, names = kwNames();
+  if (kwStore !== 'all' && !names.includes(kwStore)) kwStore = 'all';
+  const nW = K.weeks.length;
+  let h = `<div class="tabs" role="group" aria-label="店">${[['all', `まとめ（${names.length}店）`], ...names.map(n => [n, n])].map(([k, t]) => `<button type="button" data-kw="s:${esc(k)}" class="${kwStore === k ? 'on' : ''}" aria-pressed="${kwStore === k}">${esc(t)}</button>`).join('')}</div>
+    <p class="note" style="margin:0 0 12px">本部の 厨房 週間レポート（${esc(K.week)}の週まで）。1日あたり・売価。いちばん新しい週は 火〜日の6日間。</p>`;
+  if (!names.length) return `<div class="okbox" style="background:var(--ghost);color:var(--fg)">厨房の ある店が ありません</div>`;
+  // 15店（担当しぼりこみに関係なく）の平均：廃棄＋値引の率
+  const allN = Object.keys(S), sumL = (ns, f) => ns.reduce((a, n) => a + f(kwLast(S[n])), 0);
+  const avgWN = (sumL(allN, l => l.wa) + sumL(allN, l => l.nb)) / sumL(allN, l => l.s) * 100;
+  if (kwStore === 'all') {
+    const tS = sumL(names, l => l.s), tW = sumL(names, l => l.wa), tN = sumL(names, l => l.nb), tSup = names.reduce((a, n) => a + S[n].month.sup, 0);
+    h += `<div class="kv"><div><div class="k">先週の売上</div><div class="v" style="font-size:18px">${kwYen(tS)}</div><div class="s">1日・${names.length}店の合計</div></div>
+      <div><div class="k">廃棄＋値引</div><div class="v bad" style="font-size:18px">${kwYen(tW + tN)}</div><div class="s">1日・売上の ${kwPc((tW + tN) / tS * 100)}</div></div>
+      <div><div class="k">今月の支援金</div><div class="v" style="font-size:18px">${kwMan(tSup)}</div><div class="s">見込み・合計</div></div></div>`;
+    // グラフA：支援金の見込み（多い順）。率が低い 下から3店に「少ない」（同じ率なら 金額が少ない方）
+    const st = names.map(n => ({n, x: S[n]})), mxA = Math.max(1, ...st.map(o => o.x.month.sup));
+    // 「少ない」は 15店ぜんぶの中で 下から3店（担当でしぼっても 同じ店に付く）
+    const low = new Set(allN.slice().sort((a, b) => S[a].month.supRate - S[b].month.supRate || S[a].month.sup - S[b].month.sup).slice(0, 3));
+    const rowsA = st.sort((a, b) => b.x.month.sup - a.x.month.sup).map(({n, x}) => {
+      const lo = low.has(n), w = (x.month.sup / mxA * 100).toFixed(2);
+      return `<button type="button" class="kw-r" data-kw="s:${esc(n)}" data-tip="${esc(`${n}\n今月の支援金の見込み ${kwYen(x.month.sup)}\n支援金の率 ${x.month.supRate}%${lo ? '\n率が 少ない店' : ''}`)}" aria-label="${esc(`${n} 支援金の見込み ${kwYen(x.month.sup)} 率 ${x.month.supRate}%${lo ? ' 少ない' : ''}`)}">
+        <span class="kw-n">${esc(n)}</span><span class="kw-b" aria-hidden="true"><i class="e" style="left:0;width:${w}%;background:${lo ? 'var(--bad)' : 'var(--accent)'}"></i></span>
+        <span class="kw-v">${kwYen(x.month.sup)}<small>${x.month.supRate}%${lo ? '・<b class="bad">少ない</b>' : ''}</small></span></button>`;
+    }).join('');
+    h += `<div class="chart vz" style="margin-top:14px"><div class="vz-h">店ごとの 今月の支援金の見込み</div><div class="vz-s">月の合計・円。右の%＝支援金の率。多い順。店を押すと その店の数字</div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>支援金の見込み</span><span><i style="background:var(--bad)"></i>率が 少ない店（${allN.length}店の 下から3店）</span></div>
+      <div role="group" aria-label="店ごとの 今月の支援金の見込み">${rowsA}</div></div>`;
+    // グラフB：廃棄率＋値引率（つなげた横棒）。多い順。15店の平均の線
+    const stB = names.map(n => { const l = kwLast(S[n]); return {n, wr: l.wa / l.s * 100, nr: l.nb / l.s * 100}; }).sort((a, b) => (b.wr + b.nr) - (a.wr + a.nr));
+    const mxB = Math.max(avgWN, ...stB.map(o => o.wr + o.nr)) * 1.04, P = v => (v / mxB * 100).toFixed(2);
+    const rowsB = stB.map(o => `<div class="kw-r" data-tip="${esc(`${o.n}（先週・売上に対して）\n廃棄 ${kwPc(o.wr)}\n値引 ${kwPc(o.nr)}\n合計 ${kwPc(o.wr + o.nr)}\n15店の平均 ${kwPc(avgWN)}`)}">
+        <span class="kw-n">${esc(o.n)}</span><span class="kw-b" aria-hidden="true"><i style="left:0;width:${P(o.wr)}%;background:var(--bad)"></i><i class="e" style="left:calc(${P(o.wr)}% + 1px);width:max(1px,calc(${P(o.nr)}% - 1px));background:var(--accent)"></i><em style="left:${P(avgWN)}%"></em></span>
+        <span class="kw-v">${kwPc(o.wr + o.nr)}</span></div>`).join('');
+    h += `<div class="chart vz"><div class="vz-h">店ごとの 廃棄と値引（売上に対する率）</div><div class="vz-s">先週・多い順。右の%＝廃棄と値引の合計。棒を押すと くわしい数字</div>
+      <div class="legend"><span><i style="background:var(--bad)"></i>廃棄</span><span><i style="background:var(--accent)"></i>値引</span><span><i class="mk" style="background:var(--fg)"></i>15店の平均 ${kwPc(avgWN)}</span></div>
+      <div role="img" aria-label="${esc('店ごとの 廃棄率と値引率：' + stB.map(o => `${o.n} 廃棄${kwPc(o.wr)} 値引${kwPc(o.nr)}`).join('、'))}">${rowsB}</div></div>`;
+    // 表
+    h += `<div class="sh">店ごと <span class="mut">先週・1日あたり</span></div><div class="kx"><table style="min-width:760px"><thead><tr><th>店</th><th>売上<br>（1日）</th><th>前の週<br>との差</th><th>廃棄率</th><th>値引率</th><th>荒利益率</th><th>支援金<br>の率</th><th>支援金の<br>見込み（月）</th><th>位置<br>（平均とくらべて）</th></tr></thead><tbody>`;
+    names.forEach(n => {
+      const x = S[n], l = kwLast(x), d = l.s - l.ps;
+      h += `<tr><td>${esc(n)}</td><td>${kwYen(l.s)}</td><td class="${d < 0 ? 'bad' : ''}">${kwSg(d)}</td><td>${kwPc(l.wa / l.s * 100)}</td><td>${kwPc(l.nb / l.s * 100)}</td><td>${kwPc(l.gr)}</td><td>${x.month.supRate}%</td><td>${kwYen(x.month.sup)}</td><td>${esc((KW_POS[x.pos] || ['─'])[0])}</td></tr>`;
+    });
+    return h + `</tbody></table></div><p class="note">表は横に動かせます。率は 売上に対して。前の週は 7日間の平均、先週は 火〜日の6日間の平均。位置の ↑＝平均より上・↓＝平均より下。</p>`;
+  }
+  // ---- 店をえらんだ時 ----
+  const x = S[kwStore], l = kwLast(x), d = l.s - l.ps;
+  h += `<div class="kv k4"><div><div class="k">先週の売上</div><div class="v" style="font-size:18px">${kwYen(l.s)}</div><div class="s">1日・前の週 <span class="${d < 0 ? 'bad' : ''}">${kwSg(d)}</span></div></div>
+    <div><div class="k">廃棄</div><div class="v bad" style="font-size:18px">${kwYen(l.wa)}</div><div class="s">1日・売上の ${kwPc(l.wa / l.s * 100)}</div></div>
+    <div><div class="k">値引</div><div class="v bad" style="font-size:18px">${kwYen(l.nb)}</div><div class="s">1日・売上の ${kwPc(l.nb / l.s * 100)}</div></div>
+    <div><div class="k">今月の支援金</div><div class="v" style="font-size:18px">${kwYen(x.month.sup)}</div><div class="s">見込み・率 ${x.month.supRate}%</div></div></div>`;
+  if (KW_POS[x.pos]) h += `<p class="note" style="margin:10px 0 0"><b>位置 ${x.pos}（${esc(KW_POS[x.pos][0])}）</b>：${esc(KW_POS[x.pos][1])}</p>`;
+  // グラフC：5週のうごき（上＝売上の縦棒、下＝廃棄率・値引率の折れ線）。kwDraw が描く
+  h += `<div class="chart vz" style="margin-top:14px"><div class="vz-h">${nW}週の うごき</div><div class="vz-s">上＝売上（1日・円）、下＝廃棄と値引の率（売上に対して）。日付＝週の はじめの日。週を押すと 数字が出ます</div>
+    <div id="kwC1"></div><div class="legend" style="margin:12px 0 4px"><span><i class="ln" style="background:var(--bad)"></i>廃棄率</span><span><i class="ln" style="background:var(--accent)"></i>値引率</span></div><div id="kwC2"></div></div>`;
+  // グラフD：ほかの店とのくらべ（この店・上位20%の店・平均）
+  const C = x.cmp, items = [['売上（1日）', 0, kwYen, ''], ['廃棄率', 2, kwPc, '低いほど よい'], ['値引率', 4, kwPc, '低いほど よい'], ['荒利益率', 6, kwPc, '高いほど よい']];
+  const who3 = [['この店', C.self, true], ['上位20%の店', C.top, false], ['平均', C.avg, false]];
+  h += `<div class="chart vz"><div class="vz-h">ほかの店との くらべ</div><div class="vz-s">先週。上位20%の店＝本部の くらべる店のうち 上から2割の店の平均。濃い棒＝この店</div><div class="kw-g">${items.map(([t, k, f, hint]) => {
+    const mx = Math.max(0.001, ...who3.map(o => +o[1][k] || 0));
+    return `<div><div class="kw-gt">${t}${hint ? `<small>${hint}</small>` : ''}</div>${who3.map(([nm, a, me]) => `<div class="kw-r" data-tip="${esc(`${t}\n${nm} ${f(+a[k])}`)}"><span class="kw-n" style="${me ? '' : 'font-weight:500;color:var(--fg2)'}">${nm}</span><span class="kw-b" aria-hidden="true"><i class="e" style="left:0;width:${((+a[k] || 0) / mx * 100).toFixed(2)}%;background:${me ? 'var(--accent)' : 'var(--fg3)'};opacity:${me ? 1 : .55}"></i></span><span class="kw-v" style="${me ? '' : 'font-weight:500;color:var(--fg2)'}">${f(+a[k])}</span></div>`).join('')}</div>`;
+  }).join('')}</div></div>`;
+  // 表：種類ごと（先週）。全部 null の種類は出さない
+  const cl = Object.keys(x.cls).filter(c => x.cls[c].sales.some(v => v != null)), li = nW - 1;
+  const q = v => v == null ? '─' : (Math.round(v * 10) / 10).toFixed(1);
+  if (cl.length) {
+    h += `<div class="sh">種類ごと <span class="mut">先週・1日あたり</span></div><div class="kx"><table style="min-width:560px"><thead><tr><th>種類</th><th>作った数</th><th>売れた数</th><th>廃棄の数</th><th>値引した数</th><th>品の数</th><th>売上</th></tr></thead><tbody>`
+      + cl.map(c => { const o = x.cls[c]; return `<tr><td>${esc(c)}</td><td>${q(o.make[li])}個</td><td>${q(o.sold[li])}個</td><td>${q(o.waste[li])}個</td><td>${q(o.nebiki[li])}個</td><td>${q(o.sku[li])}品</td><td>${o.sales[li] == null ? '─' : kwYen(o.sales[li])}</td></tr>`; }).join('')
+      + `</tbody></table></div><p class="note">表は横に動かせます。品の数＝1日に 並べた 商品の種類の数（平均）。</p>`;
+  }
+  return h;
+}
+// 縦の目もりの きりのよい幅
+function kwStep(v) { const p = Math.pow(10, Math.floor(Math.log10(v || 1))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+function kwDraw() {
+  const h1 = $('#kwC1'), h2 = $('#kwC2'); if (!h1 || !h2 || kwStore === 'all') return;
+  const K = E.KC_WEEKLY, x = K.stores[kwStore]; if (!x) return;
+  const w = x.w, n = w.sales.length, Wd = h1.clientWidth || 340, L = 54, R = 52, gw = (Wd - L - R) / n, cx = i => L + gw * i + gw / 2;
+  const wr = w.waste.map((v, i) => v / w.sales[i] * 100), nr = w.nebiki.map((v, i) => v / w.sales[i] * 100);
+  const lab = i => K.weeks[i] + (gw < 62 ? '' : '週'), days = i => i === n - 1 ? 6 : 7;
+  const tip = i => `${K.weeks[i]}週（${days(i)}日間の平均）\n売上 ${kwYen(w.sales[i])}\n廃棄 ${kwYen(w.waste[i])}（${kwPc(wr[i])}）\n値引 ${kwYen(w.nebiki[i])}（${kwPc(nr[i])}）\n荒利益率 ${kwPc(w.gpRate[i])}`;
+  const fs = Wd < 500 ? 11.5 : 12.5;
+  // 上：売上の縦棒（0から）。数字は 最後の週と いちばん多い週だけ
+  {
+    const H = Wd < 500 ? 190 : 210, T = 24, B = 40, mxV = Math.max(...w.sales), st = kwStep(mxV / 3), mx = Math.ceil(mxV * 1.12 / st) * st;
+    const y = v => T + (mx - v) / mx * (H - T - B), y0 = y(0), bw = Math.max(14, Math.min(44, gw * 0.55)), hi = w.sales.indexOf(mxV);
+    let s = `<svg viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}" role="img" aria-label="${esc('売上（1日）：' + w.sales.map((v, i) => `${lab(i)} ${kwYen(v)}`).join('、'))}">`, top = '';
+    for (let g = 0; g <= mx + 1e-9; g += st) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(g) + 4}" text-anchor="end" font-size="11">${g.toLocaleString()}</text>`;
+    w.sales.forEach((v, i) => {
+      const x1 = cx(i) - bw / 2, yt = y(v), r = Math.min(4, bw / 2, y0 - yt), last = i === n - 1;
+      s += `<path d="M${x1},${y0} V${yt + r} Q${x1},${yt} ${x1 + r},${yt} H${x1 + bw - r} Q${x1 + bw},${yt} ${x1 + bw},${yt + r} V${y0} Z" fill="var(--accent)" opacity="${last ? 1 : .55}"/>`;
+      if (last || i === hi) top += `<text class="lbl" x="${cx(i)}" y="${yt - 7}" text-anchor="middle" font-size="12" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">${v.toLocaleString()}</text>`;
+      s += `<text x="${cx(i)}" y="${H - 22}" text-anchor="middle" font-size="${fs}" font-weight="${last ? 800 : 600}" style="fill:var(--fg)">${esc(lab(i))}</text>`;
+      if (last) s += `<text x="${cx(i)}" y="${H - 6}" text-anchor="middle" font-size="11">火〜日</text>`;
+      top += `<rect x="${L + gw * i}" y="0" width="${gw}" height="${H}" fill="transparent" data-tip="${esc(tip(i))}"/>`;
+    });
+    s += `<line x1="${L}" x2="${Wd - R}" y1="${y0}" y2="${y0}" stroke="var(--fg3)"/>`;
+    h1.innerHTML = s + top + `</svg>`;
+  }
+  // 下：廃棄率・値引率の折れ線（軸は%の1つ・0から）。数字は 最後の点だけ（右はし）
+  {
+    const H = Wd < 500 ? 150 : 170, T = 12, B = 14, mxV = Math.max(...wr, ...nr), st = kwStep(mxV / 3), mx = Math.ceil(mxV * 1.1 / st) * st;
+    const y = v => T + (mx - v) / mx * (H - T - B);
+    let s = `<svg viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}" role="img" aria-label="${esc('廃棄率と値引率：' + K.weeks.map((k, i) => `${lab(i)} 廃棄${kwPc(wr[i])} 値引${kwPc(nr[i])}`).join('、'))}">`, top = '';
+    for (let g = 0; g <= mx + 1e-9; g += st) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(g)}" y2="${y(g)}" stroke="${g === 0 ? 'var(--fg3)' : 'var(--line)'}"/><text x="${L - 6}" y="${y(g) + 4}" text-anchor="end" font-size="11">${g}%</text>`;
+    for (let i = 0; i < n; i++) s += `<line x1="${cx(i)}" x2="${cx(i)}" y1="${T}" y2="${H - B}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+    const ser = [[wr, 'var(--bad)'], [nr, 'var(--accent)']];
+    let ly = ser.map(([a]) => y(a[n - 1]) + 4);
+    if (Math.abs(ly[0] - ly[1]) < 14) { const m = (ly[0] + ly[1]) / 2, up = ly[0] < ly[1] ? 0 : 1; ly[up] = m - 7; ly[1 - up] = m + 7; }
+    ser.forEach(([a, c], k) => {
+      s += `<polyline points="${a.map((v, i) => `${cx(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      a.forEach((v, i) => { s += `<circle cx="${cx(i)}" cy="${y(v)}" r="${i === n - 1 ? 4.5 : 3}" fill="${c}" stroke="var(--card)" stroke-width="1.5"/>`; });
+      top += `<text class="lbl" x="${cx(n - 1) + 9}" y="${ly[k]}" font-size="12" style="fill:${c}">${kwPc(a[n - 1])}</text>`;
+    });
+    for (let i = 0; i < n; i++) top += `<rect x="${L + gw * i}" y="0" width="${gw}" height="${H}" fill="transparent" data-tip="${esc(tip(i))}"/>`;
+    h2.innerHTML = s + top + `</svg>`;
+  }
+}
+function openKw() {
+  openSheet('週ごとの数字：売上・廃棄・値引・支援金', '厨房・' + who(), kwHtml());
+  kwDraw();
+}
+function kwClick(v) {
+  if (v === 'open') { openKw(); return; }
+  if (v.startsWith('s:')) kwStore = v.slice(2);
+  const b = $('#sheetB'), y = kwStore === 'all' ? b.scrollTop : 0;
+  $('#tip').classList.remove('show');
+  b.innerHTML = kwHtml(); kwDraw(); b.scrollTop = y;
+  const nb = [...b.querySelectorAll('.tabs [data-kw]')].find(x => x.dataset.kw === v); if (nb) nb.focus({preventScroll: true});
 }
 // ゴースト売上のセル＝行の最後のセル（profit.html の grTd）。レポートなしの行（店名・案内・ゴーストの3セル）でも読む。
 //   店名セル・案内（colspan）セルは読まない。ゴーストが無い店は「—」（.kcp-out）なので空。
@@ -1984,7 +2150,7 @@ function setSC(s) {
 }
 function bindGlobal() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal],[data-tp]');
+    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal],[data-tp],[data-kw]');
     if (!t) return;
     if (t.dataset.goal) {   // 12月からの目標：月の切替（このセクションだけ描き直す）
       goalM = t.dataset.goal === '1' ? 1 : 0;
@@ -1997,6 +2163,7 @@ function bindGlobal() {
     }
     if (t.dataset.kx) { openKx(t.dataset.kx); return; }
     if (t.dataset.tp) { tpClick(t.dataset.tp); return; }
+    if (t.dataset.kw) { kwClick(t.dataset.kw); return; }
     if (t.dataset.tana) { openTana(t.dataset.tana); return; }
     if (t.dataset.decl) { openDecl(t.dataset.decl, t.dataset.week); return; }
     if (t.dataset.copy) { const p = E.PROFIT.find(s => s.name === t.dataset.copy); copyText(E.nwStoreText(E.nwRow(p))); return; }
@@ -2048,7 +2215,7 @@ function bindGlobal() {
   document.addEventListener('toggle', e => { if (e.target.tagName === 'DETAILS' && e.target.open) requestAnimationFrame(sweep); }, true);
   // 画面の幅が変わったらグラフを描き直す
   let rt = 0, lastW = innerWidth;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) < 2) return; lastW = innerWidth; drawCharts(E.nwPath()); document.querySelectorAll('#path .rv').forEach(x => x.classList.add('in')); setupSeg(); }, 180); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) < 2) return; lastW = innerWidth; drawCharts(E.nwPath()); try { kwDraw(); } catch (e) { console.error(e); } document.querySelectorAll('#path .rv').forEach(x => x.classList.add('in')); setupSeg(); }, 180); });
   // ツールチップ
   const tip = $('#tip');
   const showTip = (el, x, y) => { tip.innerHTML = esc(el.getAttribute('data-tip')).replace(/\n/g, '<br>'); tip.classList.add('show');
