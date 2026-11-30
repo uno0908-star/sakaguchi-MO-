@@ -1932,7 +1932,7 @@ function kpiHtml(rows) {
         <div class="do-s">${esc(E.KP_DO[x.it.n] || '')}${x.win.length ? `<br><b class="good">これだけで ＋${x.win.length}店が80%以上に</b>` : ''}</div></div>`).join('')}</div>`;
     h += `<h3 class="h3 rv">店ごと<small>達成率が低い順。×の項目</small></h3>
       <p class="note rv" style="margin:0 0 12px">店をえらんで 宣言する：下を開いて、店のカードの「つぶす項目を 宣言する」を押します。「つぶす」＝ × の項目を ○ にすること。1週に 3つまで。</p>
-      <details class="fold rv"${SHOT ? ' open' : ''}><summary>${kr.length}店の ○×を見る・宣言する</summary><div class="stores" style="margin-top:12px">${kr.map((r, i) => `<div class="st ${!r.need ? '' : r.need === 1 ? 'l2' : 'l3'} rv" style="--d:${Math.min(i, 8) * 40}ms;cursor:default">
+      <details class="fold rv" open><summary>${kr.length}店の ○×を見る・宣言する</summary><div class="stores" style="margin-top:12px">${kr.map((r, i) => `<div class="st ${!r.need ? '' : r.need === 1 ? 'l2' : 'l3'} rv" style="--d:${Math.min(i, 8) * 40}ms;cursor:default">
       <div class="st-top"><div class="st-n">${esc(r.name)}<small>${esc(r.sc)}</small></div><div class="badge ${r.need ? 'bad' : 'good'}"><small>${r.pass}／${r.den}</small>${r.need ? `あと${r.need}つ` : 'クリア'}</div></div>
       <div class="st-m">達成率 <b class="${r.need ? 'bad' : 'good'}">${Math.round(r.rate * 100)}%</b></div>
       <div class="pl">${r.ng.map(i2 => E.kpGo(r.name, i2) ? `<span class="x">${esc(K.items[i2].n)}</span>` : `<span>${esc(K.items[i2].n)}（今は上げない）</span>`).join('') || '<span>×なし</span>'}</div>
