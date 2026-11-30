@@ -461,7 +461,7 @@ function showStore(ab){
     <details><summary>予算の作り方を見る</summary>
     <table style="margin-top:6px">
       <tr><td class="k">年度予算（パート給与）</td><td>${yen(c.nendo)}</td></tr>
-      <tr><td class="k">− 固定手当<br><small>予算・実績の両方から外す</small></td><td>${yens(-c.fixed)}</td></tr>
+      ${c.fixed?`<tr><td class="k">− 固定手当<br><small>予算・実績の両方から外す（神田さんだけに表示）</small></td><td>${yens(-c.fixed)}</td></tr>`:''}
       ${s.b.yuq!==undefined?`<tr><td class="k" colspan="2"><small>年度予算の中身：バイトMH×予算時給＋MT費 ${yen(c.nendo-c.fixed-s.b.yuq-s.b.mae2h*s.b.rate-(s.b.zure||0))}（MH ${h1(s.b.mh-s.b.mae2h)}h）／有給 ${yen(s.b.yuq)}／出退勤の前後2分 ${yen(s.b.mae2h*s.b.rate)}（${h1(s.b.mae2h)}h・時間の予算に入れています）${s.b.zure?`／不足 ${yens(s.b.zure)}`:''}</small></td></tr>`:''}
       <tr><td class="k">＋ 時給のズレ<br><small>平均時給 予算 ${h1(s.b.rate)}円 → 実績 ${h1(c.rate)}円。時給が上がった分は店のせいにしない</small></td><td>${yens(c.rateGap)}</td></tr>
       ${c.adj?`<tr><td class="k">＋ 会社が入れた予算<br><small>${esc((D.adjs.find(a=>a.ab===s.ab)||{}).memo||'')}</small></td><td>${yens(c.adj)}</td></tr>`:''}

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0066CC">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>ローソン MS清掃改善管理</title>
+<title>ローソン 店舗健康診断 清掃改善管理</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -295,7 +295,7 @@ select.input-field{background-image:url("data:image/svg+xml,%3Csvg xmlns='http:/
 <div id="app">
   <div class="splash">
     <div class="splash-logo">LAWSON</div>
-    <div class="splash-sub">MS清掃改善管理アプリ</div>
+    <div class="splash-sub">店舗健康診断 清掃改善管理アプリ</div>
     <div class="spinner"></div>
   </div>
 </div>
@@ -789,7 +789,7 @@ function exportCSV() {
     ].map(v=>'"'+String(v).replace(/"/g,'""')+'"');
   });
   const csv='\uFEFF'+[h,...rows].map(r=>r.join(',')).join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));a.download='MS清掃改善_'+jstToday()+'.csv';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));a.download='店舗健康診断_清掃改善_'+jstToday()+'.csv';a.click();
 }
 
 // ============================================================
@@ -833,7 +833,7 @@ function renderView() {
 function renderSetup() {
   return`<div class="setup-view">
     <div class="setup-logo">LAWSON</div>
-    <div class="setup-subtitle">MS清掃改善管理アプリ</div>
+    <div class="setup-subtitle">店舗健康診断 清掃改善管理アプリ</div>
     <div class="setup-box">
       <div class="setup-instruction">
         <strong>初回設定</strong><br>
@@ -900,7 +900,7 @@ function renderDashboard() {
   }).join('');
 
   return`<div class="app-header">
-    <div class="header-title">ローソン MS清掃管理</div>
+    <div class="header-title">店舗健康診断 清掃管理</div>
     <button class="header-action" onclick="refreshData()">↻</button>
   </div>
   <div class="view-content">
@@ -910,7 +910,7 @@ function renderDashboard() {
     ${S.isAdmin?renderExclReqAlert():''}
     ${renderRejectedAlert()}
     ${renderAdviceAlert()}
-    <div class="ms-banner"><div class="ms-banner-label">MSチェック期間</div><div class="ms-banner-date">${CFG.MS_START} ～ ${CFG.MS_END}</div></div>
+    <div class="ms-banner"><div class="ms-banner-label">店舗健康診断の期間</div><div class="ms-banner-date">${CFG.MS_START} ～ ${CFG.MS_END}</div></div>
     <div class="card">
       <div class="card-title">全体進捗</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center">
