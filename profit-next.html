@@ -405,6 +405,25 @@ button.kw-r{min-height:44px} button.kw-r:hover{background:rgba(127,127,127,.08)}
   .kw-r{font-size:13px;grid-template-columns:minmax(0,7.4em) minmax(0,1fr) 6em;gap:0 8px;padding:2px}
   .kw-n{font-size:13px}.kw-v{font-size:12.5px}
 }
+/* 催事（saijiHtml）：店ごとの 進み具合。棒の右はし＝150%・線＝100%。せまい画面は 棒を 名前の下へ */
+.sj-r{grid-template-columns:minmax(0,10em) minmax(0,1fr) 10.5em}
+.sj-b::before{content:"";position:absolute;left:0;right:0;top:7px;height:14px;border-radius:0 4px 4px 0;background:var(--ghost);opacity:.5}
+.sj-b i.cut{border-radius:0}
+.sj-t{position:absolute;left:6px;top:0;line-height:28px;font-size:12.5px;font-weight:700;color:var(--fg2);white-space:nowrap}
+.sj-t.bad{color:var(--bad)}
+.sj-no::before{display:none}
+.sj-gap{font-size:12.5px;font-weight:700;color:var(--fg2);padding:10px 4px 2px;margin-top:6px;border-top:1px solid var(--line)}
+.sj-ax{min-height:20px}.sj-ax .sj-b{height:18px}.sj-ax .sj-b::before{display:none}
+.sj-ax .sj-b span{position:absolute;bottom:0;transform:translateX(-50%);font-size:11.5px;color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sj-ax .sj-b span:first-child{transform:none}.sj-ax .sj-b span:last-child{transform:translateX(-100%)}
+.sj-s.on{background:var(--ghost)}
+@media (max-width:739px){
+  .sj-r{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "b b";gap:0 8px;padding:4px 2px}
+  .sj-r .kw-n{grid-area:n}.sj-r .kw-v{grid-area:v}.sj-r .kw-b{grid-area:b;height:20px}
+  .sj-r .kw-b i{top:4px;height:12px}.sj-b::before{top:4px;height:12px}.sj-t{line-height:20px}
+  .sj-r .kw-v small{display:inline;margin-left:6px}
+  .sj-ax{grid-template-areas:"b b"}.sj-ax .kw-n,.sj-ax .kw-v{display:none}
+}
 @media (max-width:739px){
   .vz-h{font-size:15.5px}.vz-s{font-size:12.5px;margin-bottom:8px}
   .vb-t{font-size:14px}.vb-t b{font-size:13.5px}.vb-f{font-size:12.5px}.vb-r{padding:8px 0 6px}
@@ -671,7 +690,7 @@ if (ANIM) ROOT.classList.add('anim');
 if (SHOT) ROOT.classList.add('shot');
 
 const SECTIONS = [
-  ['now', '現在地'], ['cut', 'へらす額'], ['goal', '12月から'], ['stores', '店ごと'], ['path', '6月まで'],
+  ['now', '現在地'], ['cut', 'へらす額'], ['goal', '12月から'], ['saiji', '催事'], ['stores', '店ごと'], ['path', '6月まで'],
   ['profit', '店利益'], ['waste', '値引・廃棄'], ['trend', '前週対比'], ['baihen', '売変の宣言'],
   ['kitchen', '厨房'], ['delivery', 'デリバリー'], ['kpi', 'KPI・AICO'], ['tana', '棚卸ロス'],
 ];
@@ -712,7 +731,7 @@ function boot() {
         bdPlan, bdNow, bdWeeks, bdDecl, bdWeekActual, bdLoad, bdYen, bdWeekLab, BD, BD_GAS, bdAdd, bdYmd,
         KPI: typeof KPI !== 'undefined' ? KPI : null, kpRow, kpAgg, kpItemStat, kpGo, KP_DO, KP_ACT, kpDept,
         acList, AC, KITCHEN_START, KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, TANPIN: typeof TANPIN !== 'undefined' ? TANPIN : null,
-        KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null,
+        KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null, SAIJI: typeof SAIJI !== 'undefined' ? SAIJI : null,
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
@@ -772,7 +791,7 @@ function summary(rows) {
 let IO = null, NAVIO = null;
 function renderAll(first) {
   const rows = rowsSC(), S = summary(rows), path = E.nwPath();
-  const html = [heroHtml(S), nowHtml(S, path), cutHtml(rows, S), goalHtml(rows), storesHtml(rows), pathHtml(path),
+  const html = [heroHtml(S), nowHtml(S, path), cutHtml(rows, S), goalHtml(rows), saijiHtml(rows), storesHtml(rows), pathHtml(path),
     profitHtml(rows, S), wasteHtml(rows, S), trendHtml(rows), baihenWrap(), kitchenHtml(), deliveryHtml(), kpiHtml(rows), tanaHtml(), footHtml()];
   $('#app').innerHTML = html.join('');
   try {
@@ -979,6 +998,129 @@ function goalHtml(rows) {
     <div class="chart vz vz-bud rv"><div class="vz-h">必要ラインに とどく月・とどかない月</div><div class="vz-s">全社・万円。数字は いちばん高い月・低い月・えらんでいる月だけ。棒を押すと数字が出ます</div>${vzBudLeg}<div id="vzBud"></div></div>
     <div class="rv"><div class="vz-tl">くわしい数字</div><div class="tw" style="max-width:520px">${t3}</div></div>
     <p class="note rv">目標＝上限より多い分だけ減らした場合。上限より少ない所は今のまま。<br>1月から：${capList(1)}（12月は ${capList(0)}）。${same ? `${same} は同じ。` : ''}上限はカテゴリの売上に対して（値引は日販に対して）。</p>
+  </div></section>`;
+}
+
+// ---------- 12月からの次：年末の催事（クリスマスケーキ・おせち・パーティーフーズ）2026-11-30 ----------
+//   数字は profit.html の SAIJI（build_saiji.py が 本部の「目標差異」の表＝吹田支店の全店 から入れる）。円・数は 本部の集計のまま。
+//   SAIJI.events[] = {key, name, asof, stores:{店名:{tgtN,getN,tgtY,getY,lastN,lastY,brk}}, mo:[{name,n,tgtY,getY,tgtN,getN}], branch:{n,tgtY,getY,…}}
+//   店の行・グラフは HTML（%で置くので 幅が変わっても描き直し不要）。棒は 150% で切る（数字は そのまま出す）。
+let sjKey = 'cake';
+const SJ_CAP = 150;
+// 知っている期限だけ（2026年）
+const SJ_DUE = {cake: ['2026-12-01', 'ケーキの 早期予約', '12/1'], osechi: ['2026-12-10', 'おせちの 早期の値引と 宅配', '12/10']};
+const sjYen = v => Math.round(v).toLocaleString() + '円';
+const sjBig = v => Math.abs(v) >= 100000 ? `${(v / 10000).toFixed(1)}<small>万円</small>` : `${Math.round(v).toLocaleString()}<small>円</small>`;
+const sjAmt = v => Math.abs(v) >= 100000 ? (v / 10000).toFixed(1) + '万円' : sjYen(v);
+const sjPc = (g, t) => t > 0 ? g / t * 100 : 0;
+const sjNum = v => (Math.round(v * 10) / 10).toLocaleString();
+const sjOwn = m => String(m.name).normalize('NFKC') === '阪口MO';
+const sjLab = k => k === 'Pフーズ' || k === 'Ｐフーズ' ? 'パーティーフーズ' : k;
+function sjEv() { const S = E.SAIJI; return S.events.find(e => e.key === sjKey) || S.events[0]; }
+function sjSum(xs) {
+  const a = {n: xs.length, tgtY: 0, getY: 0, tgtN: 0, getN: 0, lastY: 0, lastN: 0, hasLast: false};
+  xs.forEach(x => { a.tgtY += x.tgtY; a.getY += x.getY; a.tgtN += x.tgtN; a.getN += x.getN;
+    if (x.lastY != null) { a.lastY += x.lastY; a.hasLast = true; } if (x.lastN != null) a.lastN += x.lastN; });
+  return a;
+}
+function sjDue(key) {
+  const d = SJ_DUE[key]; if (!d) return '';
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const [y, m, dd] = d[0].split('-').map(Number), left = Math.round((new Date(y, m - 1, dd) - t0) / 864e5);
+  return left < 0 ? `${d[1]}は ${d[2]} で おわりました` : left === 0 ? `${d[1]}は 今日（${d[2]}）まで` : `${d[1]}は ${d[2]} まで（あと ${left}日）`;
+}
+function saijiHtml(rows) {
+  const S = E.SAIJI; if (!S || !S.events || !S.events.length) return '';
+  const ev = sjEv(); sjKey = ev.key;
+  const isAll = SC === 'all';
+  const st = rows.filter(r => ev.stores[r.name]).map(r => { const x = ev.stores[r.name]; return {n: r.name, sc: r.sc, x, p: sjPc(x.getY, x.tgtY)}; });
+  const T = sjSum(st.map(o => o.x)), pT = sjPc(T.getY, T.tgtY), rest = T.tgtY - T.getY;
+  const withT = st.filter(o => o.x.tgtY > 0).sort((a, b) => a.p - b.p || a.x.getY - b.x.getY);   // 達成率の低い順
+  const noT = st.filter(o => !(o.x.tgtY > 0)).sort((a, b) => b.x.getY - a.x.getY);
+  const reach = withT.filter(o => o.p >= 100).length, zero = withT.filter(o => o.x.getY <= 0).length;
+  const P = v => (Math.max(0, Math.min(v, SJ_CAP)) / SJ_CAP * 100).toFixed(2);
+  const col = p => p >= 100 ? 'var(--good)' : 'var(--accent)';
+  // 組（ＳＶ・ＭＯ）の順位・吹田支店
+  const mos = ev.mo.filter(m => m.tgtY > 0).map(m => ({m, p: sjPc(m.getY, m.tgtY), me: sjOwn(m)})).sort((a, b) => b.p - a.p);
+  const pos = mos.findIndex(o => o.me) + 1, brP = sjPc(ev.branch.getY, ev.branch.tgtY);
+  const due = sjDue(ev.key);
+  const tabs = `<div class="tabs rv" role="group" aria-label="催事">${S.events.map(e => `<button type="button" data-sj="${esc(e.key)}" class="${e.key === ev.key ? 'on' : ''}" aria-pressed="${e.key === ev.key}">${esc(e.name)}</button>`).join('')}</div>`;
+  // カード
+  const lastP = T.hasLast && T.lastY > 0 ? T.getY / T.lastY * 100 : null;
+  let cards = `<div class="card rv"><div class="tag ${pT >= 100 ? 'good' : 'bad'}">${pT >= 100 ? '目標に届いた' : '目標に まだ届かない'}</div>
+      <div class="k">獲得高 ÷ 目標高</div>
+      <div class="big m ${pT >= 100 ? 'good' : ''}"><span class="cu" data-to="${pT}" data-dec="1">${pT.toFixed(1)}</span><small>%</small></div>
+      <div class="bar1" role="img" aria-label="${esc(`目標に対して ${pT.toFixed(1)}%`)}"><i class="grow" style="width:${(Math.min(pT, 100)).toFixed(2)}%;background:${col(pT)}"></i></div>
+      <div class="s">獲得高 <b>${sjAmt(T.getY)}</b>／目標高 ${sjAmt(T.tgtY)}${lastP != null ? `<br>昨年の販売高（${sjAmt(T.lastY)}）の ${lastP.toFixed(0)}%` : ''}</div></div>
+    <div class="card rv" style="--d:80ms"><div class="k">目標まで あと いくら</div>
+      ${rest > 0 ? `<div class="big m bad">${sjBig(rest)}</div>` : `<div class="big m good" style="font-size:clamp(24px,3vw,34px)">目標に届いた</div>`}
+      <div class="s">目標に届いた店 <b>${reach}</b>／${withT.length}店${zero ? `<br>まだ 0件の店 <b class="bad">${zero}店</b>` : ''}</div></div>
+    <div class="card rv" style="--d:160ms"><div class="k">獲得数（目標数）</div>
+      <div class="big m">${T.getN.toLocaleString()}<small>個</small></div>
+      <div class="s">目標数 ${sjNum(T.tgtN)}個（${sjPc(T.getN, T.tgtN).toFixed(0)}%）${T.hasLast ? `<br>昨年 ${T.lastN.toLocaleString()}個` : ''}</div></div>`;
+  if (isAll && pos) cards += `<div class="card rv" style="--d:240ms"><div class="k">吹田支店の中の 順位</div>
+      <div class="big m ${pos > mos.length / 2 ? 'bad' : 'good'}">${pos}<small>位／${mos.length}組</small></div>
+      <div class="s">組＝本部の ＳＶ・ＭＯごと<br>吹田支店の全店（${ev.branch.n}店） <b>${brP.toFixed(1)}%</b></div></div>`;
+  // グラフ：店ごとの進み具合
+  const row = o => {
+    const ok = o.p >= 100, z = o.x.getY <= 0;
+    const tip = `${o.n}（${o.sc}）\n${o.p.toFixed(1)}%\n獲得高 ${sjYen(o.x.getY)}／目標高 ${sjYen(o.x.tgtY)}\n${ok ? '目標に届いた' : 'あと ' + sjYen(o.x.tgtY - o.x.getY)}\n獲得数 ${o.x.getN}個／目標数 ${sjNum(o.x.tgtN)}個${o.p > SJ_CAP ? `\n（棒は ${SJ_CAP}% までで 切っています）` : ''}`;
+    return `<button type="button" class="kw-r sj-r" data-store="${esc(o.n)}" data-tip="${esc(tip)}" aria-label="${esc(`${o.n} ${o.p.toFixed(1)}% 獲得高 ${sjYen(o.x.getY)} 目標高 ${sjYen(o.x.tgtY)}${z ? ' まだ 0件' : ''}`)}">
+      <span class="kw-n">${esc(o.n)}</span>
+      <span class="kw-b sj-b" aria-hidden="true">${z ? '<span class="sj-t bad">まだ 0件</span>' : `<i class="e${o.p > SJ_CAP ? ' cut' : ''}" style="left:0;width:${P(o.p)}%;background:${col(o.p)}"></i>`}<em style="left:${P(100)}%"></em></span>
+      <span class="kw-v">${o.p.toFixed(1)}%<small>${sjYen(o.x.getY)}／${sjYen(o.x.tgtY)}</small></span></button>`;
+  };
+  const rowN = o => `<button type="button" class="kw-r sj-r" data-store="${esc(o.n)}" data-tip="${esc(`${o.n}（${o.sc}）\n目標なし\n獲得高 ${sjYen(o.x.getY)}・獲得数 ${o.x.getN}個`)}" aria-label="${esc(`${o.n} 目標なし 獲得高 ${sjYen(o.x.getY)}`)}">
+      <span class="kw-n">${esc(o.n)}</span><span class="kw-b sj-b sj-no" aria-hidden="true"><span class="sj-t">目標なし</span></span>
+      <span class="kw-v">${o.x.getY > 0 ? `${sjYen(o.x.getY)}<small>獲得 ${o.x.getN}個</small>` : '─'}</span></button>`;
+  const ax = `<div class="kw-r sj-r sj-ax" aria-hidden="true"><span class="kw-n"></span><span class="kw-b sj-b">${[0, 50, 100, 150].map(g => `<span style="left:${P(g)}%">${g}%</span>`).join('')}</span><span class="kw-v"></span></div>`;
+  const chart1 = st.length ? `<div class="chart vz rv"><div class="vz-h">店ごとの 進み具合</div><div class="vz-s">${esc(who())}・獲得高 ÷ 目標高。達成率の 低い順。右＝獲得高／目標高。店を押すと その店のこと</div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>まだ 目標まで</span><span><i style="background:var(--good)"></i>目標に届いた</span><span><i class="mk" style="background:var(--fg)"></i>目標（100%）</span><span>棒は ${SJ_CAP}% まで</span></div>
+      <div role="group" aria-label="店ごとの 進み具合">${ax}${withT.map(row).join('')}${noT.length ? `<div class="sj-gap">目標なし（${noT.length}店）</div>${noT.map(rowN).join('')}` : ''}</div></div>` : '';
+  // グラフ：ほかの組との くらべ（全社の時だけ）
+  let chart2 = '';
+  if (isAll && mos.length > 1) {
+    const mx = Math.min(SJ_CAP, Math.max(brP, ...mos.map(o => o.p)) * 1.06), Q = v => (Math.min(v, mx) / mx * 100).toFixed(2);
+    const g = mos.map((o, i) => `<div class="kw-r" data-tip="${esc(`${o.m.name}（${o.m.n}店）\n${o.p.toFixed(1)}%・${i + 1}位\n獲得高 ${sjYen(o.m.getY)}／目標高 ${sjYen(o.m.tgtY)}`)}">
+        <span class="kw-n" style="${o.me ? '' : 'font-weight:500;color:var(--fg2)'}">${esc(o.m.name)}</span>
+        <span class="kw-b" aria-hidden="true"><i class="e" style="left:0;width:${Q(o.p)}%;background:${o.me ? 'var(--accent)' : 'var(--fg3)'};opacity:${o.me ? 1 : .55}"></i><em style="left:${Q(brP)}%"></em></span>
+        <span class="kw-v" style="${o.me ? '' : 'font-weight:500;color:var(--fg2)'}">${o.p.toFixed(1)}%<small>${i + 1}位・${o.m.n}店</small></span></div>`).join('');
+    chart2 = `<div class="chart vz rv"><div class="vz-h">ほかの組との くらべ</div><div class="vz-s">吹田支店の ＳＶ・ＭＯの組ごと・獲得高 ÷ 目標高。高い順。濃い棒＝阪口ＭＯ</div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>阪口ＭＯ</span><span><i style="background:var(--fg3);opacity:.55"></i>ほかの組</span><span><i class="mk" style="background:var(--fg)"></i>吹田支店の全店 ${brP.toFixed(1)}%</span></div>
+      <div role="img" aria-label="${esc('組ごとの 達成率：' + mos.map((o, i) => `${i + 1}位 ${o.m.name} ${o.p.toFixed(1)}%`).join('、'))}">${g}</div></div>`;
+  }
+  // 表
+  const brk = x => Object.entries(x.brk || {}).filter(([, v]) => v > 0).map(([k, v]) => `${esc(sjLab(k))} ${v}`).join('・') || '─';
+  let tb = `<table class="ht sm" style="min-width:1040px"><thead><tr><th scope="col">店</th><th scope="col" style="text-align:left">担当</th><th scope="col">目標数</th><th scope="col">獲得数</th><th scope="col">目標高</th><th scope="col">獲得高</th><th scope="col">達成率<small>獲得高÷目標高</small></th><th scope="col">あと いくら</th><th scope="col" style="text-align:left">内訳<small>数</small></th><th scope="col">昨年<small>販売数</small></th><th scope="col">昨年<small>販売高</small></th></tr></thead><tbody>`;
+  [...withT, ...noT].forEach(o => {
+    const x = o.x, has = x.tgtY > 0, r_ = x.tgtY - x.getY;
+    tb += `<tr data-store="${esc(o.n)}"><td>${tdBtn(o.n)}</td><td style="text-align:left">${esc(o.sc)}</td><td>${sjNum(x.tgtN)}</td><td>${x.getN}</td><td>${sjYen(x.tgtY)}</td><td>${sjYen(x.getY)}</td>
+      ${has ? `<td class="${o.p >= 100 ? 'tg' : x.getY <= 0 ? 'tb' : ''}">${o.p.toFixed(1)}%${x.getY <= 0 ? '<small>まだ 0件</small>' : ''}</td>` : '<td class="na">目標なし</td>'}
+      ${has ? (r_ > 0 ? `<td>${sjYen(r_)}</td>` : '<td class="tg">✓ 届いた</td>') : '<td class="na">─</td>'}
+      <td style="text-align:left">${brk(x)}</td><td>${x.lastN == null ? '─' : x.lastN}</td><td>${x.lastY == null ? '─' : sjYen(x.lastY)}</td></tr>`;
+  });
+  tb += `<tr class="tot" style="cursor:default"><td>${esc(who())}</td><td></td><td>${sjNum(T.tgtN)}</td><td>${T.getN}</td><td>${sjYen(T.tgtY)}</td><td>${sjYen(T.getY)}</td><td>${pT.toFixed(1)}%</td><td>${rest > 0 ? sjYen(rest) : '✓'}</td><td></td><td>${T.hasLast ? T.lastN : '─'}</td><td>${T.hasLast ? sjYen(T.lastY) : '─'}</td></tr></tbody></table>`;
+  // 3つの催事の まとめ（押すと その催事へ）
+  const sum3 = S.events.map(e => {
+    const a = sjSum(rows.map(r => e.stores[r.name]).filter(Boolean)), p = sjPc(a.getY, a.tgtY), on = e.key === ev.key;
+    return `<button type="button" class="kw-r sj-r sj-s${on ? ' on' : ''}" data-sj="${esc(e.key)}" aria-pressed="${on}" aria-label="${esc(`${e.name} ${p.toFixed(1)}% 獲得高 ${sjAmt(a.getY)} 目標高 ${sjAmt(a.tgtY)}`)}">
+      <span class="kw-n">${esc(e.name)}</span><span class="kw-b sj-b" aria-hidden="true"><i class="e" style="left:0;width:${P(p)}%;background:${col(p)}"></i><em style="left:${P(100)}%"></em></span>
+      <span class="kw-v">${p.toFixed(1)}%<small>${sjAmt(a.getY)}／${sjAmt(a.tgtY)}</small></span></button>`;
+  }).join('');
+  return `<section class="sec dark" id="saiji"><div class="wrap">
+    <div class="eyebrow rv">催事</div>
+    <h2 class="h2 rv" style="--d:60ms">年末の催事。</h2>
+    <p class="lead rv" style="--d:120ms">${esc(ev.asof || S.asof)} の時点・本部の集計。${esc(who())}（${st.length}店）</p>
+    ${tabs}
+    ${due ? `<div class="rv"><span class="tag warn">${esc(due)}</span></div>` : ''}
+    <div class="bento ${isAll && pos ? 'b4' : 'b3'}">${cards}</div>
+    <h3 class="h3 rv">店ごとの 進み具合<small>${esc(ev.name)}・獲得高 ÷ 目標高</small></h3>
+    ${chart1 || '<div class="okbox" style="background:var(--ghost);color:var(--fg)">この担当の店は ありません</div>'}
+    <div class="rv"><div class="vz-tl">くわしい数字</div><div class="tw">${tb}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
+    ${chart2 ? `<h3 class="h3 rv">ほかの組との くらべ<small>${esc(ev.name)}・吹田支店（${mos.length}組）</small></h3>${chart2}` : ''}
+    <h3 class="h3 rv">3つの催事の まとめ<small>${esc(who())}・押すと その催事に かわります</small></h3>
+    <div class="chart vz rv sj-sum" role="group" aria-label="3つの催事の まとめ">${sum3}</div>
+    <p class="note rv">数字は 本部の「目標差異」の表（吹田支店）。獲得高＝予約・販売の金額（円）。目標高が 0円の店は「目標なし」。昨年＝昨年の販売数・販売高。${SJ_DUE.cake && SJ_DUE.osechi ? '期限：ケーキの 早期予約は 12/1 まで・おせちの 早期の値引と 宅配は 12/10 まで。' : ''}</p>
   </div></section>`;
 }
 
@@ -2336,7 +2478,7 @@ function setSC(s) {
 }
 function bindGlobal() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-kdecl],[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal],[data-tp],[data-kw]');
+    const t = e.target.closest('[data-kdecl],[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal],[data-tp],[data-kw],[data-sj]');
     if (!t) return;
     if (t.dataset.goal) {   // 12月からの目標：月の切替（このセクションだけ描き直す）
       goalM = t.dataset.goal === '1' ? 1 : 0;
@@ -2346,6 +2488,15 @@ function bindGlobal() {
       ns.querySelectorAll('.rv').forEach(x => x.classList.add('in'));
       try { drawViz(); } catch (e) { console.error(e); }
       observe(); const nb = ns.querySelector(`[data-goal="${goalM}"]`); if (nb) nb.focus({preventScroll: true}); return;
+    }
+    if (t.dataset.sj) {   // 催事：ケーキ・おせち・パーティーフーズの切替（このセクションだけ描き直す）
+      sjKey = t.dataset.sj; const inTabs = !!t.closest('.tabs');
+      const sec = $('#saiji'); if (!sec) return;
+      $('#tip').classList.remove('show');
+      const tmp = document.createElement('div'); tmp.innerHTML = saijiHtml(rowsSC());
+      const ns = tmp.firstElementChild; sec.replaceWith(ns);
+      ns.querySelectorAll('.rv').forEach(x => x.classList.add('in'));
+      observe(); const nb = ns.querySelector(`${inTabs ? '.tabs' : '.sj-sum'} [data-sj="${sjKey}"]`); if (nb) nb.focus({preventScroll: true}); return;
     }
     if (t.dataset.kx) { openKx(t.dataset.kx); return; }
     if (t.dataset.tp) { tpClick(t.dataset.tp); return; }
@@ -2413,7 +2564,7 @@ function bindGlobal() {
 }
 function buildPills() {
   const el = $('#pills');
-  el.innerHTML = SECTIONS.map(([id, t]) => `<a href="#${id}" data-pill="${id}">${t}</a>`).join('');
+  el.innerHTML = SECTIONS.filter(([id]) => id !== 'saiji' || (E.SAIJI && E.SAIJI.events && E.SAIJI.events.length)).map(([id, t]) => `<a href="#${id}" data-pill="${id}">${t}</a>`).join('');
 }
 function setupSeg() {
   const seg = $('#seg'), ind = $('#segInd'); if (!seg || !ind) return;
