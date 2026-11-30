@@ -1311,8 +1311,13 @@ async function declSave(name) {
 
 // ---------- ⑨ 厨房・デリバリー（profit.html の描画結果から要点だけ読む） ----------
 function runInEngine(fns) {
-  try { W.eval(`currentSC = ${JSON.stringify(SC)};`); } catch (e) {}
-  fns.forEach(f => { try { W.eval(f + '()'); } catch (e) { console.warn(f, e); } });
+  // profit.html は担当名がぴったり同じ店だけにしぼる。この画面はASCの店もエリアに入れるので、描く間だけ担当名をそろえる
+  const keep = {};
+  if (SC !== 'all') Object.keys(E.SC_MAP).forEach(n => { if (E.SC_MAP[n] !== SC && inSC(E.SC_MAP[n], SC)) { keep[n] = E.SC_MAP[n]; E.SC_MAP[n] = SC; } });
+  try {
+    try { W.eval(`currentSC = ${JSON.stringify(SC)};`); } catch (e) {}
+    fns.forEach(f => { try { W.eval(f + '()'); } catch (e) { console.warn(f, e); } });
+  } finally { Object.keys(keep).forEach(n => { E.SC_MAP[n] = keep[n]; }); }
 }
 function cardsOf(sel) {
   return [...W.document.querySelectorAll(sel)].map(c => ({h: txt(c.querySelector('.kcp-h')), n: txt(c.querySelector('.kcp-n')), s: txt(c.querySelector('.kcp-s'))}));
@@ -1348,7 +1353,7 @@ function kitchenHtml() {
   // くわしい表（今の画面と同じ中身）を 読んでおく。ボタンを押すと シートで開く
   const kcTabs = [...W.document.querySelectorAll('#kcProg table.kcp')];
   const wkT = kcTabs.find(t => t.querySelector('tfoot')), cvT = kcTabs.find(t => !t.querySelector('tfoot'));
-  const cvNote = cvT && cvT.closest('.table-wrap').nextElementSibling;
+  const cvWrap = cvT && cvT.closest('.table-wrap'), cvNote = cvWrap && cvWrap.nextElementSibling;
   KX = {
     eff: kxTable(W.document.querySelector('#kcEff table.kcp')), effHow: kxHow(W.document.querySelector('#kcEff .kcp-how')),
     cover: kxTable(cvT), coverHow: cvNote && cvNote.classList.contains('nb-mini') ? esc(txt(cvNote)) : '',
@@ -1687,6 +1692,7 @@ function bindGlobal() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && sheetOpen()) { e.preventDefault(); closeSheet(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && !sheetOpen() && e.target && e.target.matches && e.target.matches('tr[data-tana]')) { e.preventDefault(); openTana(e.target.dataset.tana); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && sheetOpen() && e.target && e.target.matches && e.target.matches('.kx tr[data-store]')) { e.preventDefault(); openStore(e.target.dataset.store); return; }
     trapTab(e);
   });
   // シートを下へ引っぱって閉じる（スマホ）

@@ -2855,15 +2855,16 @@ function nwPath() {
   let si = M.findIndex(x => x.lab === PLAN.start);   // 上限を下げ始める月（月が進んでも動かさない）
   if (si < 0) si = 0;
   const histOf = lab => { const h = HISTORY.filter(x => x.month === lab).pop(); return h ? Object.values(h.stores).reduce((a, s) => a + (s.landing || 0), 0) : null; };
-  let sa = 0, sb = 0;
+  let sa = 0, sb = 0, sa0 = 0, sb0 = 0;   // sa0・sb0＝上限を下げ始める前の月（10・11月）だけ。「今の力」はここで決める
   const out = [];
   M.forEach((x, i) => {
     if (i > ci) return;
     const a = x.act != null ? x.act : (i === ci ? land : (histOf(x.lab) != null ? histOf(x.lab) : x.bud));   // 確定した実績があればそれを使う
     sa += a; sb += (x.bud0 != null ? x.bud0 : x.bud);
+    if (i < si) { sa0 += a; sb0 += (x.bud0 != null ? x.bud0 : x.bud); }
     out.push({m: x.m, need: PLAN.need, bud: x.bud, base: a, plan: a, kind: (i === ci && x.act == null) ? 'now' : 'done'});
   });
-  const ach = sb ? sa / sb : 1;
+  const ach = sb0 ? sa0 / sb0 : sb ? sa / sb : 1;   // 12月度に入っても、達成率は10・11月のまま（12月の着地を混ぜない）
   const cur = M[ci];
   M.forEach((x, i) => {
     if (i <= ci) return;
