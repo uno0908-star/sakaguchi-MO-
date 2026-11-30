@@ -184,6 +184,10 @@ const WDS = "月火水木金土日";
 const LS_KEY = 'jinkenhi_login';
 
 let ME = null;          // {name, pass, role}
+// 担当SCのほかに、その店を見られる・判断できる人（GASの SC_EXTRA と同じにする）
+//   髙橋＝トゥアンASCの店／ビスワス＝レサムASCの店／スラズSCの帰国中（〜12月上旬）の代理：白島二・原田南＝ビスワス、利倉東＝ダハル、南金田＝五島
+const SC_EXTRA = {'髙橋':['江坂南'], 'ビスワス':['朝日町','白島二','原田南'], 'ダハル':['利倉東'], '五島':['南金田']};
+const scHas = s => s.sc===ME.name || (SC_EXTRA[ME.name]||[]).includes(s.ab);
 let PICK = '';          // ログイン画面で選んだ名前
 let D = null;           // getMonthの結果
 let CUR = null;         // 表示中の店 ab
@@ -481,7 +485,7 @@ function showStore(ab){
   let gaiHtml='';
   if((s.gai||[]).length){
     // 判断できる人＝神田さんと、その店の担当SC（2026-11-30〜。前は神田さんだけ）
-    const isAdmin=ME.role==='admin'||(ME.role==='sc'&&(s.sc===ME.name||s.mgr.split('・').includes(ME.name)));
+    const isAdmin=ME.role==='admin'||(ME.role==='sc'&&(scHas(s)||s.mgr.split('・').includes(ME.name)));
     gaiHtml=`<div class="card"><h2>店外の時間（クルー・契約社員）</h2>
       <p class="note">MT・研修などで店の外で働いた時間です。${isAdmin?'予算に追加するかどうかを決めてください。「追加しない」は店の時間に入ります。':'予算に追加するかは 担当のSCが決めます。'}</p>
       ${s.gai.map(g=>{const st=judgeOf(g.id);
@@ -599,7 +603,7 @@ function checkCard(s,c,money){
 // 後付け予算の申告（店長・SCが申告 → 神田さんが判断）
 function reqCard(s,c){
   const isAdmin=ME.role==='admin';
-  const canAdd=isAdmin||(ME.role==='sc'&&s.sc===ME.name)||s.mgr.split('・').includes(ME.name);
+  const canAdd=isAdmin||(ME.role==='sc'&&scHas(s))||s.mgr.split('・').includes(ME.name);
   const rq=reqsOf(s.ab);
   const stTxt=x=>x.status==='ok'?'<span class="st ok">予算に追加</span>':x.status==='ng'?'<span class="st ng">追加しない</span>':'<span class="st wait">判断待ち</span>';
   const list=rq.length?rq.map(x=>`<div class="req">
