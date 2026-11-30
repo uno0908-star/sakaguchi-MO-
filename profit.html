@@ -992,6 +992,8 @@ const HISTORY = [
 // 店利益データ
 // fjIncome=FC収入実績, miscBudget=雑益予算, laborBudget=人件費予算, otherExp=その他経費予算
 // markdownActual=見切処分実績, markdownBudget=見切処分予算
+// 予算の売上（千円）＝今の売上 × 予算の前年比 ÷ 実際の前年比。売変率の予算を出す時に割る数（2026-11-30〜）
+function nwBudSales(p){ return (p.yoy > 0 && p.yoyBudget > 0 ? p.sales * p.yoyBudget / p.yoy : p.sales); }
 // hqSupport=本部支援着地(原価)/月, kitchenSalesDay=厨房売上高/日
 // kitchenSupportMonth=厨房支援金/月, kitchenSupportRate=厨房支援金率
 // miscExtra=雑益追加分(CN/TS店舗)
@@ -2839,7 +2841,8 @@ function nwRow(p) {
   const fjd = p.fjIncome - p.fjBudget, mkx = p.markdownActual - p.markdownBudget;
   return {p, name: p.name, sc: SC_MAP[p.name] || '', S, V, R, O, E, keep, v, o, e, vc,
           rate: v / p.nisshu * 100, after: (v - o) / p.nisshu * 100, fjd, mkx, sup: p.diff - fjd + mkx,
-          bud: (p.sales && vc) ? p.markdownBudget / p.sales * 100 * v / vc : 0,   // その店の見切予算（原価）を売価に直した率
+          // その店の見切予算（原価）を売価に直した率。割る数は「予算の売上」（2026-11-30〜。実際の売上で割ると、売上が落ちた店ほど率が高く見えるため）
+          bud: (p.sales && vc) ? p.markdownBudget / nwBudSales(p) * 100 * v / vc : 0,
           nOver: NW_KEYS.filter(k => O[k] * 1000 >= 50).length};
 }
 function nwOverAt(r, k, cap) { return Math.max(0, r.R[k] - cap) / 100 * r.S[k]; }
@@ -2896,7 +2899,7 @@ function renderNow() {
   const N = sum(r => r.p.nisshu), V = sum(r => r.v), O = sum(r => r.o), VC = sum(r => r.vc), EF = sum(r => r.e);
   const land = sum(r => r.p.landing), bud = sum(r => r.p.budget), diff = land - bud;
   const rate = V / N * 100, after = (V - O) / N * 100;
-  const budRate = sum(r => r.p.markdownBudget) / sum(r => r.p.sales) * 100 * V / VC;      // 見切・処分の予算（原価）を売価に直す
+  const budRate = sum(r => r.p.markdownBudget) / sum(r => nwBudSales(r.p)) * 100 * V / VC;      // 見切・処分の予算（原価）を売価に直す
   const path = nwPath();
   const need = PLAN.need;
   const who = isAll ? '全社' : currentSC;
@@ -3299,7 +3302,7 @@ function renderWsNew() {
   const sum = f => rows.reduce((a, r) => a + f(r), 0);
   const N = sum(r => r.p.nisshu), V = sum(r => r.v), O = sum(r => r.o), VC = sum(r => r.vc);
   const rate = V / N * 100, after = (V - O) / N * 100;
-  const budRate = sum(r => r.p.markdownBudget) / sum(r => r.p.sales) * 100 * V / VC;
+  const budRate = sum(r => r.p.markdownBudget) / sum(r => nwBudSales(r.p)) * 100 * V / VC;
   const nOver = rows.filter(r => r.nOver).length;
   let h = `<div class="nw-h">値引・廃棄 <small>${CUR_LABEL.date}・${currentSC === 'all' ? '全社' : currentSC}・売価</small></div><div class="nw-hero">`;
   h += `<div class="nw-tile ${rate > budRate ? 'bad' : 'good'}"><div class="nw-tl">売変率（値引＋廃棄の合計）</div><div class="nw-big ${rate > budRate ? 'nw-bad' : 'nw-good'}">${rate.toFixed(1)}<span>%</span></div>${nwGauge(rate, after, budRate, Math.max(8, rate * 1.15))}</div>`;
