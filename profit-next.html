@@ -314,6 +314,77 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .draw{stroke-dasharray:1;stroke-dashoffset:0}
 .cbar{transform-box:fill-box;transform-origin:50% 100%}
 .cbar.neg{transform-origin:50% 0}
+/* ===== 見える化のグラフ（2026-11-30 追加）：表の上に置く。下の表は「くわしい数字」として そのまま ===== */
+.vz{max-width:960px;margin-bottom:12px}
+.vz-h{font-size:17px;font-weight:700;line-height:1.35}
+.vz-s{font-size:13.5px;color:var(--fg2);margin:2px 0 10px;line-height:1.5}
+.vz .legend{margin:0 0 8px}
+.vz .legend i.dot{width:11px;height:11px;border-radius:50%}
+.vz .legend i.hol{width:11px;height:11px;border-radius:50%;background:transparent;border:2px solid var(--accent)}
+.vz .legend i.mk{width:3px;height:14px;border-radius:1px}
+.vz-tl{font-size:13px;font-weight:700;color:var(--fg2);margin:16px 4px 6px}
+/* ① 指標ごとの横棒（今の額・上限の線） */
+.vb{display:grid;gap:0 32px;grid-template-columns:1fr}
+@media (min-width:900px){.vb{grid-template-columns:1fr 1fr}}
+.vb-r{padding:10px 0 8px;border-bottom:1px solid var(--line)}
+.vb-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;font-weight:700}
+.vb-t b{font-size:14.5px;white-space:nowrap}
+.vb-tr{position:relative;height:14px;margin:9px 0 7px}
+.vb-tr::before{content:"";position:absolute;left:0;top:-3px;bottom:-3px;width:1px;background:var(--fg3)}
+.vb-tr i{position:absolute;top:0;bottom:0;left:0;transform-origin:left center}
+.vb-tr i.g{background:var(--good)} .vb-tr i.g.end{border-radius:0 4px 4px 0}
+.vb-tr i.x{background:var(--bad);border-radius:0 4px 4px 0}
+.vb-tr em{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--fg);border-radius:1px}
+.vb-f{font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.vb-f b{color:var(--fg)}
+/* ② 店ごとの 売変率 今→目標（点2つ） */
+.vd-r{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 6.4em;gap:0 10px;align-items:center;width:100%;min-height:34px;padding:1px 4px;text-align:left;border-radius:8px}
+button.vd-r:hover{background:rgba(127,127,127,.08)}
+.vd-n{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.vd-v{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg2)}
+.vd-v b{color:var(--fg)}
+.vd-t{position:relative;height:30px}
+.vd-t .gl{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.vd-t .cn{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--fg3)}
+.vd-t .d{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-shadow:0 0 0 2px var(--card)}
+.vd-t .d.now{background:var(--accent)}
+.vd-t .d.tg{background:var(--card);border:2px solid var(--accent)}
+.vd-ax{min-height:22px;padding-top:0;padding-bottom:0}
+.vd-ax .vd-t{height:20px}
+.vd-ax .vd-t span{position:absolute;bottom:2px;transform:translateX(-50%);font-size:11.5px;color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ③ 月ごとの予算（縦棒）は SVG。下の線＝必要ライン */
+.vz-bud{max-width:640px}
+/* ④ 店ごとの 予算との差（0が真ん中） */
+.vg{display:block}
+.vg-r{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.8em;gap:0 10px;align-items:center;width:100%;min-height:36px;padding:1px 4px;text-align:left;border-radius:8px;break-inside:avoid}
+button.vg-r:hover{background:rgba(127,127,127,.08)}
+.vg-n{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.vg-v{font-size:14.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vg-b{position:relative;height:30px}
+.vg-b::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--fg3)}
+.vg-b i{position:absolute;top:8px;height:14px}
+.vg-b i.p{left:calc(50% + 1px);background:var(--good);border-radius:0 4px 4px 0;transform-origin:left center}
+.vg-b i.n{right:calc(50% + 1px);background:var(--bad);border-radius:4px 0 0 4px;transform-origin:right center}
+/* ⑤ 厨房の商品ごと 荒利益（0の線をはさむ） */
+.vt-r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.8em;gap:0 10px;align-items:center;min-height:36px;padding:2px 0}
+.vt-n{font-size:13.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.vt-v{font-size:13.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vt-b{position:relative;height:28px}
+.vt-b .z{position:absolute;top:0;bottom:0;width:1px;background:var(--fg3)}
+.vt-b i{position:absolute;top:7px;height:14px}
+.vt-b i.p{background:var(--good);border-radius:0 4px 4px 0}
+.vt-b i.n{background:var(--bad);border-radius:4px 0 0 4px}
+.vt-gap{font-size:12.5px;color:var(--fg2);text-align:center;padding:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:4px 0}
+@media (max-width:739px){
+  .vz-h{font-size:15.5px}.vz-s{font-size:12.5px;margin-bottom:8px}
+  .vb-t{font-size:14px}.vb-t b{font-size:13.5px}.vb-f{font-size:12.5px}.vb-r{padding:8px 0 6px}
+  .vd-r,.vg-r{grid-template-columns:minmax(0,8.4em) minmax(0,1fr) 5.6em;gap:0 8px;padding:1px 2px}
+  .vg-r{grid-template-columns:minmax(0,8.4em) minmax(0,1fr) 4.4em}
+  .vd-n,.vg-n{font-size:13px}.vd-v{font-size:12px}.vg-v{font-size:13.5px}
+  .vd-ax .vd-t span.sub{display:none}
+  .vt-r{grid-template-columns:minmax(0,8.6em) minmax(0,1fr) 5.4em;gap:0 8px}
+  .vt-n{font-size:12.5px}.vt-v{font-size:12.5px}
+}
 
 /* do list */
 .do{background:var(--card);border-radius:18px;padding:16px 18px;margin-top:10px;border:1px solid var(--line)}
@@ -849,6 +920,7 @@ function goalHtml(rows) {
   const capList = i => E.NW_KEYS.filter(k => E.PLAN.caps[k][0] !== E.PLAN.caps[k][1]).map(k => `${E.NW_LAB[k]} ${capTxt(k, E.PLAN.caps[k][i])}`).join('・');
   const same = E.NW_KEYS.filter(k => E.PLAN.caps[k][0] === E.PLAN.caps[k][1]).map(k => `${E.NW_LAB[k]} ${capTxt(k, E.PLAN.caps[k][0])}`).join('・');
   const tabs = [['0', `12月（${fut[0] ? fut[0].lab : ''}）`], ['1', `1月から（${fut[1] ? fut[1].lab : ''}〜）`]];
+  const vzBudLeg = `<div class="legend"><span><i style="background:var(--accent)"></i>必要ライン以上</span><span><i style="background:var(--bad)"></i>必要ラインより少ない</span><span><i class="ln" style="background:var(--fg)"></i>必要ライン（毎月 ${man(need)}万円）</span></div>`;
   return `<section class="sec light" id="goal"><div class="wrap">
     <div class="eyebrow rv">12月からの目標</div>
     <h2 class="h2 rv" style="--d:60ms">12月から、ここまで下げる。</h2>
@@ -866,13 +938,114 @@ function goalHtml(rows) {
         <div class="s">${esc(mo.lab)}<br>必要ライン ${man(need)}万円との差 <b class="${gap < 0 ? 'bad' : 'good'}">${sgMan(gap)}万円</b></div></div>
     </div>
     <h3 class="h3 rv">6つの指標の目標<small>${esc(who())}・1日あたり（売価）</small></h3>
-    <div class="rv"><div class="tw">${t1}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
+    <div class="chart vz rv">${vzBullet(G)}</div>
+    <div class="rv"><div class="vz-tl">くわしい数字</div><div class="tw">${t1}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
     <h3 class="h3 rv">店ごとの目標<small>1日・売価。へらす額が大きい順。店を押すと「やること」</small></h3>
-    <div class="rv"><div class="tw">${t2}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
+    <div class="chart vz rv">${vzDumb(G)}</div>
+    <div class="rv"><div class="vz-tl">くわしい数字</div><div class="tw">${t2}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
     <h3 class="h3 rv">月ごとの店利益の予算<small>全社・万円。必要ライン＝毎月 ${man(need)}万円</small></h3>
-    <div class="rv"><div class="tw" style="max-width:520px">${t3}</div></div>
+    <div class="chart vz vz-bud rv"><div class="vz-h">必要ラインに とどく月・とどかない月</div><div class="vz-s">全社・万円。数字は いちばん高い月・低い月・えらんでいる月だけ。棒を押すと数字が出ます</div>${vzBudLeg}<div id="vzBud"></div></div>
+    <div class="rv"><div class="vz-tl">くわしい数字</div><div class="tw" style="max-width:520px">${t3}</div></div>
     <p class="note rv">目標＝上限より多い分だけ減らした場合。上限より少ない所は今のまま。<br>1月から：${capList(1)}（12月は ${capList(0)}）。${same ? `${same} は同じ。` : ''}上限はカテゴリの売上に対して（値引は日販に対して）。</p>
   </div></section>`;
+}
+
+// ---------- 見える化のグラフ（2026-11-30） ----------
+//   どれも 数字は goalCalc / rowsSC の結果だけ を使う（下の表と同じ数字）。色は 状態の色（--good/--bad）と --accent だけ。
+//   ①②④⑤は 行ごとの HTML（%で置くので 幅が変わっても描き直し不要）。③は 幅をはかって SVG を描く（drawViz）。
+// ① 指標ごと：今の額の棒（緑＝目標まで のこす分・赤＝へらす額）と 上限の線
+function vzBullet(G) {
+  const {K} = G;
+  const mx = Math.max(0.001, ...E.NW_KEYS.map(k => Math.max(K[k].v, K[k].capAmt))) * 1.04;
+  const w = v => Math.max(0, Math.min(100, v / mx * 100));
+  const rows = E.NW_KEYS.map(k => {
+    const x = K[k], over = x.cut * 1000 >= 50;
+    const gW = w(over ? x.tgt : x.v), xW = over ? Math.max(0, w(x.v) - gW) : 0;
+    const tip = `${E.NW_LAB[k]}（1日・売価）\n今 ${yen(x.v)}\n上限 ${yen(x.capAmt)}\n${over ? `へらす額 −${yen(x.cut)}\n目標 ${yen(x.tgt)}` : '上限内（今のまま）'}`;
+    const xs = gW > 0 ? `left:calc(${gW.toFixed(2)}% + 2px);width:max(2px,calc(${xW.toFixed(2)}% - 2px))` : `left:0;width:${xW.toFixed(2)}%`;
+    return `<div class="vb-r" data-tip="${esc(tip)}">
+      <div class="vb-t"><span>${esc(E.NW_LAB[k])}</span>${over ? `<b class="bad">へらす −${yen(x.cut)}</b>` : `<b class="good">✓ 上限内</b>`}</div>
+      <div class="vb-tr" aria-hidden="true">${gW > 0 ? `<i class="g grow${over ? '' : ' end'}" style="width:${gW.toFixed(2)}%"></i>` : ''}${over ? `<i class="x grow" style="${xs}"></i>` : ''}<em style="left:${w(x.capAmt).toFixed(2)}%"></em></div>
+      <div class="vb-f">今 <b>${yen(x.v)}</b>／上限 ${yen(x.capAmt)}</div></div>`;
+  }).join('');
+  const lab = E.NW_KEYS.map(k => `${E.NW_LAB[k]} 今${yen(K[k].v)} 上限${yen(K[k].capAmt)}`).join('、');
+  return `<div class="vz-h">どの指標を いくら へらすか</div><div class="vz-s">${esc(who())}・1日あたり（売価）。棒の長さ＝今の額</div>
+    <div class="legend"><span><i style="background:var(--good)"></i>目標まで（のこす分）</span><span><i style="background:var(--bad)"></i>へらす分</span><span><i class="mk" style="background:var(--fg)"></i>上限</span></div>
+    <div class="vb" role="img" aria-label="${esc('指標ごとの 今の額と上限（1日）：' + lab)}">${rows}</div>
+    <p class="note" style="margin-top:8px">赤＝上限を こえている店の分を 足した額。上限より少ない店もあるので、赤が 線より 左から始まることがあります。</p>`;
+}
+// ② 店ごと：売変率 今（ぬりの点）→ 目標（ふちの点）。へらす額が大きい順
+function vzDumb(G) {
+  const pts = G.st.filter(x => x.r.p.nisshu > 0).sort((a, b) => b.cut - a.cut)
+    .map(x => ({x, now: x.v / x.r.p.nisshu * 100, tg: x.tgt / x.r.p.nisshu * 100}));
+  if (!pts.length) return '';
+  let step = 1, lo = Math.floor(Math.min(...pts.map(p => p.tg))), hi = Math.ceil(Math.max(...pts.map(p => p.now)) + 0.2);
+  if (hi - lo > 8) { step = 2; lo = Math.floor(lo / 2) * 2; hi = Math.ceil(hi / 2) * 2; }
+  if (hi - lo < 2) hi = lo + 2;
+  const P = v => ((v - lo) / (hi - lo) * 100).toFixed(2);
+  const ticks = []; for (let g = lo; g <= hi + 1e-9; g += step) ticks.push(g);
+  const gl = ticks.map(g => `<i class="gl" style="left:${P(g)}%"></i>`).join('');
+  // 目もりの数字：多い時は スマホで1つおきにする（.sub は せまい画面で かくす）
+  const ax = `<div class="vd-r vd-ax" aria-hidden="true"><div class="vd-n mut" style="font-size:12px;font-weight:600">売変率</div><div class="vd-t">${ticks.map((g, i) => `<span class="${ticks.length > 4 && (i % 2) !== (ticks.length - 1) % 2 ? 'sub' : ''}" style="left:${P(g)}%">${g}%</span>`).join('')}</div><div></div></div>`;
+  const rows = pts.map(({x, now, tg}) => {
+    const cut = x.cut * 1000 >= 50, a = Math.min(now, tg), b = Math.max(now, tg);
+    const tip = `${x.r.name}\n売変率 今 ${now.toFixed(1)}% → 目標 ${tg.toFixed(1)}%\n${cut ? `へらす額 1日 −${yen(x.cut)}` : '上限内（今のまま）'}`;
+    return `<button type="button" class="vd-r" data-store="${esc(x.r.name)}" data-tip="${esc(tip)}" aria-label="${esc(`${x.r.name} 売変率 今 ${now.toFixed(1)}% 目標 ${tg.toFixed(1)}%`)}">
+      <span class="vd-n">${esc(x.r.name)}</span>
+      <span class="vd-t" aria-hidden="true">${gl}${cut ? `<i class="cn" style="left:${P(a)}%;width:${(P(b) - P(a)).toFixed(2)}%"></i><i class="d tg" style="left:${P(tg)}%"></i>` : ''}<i class="d now" style="left:${P(now)}%"></i></span>
+      <span class="vd-v">${cut ? `${now.toFixed(1)}→<b>${tg.toFixed(1)}%</b>` : `<b>${now.toFixed(1)}%</b> ✓`}</span></button>`;
+  }).join('');
+  return `<div class="vz-h">店ごとの 売変率 今 → 目標</div><div class="vz-s">${esc(who())}・日販に対して。へらす額が大きい順。店を押すと「やること」</div>
+    <div class="legend"><span><i class="dot" style="background:var(--accent)"></i>今</span><span><i class="hol"></i>目標</span><span>✓＝上限内（今のまま）</span></div>
+    <div role="group" aria-label="店ごとの 売変率 今と目標">${ax}${rows}</div>`;
+}
+// ③ 月ごとの予算（全社）の縦棒＋必要ラインの線。数字は 高い月・低い月・えらんでいる月だけ
+function vzBudSvg(fut, need, selLab, Wd) {
+  if (!fut.length) return '';
+  const H = Wd < 500 ? 230 : 260, L = 44, Rm = 8, T = 26, B = 44;
+  const vals = fut.map(x => x.bud / 10), mx = Math.max(...vals, need / 10) * 1.12;
+  const y = v => T + (mx - v) / mx * (H - T - B), y0 = y(0);
+  const gw = (Wd - L - Rm) / fut.length, bw = Math.max(8, Math.min(24, gw * 0.5));
+  const hiI = vals.indexOf(Math.max(...vals)), loI = vals.indexOf(Math.min(...vals)), selI = fut.findIndex(x => x.lab === selLab);
+  let s = `<svg viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}" role="img" aria-label="${esc('月ごとの店利益の予算（万円）：' + fut.map(x => `${x.m || x.lab} ${man(x.bud)}`).join('、') + `。必要ライン ${man(need)}`)}">`;
+  const step = mx > 1800 ? 500 : mx > 900 ? 300 : 100;
+  for (let g = 0; g <= mx; g += step) s += `<line x1="${L}" x2="${Wd - Rm}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(g) + 4}" text-anchor="end" font-size="11">${g.toLocaleString()}</text>`;
+  let lbl = '';
+  fut.forEach((x, i) => {
+    const cx = L + gw * i + gw / 2, v = vals[i], below = x.bud < need, yt = y(v), x1 = cx - bw / 2, r = Math.min(4, bw / 2, y0 - yt);
+    if (i === selI) s += `<rect x="${L + gw * i + 2}" y="${T - 18}" width="${gw - 4}" height="${H - T - B + 18 + 34}" rx="8" fill="var(--ghost)" opacity=".55"/>`;
+    s += `<path class="cbar growy" style="--gd:${i * 60}ms" d="M${x1},${y0} V${yt + r} Q${x1},${yt} ${x1 + r},${yt} H${x1 + bw - r} Q${x1 + bw},${yt} ${x1 + bw},${yt + r} V${y0} Z" fill="${below ? 'var(--bad)' : 'var(--accent)'}"/>`;
+    if (i === hiI || i === loI || i === selI) lbl += `<text class="lbl fadein" x="${cx}" y="${yt - 7}" text-anchor="middle" font-size="12" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">${man(x.bud)}</text>`;
+    s += `<text x="${cx}" y="${H - 24}" text-anchor="middle" font-size="${gw < 36 ? 11.5 : 12.5}" font-weight="${i === selI ? 800 : 700}" style="fill:var(--fg)">${esc(x.m || x.lab)}</text>`;
+    if (below) s += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="${gw < 44 ? 10.5 : 11.5}" font-weight="700" style="fill:var(--bad)">少ない</text>`;
+    const tip = `${x.lab}\n予算 ${man(x.bud)}万円\n必要ラインとの差 ${sgMan(x.bud - need)}万円${below ? '\n必要ラインより少ない' : ''}`;
+    lbl += `<rect x="${L + gw * i}" y="${T - 16}" width="${gw}" height="${H - T - B + 16}" fill="transparent" data-tip="${esc(tip)}"/>`;
+  });
+  s += `<line x1="${L}" x2="${Wd - Rm}" y1="${y0}" y2="${y0}" stroke="var(--fg3)"/>`;
+  s += `<line x1="${L}" x2="${Wd - Rm}" y1="${y(need / 10)}" y2="${y(need / 10)}" stroke="var(--fg)" stroke-width="1.5"/>`;
+  return s + lbl + `</svg>`;
+}
+function drawViz() {
+  const h = $('#vzBud'); if (!h) return;
+  const si = Math.max(0, E.PLAN.months.findIndex(x => x.lab === E.PLAN.start)), fut = E.PLAN.months.slice(si);
+  const sel = fut[Math.min(goalM, fut.length - 1)];
+  h.innerHTML = vzBudSvg(fut, E.PLAN.need, sel ? sel.lab : '', h.clientWidth || 340);
+}
+// ④ 店ごと：予算との差（0が真ん中。プラス＝右・マイナス＝左）。差が大きい順（プラスの大きい店が上）
+function vzDiff(rows) {
+  const st = rows.slice().sort((a, b) => b.p.diff - a.p.diff);
+  if (!st.length) return '';
+  const mx = Math.max(1, ...st.map(r => Math.abs(r.p.diff)));
+  const pos = st.filter(r => r.p.diff >= 0).length;
+  const list = st.map(r => {
+    const d = r.p.diff, w = (Math.abs(d) / mx * 49).toFixed(2);
+    return `<button type="button" class="vg-r" data-store="${esc(r.name)}" data-tip="${esc(`${r.name}\n予算との差 ${sgMan(d)}万円\n着地の見込み ${man(r.p.landing)}万円／予算 ${man(r.p.budget)}万円`)}" aria-label="${esc(`${r.name} 予算との差 ${sgMan(d)}万円`)}">
+      <span class="vg-n">${esc(r.name)}</span><span class="vg-b" aria-hidden="true"><i class="${d < 0 ? 'n' : 'p'} grow" style="width:${w}%"></i></span>
+      <span class="vg-v ${d < 0 ? 'bad' : 'good'}">${sgMan(d)}万</span></button>`;
+  }).join('');
+  return `<div class="chart vz rv"><div class="vz-h">予算との差（店ごと）</div><div class="vz-s">${esc(who())}・今月の着地の見込み − 予算・万円。<b class="good">${pos}店</b>が予算以上、<b class="bad">${st.length - pos}店</b>が予算より少ない。店を押すと「やること」</div>
+    <div class="legend"><span><i style="background:var(--good)"></i>予算より多い（右）</span><span><i style="background:var(--bad)"></i>予算より少ない（左）</span></div>
+    <div class="vg" role="group" aria-label="店ごとの 予算との差">${list}</div></div>`;
 }
 
 // ---------- ③ 店ごと ----------
@@ -893,6 +1066,7 @@ function storesHtml(rows) {
     <div class="eyebrow rv">③ 店ごと</div>
     <h2 class="h2 rv" style="--d:60ms">何を、いくら。</h2>
     <p class="lead rv" style="--d:120ms">店を押すと、原因と「やること」が出ます。LINE用のコピーもできます。</p>
+    ${vzDiff(rows)}
     <div class="tabs rv" role="group" aria-label="ならべかた">${opts.map(([k, t]) => `<button type="button" data-sort="${k}" class="${storeSort === k ? 'on' : ''}" aria-pressed="${storeSort === k}">${t}</button>`).join('')}</div>
     <div class="stores" id="storeGrid">${sorted.map(storeCard).join('')}</div>
   </div></section>`;
@@ -996,6 +1170,7 @@ function drawB3() {
 }
 function drawCharts(path) {
   try { drawB3(); } catch (e) { console.error(e); }
+  try { drawViz(); } catch (e) { console.error(e); }
   const c1 = $('#ch1'), c2 = $('#ch2');
   if (c1) c1.innerHTML = chartMonthly(path, c1.clientWidth || 340);
   if (c2) c2.innerHTML = chartCum(path, c2.clientWidth || 340);
@@ -1481,6 +1656,24 @@ function tpHtml() {
   const tot = list.reduce((t, i) => { t[0] += agg[i][2]; t[1] += agg[i][4]; t[2] += agg[i][5]; return t; }, [0, 0, 0]);
   h += `<div class="kv"><div><div class="k">売上 1日</div><div class="v" style="font-size:18px">${yenW(tot[0] / D)}</div></div><div><div class="k">廃棄 1日</div><div class="v bad" style="font-size:18px">${yenW(tot[1] / D)}</div></div><div><div class="k">荒利益 1週</div><div class="v ${tot[2] < 0 ? 'bad' : ''}" style="font-size:18px">${yenW(tot[2])}</div></div></div>`;
   const all = tpStore === 'all';
+  // グラフ（2026-11-30）：荒利益の横棒 上位8品＋マイナスの品（最大4つ）。0の線をはさんで プラス＝右・マイナス＝左
+  {
+    const pos = list.filter(i => agg[i][5] > 0).slice(0, 8), neg = list.filter(i => agg[i][5] < 0).slice(-4);
+    const shown = pos.concat(neg);
+    if (shown.length) {
+      const mp = Math.max(0, ...pos.map(i => agg[i][5])), mn = Math.max(0, ...neg.map(i => -agg[i][5])), tt = mp + mn || 1;
+      const z = mn / tt * 100, skip = list.length - shown.length;
+      const row = i => {
+        const a = agg[i], g = a[5], w = (Math.abs(g) / tt * 100).toFixed(2), r = rate(a[1], a[3]);
+        const tip = `${K.items[i][0]}\n荒利益 1週 ${yenW(g)}\n${all ? `1店1日の販売数 ${f1(a[1] / a[0] / D)}個（${a[0]}店）` : `1日の販売数 ${f1(a[1] / D)}個`}\n廃棄率 ${r}%`;
+        return `<div class="vt-r" data-tip="${esc(tip)}"><span class="vt-n">${esc(K.items[i][0])}</span><span class="vt-b" aria-hidden="true"><i class="z" style="left:${z.toFixed(2)}%"></i>${g > 0
+          ? `<i class="p" style="left:calc(${z.toFixed(2)}% + 1px);width:${w}%"></i>` : `<i class="n" style="right:calc(${(100 - z).toFixed(2)}% + 1px);width:${w}%"></i>`}</span><span class="vt-v ${g < 0 ? 'bad' : ''}">${yenW(g)}</span></div>`;
+      };
+      h += `<div class="chart vz" style="margin-top:14px"><div class="vz-h">荒利益が 大きい品・マイナスの品</div><div class="vz-s">${all ? `まとめ（${sel.length}店）` : esc(tpStore)}・1週・廃棄を引いたあと。上位${pos.length}品${neg.length ? `と マイナスの${neg.length}品` : ''}。棒を押すと 販売数・廃棄率が出ます</div>
+        ${neg.length ? `<div class="legend"><span><i style="background:var(--good)"></i>プラス（右）</span><span><i style="background:var(--bad)"></i>マイナス（左）</span></div>` : ''}
+        <div role="img" aria-label="${esc('商品ごとの荒利益（1週）：' + shown.map(i => `${K.items[i][0]} ${yenW(agg[i][5])}`).join('、'))}">${pos.map(row).join('')}${neg.length && skip > 0 ? `<div class="vt-gap">… 間の ${skip}品は 下の表に …</div>` : ''}${neg.map(row).join('')}</div></div>`;
+    }
+  }
   h += `<div class="sh">${all ? '商品ごと' : esc(tpStore)} <span class="mut">${list.length}品・荒利益が大きい順</span></div><div class="kx"><table style="min-width:520px"><thead><tr><th>商品</th>${all ? '<th>売って<br>いる店</th><th>1店1日の<br>販売数</th>' : '<th>1日の<br>販売数</th><th>1日の<br>廃棄数</th>'}<th>廃棄率</th><th>荒利益<br>（1週）</th><th>吹田支店の<br>平均（1日）</th></tr></thead><tbody>`;
   list.forEach(i => {
     const a = agg[i], r = rate(a[1], a[3]);
@@ -1667,6 +1860,7 @@ function sheetOpen() { return $('#sheet').classList.contains('show'); }
 function openSheet(title, sub, html) {
   const a = document.activeElement;
   if (!sheetOpen() || !$('#sheet').contains(a)) { lastFocus = a; const sc0 = a && a.closest ? a.closest('section[id]') : null, st0 = a && a.closest ? a.closest('[data-store]') : null; lastKey = sc0 && st0 ? {sec: sc0.id, store: st0.dataset.store} : null; }     // シートの中から 別のシートへ移る時は、最初に開いた元を覚えたまま
+  $('#tip').classList.remove('show');   // グラフの行を押して開いた時、ツールチップが シートの上に残らないように
   $('#sheetTitle').innerHTML = esc(title) + (sub ? `<small>${esc(sub)}</small>` : '');
   $('#sheetB').innerHTML = html;
   $('#sheetB').scrollTop = 0;
@@ -1798,6 +1992,7 @@ function bindGlobal() {
       const tmp = document.createElement('div'); tmp.innerHTML = goalHtml(rowsSC());
       const ns = tmp.firstElementChild; sec.replaceWith(ns);
       ns.querySelectorAll('.rv').forEach(x => x.classList.add('in'));
+      try { drawViz(); } catch (e) { console.error(e); }
       observe(); const nb = ns.querySelector(`[data-goal="${goalM}"]`); if (nb) nb.focus({preventScroll: true}); return;
     }
     if (t.dataset.kx) { openKx(t.dataset.kx); return; }
