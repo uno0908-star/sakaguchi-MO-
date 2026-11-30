@@ -609,7 +609,7 @@ function boot() {
         nwRow, nwPath, nwCap, nwMan, nwYen, nwSg, nwPct, nwStoreText, prevSnapshot,
         bdPlan, bdNow, bdWeeks, bdDecl, bdWeekActual, bdLoad, bdYen, bdWeekLab, BD, BD_GAS, bdAdd, bdYmd,
         KPI: typeof KPI !== 'undefined' ? KPI : null, kpRow, kpAgg, kpItemStat, kpGo, KP_DO, KP_ACT, kpDept,
-        acList, AC, KITCHEN_START, KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null,
+        acList, AC, KITCHEN_START, KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, TANPIN: typeof TANPIN !== 'undefined' ? TANPIN : null,
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
@@ -1454,8 +1454,57 @@ function kitchenHtml() {
       ? `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'l v'"><div class="l">${esc(r.name)}</div><div class="v mut" style="font-size:14px">まだデータなし</div></div>`
       : `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'l v'"><div class="l">${esc(r.name)} <span class="cchip ${jc(r.judge)}" style="background:var(--${jc(r.judge)}-bg);color:var(--${jc(r.judge)})">${esc(r.judge)}</span><br><small>${esc(r.start)}</small></div><div class="v ${/^−/.test(r.net) ? 'bad' : 'good'}">${esc(r.net)}<br><small class="mut" style="font-size:13px;font-weight:500">${esc(r.month)}</small></div></div>`).join('')}</div>` : ''}
     ${prog2.length ? `<h3 class="h3 rv">本部支援の進み具合<small>本部の週ごとのレポートから（精算書に入る金額・原価）</small></h3>${miniCards(prog2)}` : ''}
-    <div class="kxbtns rv">${KX.eff ? '<button type="button" class="pbtn" data-kx="eff">前と後の荒利益をくわしく</button>' : ''}${KX.cover ? '<button type="button" class="pbtn" data-kx="cover">9品のうち欠けている品</button>' : ''}${KX.week ? '<button type="button" class="pbtn" data-kx="week">週ごとの支援と 0円の理由</button>' : ''}</div>
+    <div class="kxbtns rv">${KX.eff ? '<button type="button" class="pbtn" data-kx="eff">前と後の荒利益をくわしく</button>' : ''}${KX.cover ? '<button type="button" class="pbtn" data-kx="cover">9品のうち欠けている品</button>' : ''}${KX.week ? '<button type="button" class="pbtn" data-kx="week">週ごとの支援と 0円の理由</button>' : ''}${E.TANPIN ? '<button type="button" class="pbtn" data-tp="open">商品ごと（売れた数・廃棄・荒利益）</button>' : ''}</div>
   </div></section>`;
+}
+// ---------- ⑨-2 商品ごと（本部の「FF厨房 単品管理レポート」・profit.html の TANPIN。build_tanpin.py が毎週入れる） ----------
+//   TANPIN.kc / .ff = {items:[[商品名,サブクラス]], br:[[支店の取扱店数, 1店の週の販売数, 1店の週の荒利益]], brN, stores:{店名:[[品番,販売数,販売高,廃棄数,廃棄高,荒利益]]}}
+let tpKind = 'kc', tpStore = 'all';
+function tpHtml() {
+  const T = E.TANPIN, K = T[tpKind], D = T.days || 7, names = rowsSC().map(r => r.name);
+  if (tpStore !== 'all' && !names.includes(tpStore)) tpStore = 'all';
+  const f1 = v => v.toFixed(1), yenW = v => (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString() + '円';
+  const rate = (s, w) => s + w > 0 ? Math.round(w / (s + w) * 100) : 0;
+  const rc = r => r >= 30 ? 'bad' : '';
+  const nm = i => `${esc(K.items[i][0])}<span class="kcp-sub">${esc(K.items[i][1])}</span>`;
+  const brDay = i => K.br[i] && K.br[i][0] ? f1(K.br[i][1] / D) : '─';
+  let h = `<div class="tabs" role="group" aria-label="厨房かFFか">${[['kc', '厨房'], ['ff', 'FF']].map(([k, t]) => `<button type="button" data-tp="k:${k}" class="${tpKind === k ? 'on' : ''}" aria-pressed="${tpKind === k}">${t}</button>`).join('')}</div>
+    <div class="tabs" role="group" aria-label="店">${[['all', `まとめ（${names.length}店）`], ...names.map(n => [n, n])].map(([k, t]) => `<button type="button" data-tp="s:${esc(k)}" class="${tpStore === k ? 'on' : ''}" aria-pressed="${tpStore === k}">${esc(t)}</button>`).join('')}</div>
+    <p class="note" style="margin:0 0 12px">${esc(T.week)} の1週間。本部の 単品管理レポートから。金額は売価、荒利益は廃棄を引いたあと。</p>`;
+  const sel = tpStore === 'all' ? names.filter(n => K.stores[n]) : (K.stores[tpStore] ? [tpStore] : []);
+  if (!sel.length) return h + `<div class="okbox" style="background:var(--ghost);color:var(--fg)">${tpStore === 'all' ? 'この中に 厨房の店が ありません' : tpKind === 'kc' ? 'この店は 厨房が ありません' : 'この店の データが ありません'}</div>`;
+  // 商品ごとに足す：[売っている店の数, 販売数, 販売高, 廃棄数, 廃棄高, 荒利益]
+  const agg = {};
+  sel.forEach(n => K.stores[n].forEach(([i, q, s, wq, w, g]) => { const a = agg[i] || (agg[i] = [0, 0, 0, 0, 0, 0]); a[0]++; a[1] += q; a[2] += s; a[3] += wq; a[4] += w; a[5] += g; }));
+  const list = Object.keys(agg).map(Number).sort((a, b) => agg[b][5] - agg[a][5]);
+  const tot = list.reduce((t, i) => { t[0] += agg[i][2]; t[1] += agg[i][4]; t[2] += agg[i][5]; return t; }, [0, 0, 0]);
+  h += `<div class="kv"><div><div class="k">売上 1日</div><div class="v" style="font-size:18px">${yenW(tot[0] / D)}</div></div><div><div class="k">廃棄 1日</div><div class="v bad" style="font-size:18px">${yenW(tot[1] / D)}</div></div><div><div class="k">荒利益 1週</div><div class="v ${tot[2] < 0 ? 'bad' : ''}" style="font-size:18px">${yenW(tot[2])}</div></div></div>`;
+  const all = tpStore === 'all';
+  h += `<div class="sh">${all ? '商品ごと' : esc(tpStore)} <span class="mut">${list.length}品・荒利益が大きい順</span></div><div class="kx"><table style="min-width:520px"><thead><tr><th>商品</th>${all ? '<th>売って<br>いる店</th><th>1店1日の<br>販売数</th>' : '<th>1日の<br>販売数</th><th>1日の<br>廃棄数</th>'}<th>廃棄率</th><th>荒利益<br>（1週）</th><th>吹田支店の<br>平均（1日）</th></tr></thead><tbody>`;
+  list.forEach(i => {
+    const a = agg[i], r = rate(a[1], a[3]);
+    h += `<tr><td>${nm(i)}</td>${all ? `<td>${a[0]}店</td><td>${f1(a[1] / a[0] / D)}個</td>` : `<td>${f1(a[1] / D)}個</td><td>${f1(a[3] / D)}個</td>`}<td class="${rc(r)}">${r}%</td><td class="${a[5] < 0 ? 'bad' : ''}">${yenW(a[5])}</td><td class="mut">${brDay(i)}個</td></tr>`;
+  });
+  h += `</tbody></table></div><p class="note">表は横に動かせます。廃棄率＝廃棄の数 ÷（売れた数＋廃棄の数）。30%以上は赤。吹田支店の平均＝売っている店1店の1日の販売数。</p>`;
+  if (!all) {   // この店に ない 売れ筋：支店で40%以上の店が売っていて、この店は販売も廃棄も0
+    const has = new Set(K.stores[tpStore].map(x => x[0]));
+    const miss = K.br.map((b, i) => [i, b]).filter(([i, b]) => b && !has.has(i) && b[0] >= K.brN * 0.4).sort((a, b) => b[1][1] - a[1][1]).slice(0, 5);
+    h += `<div class="sh">この店に ない 売れ筋 <span class="mut">吹田支店の4割以上の店で売っている商品</span></div>`
+      + (miss.length ? `<div class="list">${miss.map(([i, b]) => `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'l v'"><div class="l" style="font-size:15px">${esc(K.items[i][0])}<br><small class="mut" style="font-size:12px">${esc(K.items[i][1])}</small></div><div class="v" style="font-size:15px">1日 ${f1(b[1] / D)}個<br><small class="mut" style="font-size:12px;font-weight:500">支店の1店あたり</small></div></div>`).join('')}</div>`
+        : `<div class="okbox">✓ 支店の売れ筋は、この店にも そろっています</div>`);
+  }
+  return h;
+}
+function openTp() {
+  openSheet('商品ごと：売れた数・廃棄・荒利益', who(), tpHtml());
+}
+function tpClick(v) {
+  if (v === 'open') { openTp(); return; }
+  if (v.startsWith('k:')) tpKind = v.slice(2) === 'ff' ? 'ff' : 'kc';
+  else if (v.startsWith('s:')) tpStore = v.slice(2);
+  const b = $('#sheetB'), y = b.scrollTop;
+  b.innerHTML = tpHtml(); b.scrollTop = y;
+  const nb = [...b.querySelectorAll('[data-tp]')].find(x => x.dataset.tp === v); if (nb) nb.focus({preventScroll: true});
 }
 // ゴースト売上のセル＝行の最後のセル（profit.html の grTd）。レポートなしの行（店名・案内・ゴーストの3セル）でも読む。
 //   店名セル・案内（colspan）セルは読まない。ゴーストが無い店は「—」（.kcp-out）なので空。
@@ -1740,7 +1789,7 @@ function setSC(s) {
 }
 function bindGlobal() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal]');
+    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal],[data-tp]');
     if (!t) return;
     if (t.dataset.goal) {   // 12月からの目標：月の切替（このセクションだけ描き直す）
       goalM = t.dataset.goal === '1' ? 1 : 0;
@@ -1751,6 +1800,7 @@ function bindGlobal() {
       observe(); const nb = ns.querySelector(`[data-goal="${goalM}"]`); if (nb) nb.focus({preventScroll: true}); return;
     }
     if (t.dataset.kx) { openKx(t.dataset.kx); return; }
+    if (t.dataset.tp) { tpClick(t.dataset.tp); return; }
     if (t.dataset.tana) { openTana(t.dataset.tana); return; }
     if (t.dataset.decl) { openDecl(t.dataset.decl, t.dataset.week); return; }
     if (t.dataset.copy) { const p = E.PROFIT.find(s => s.name === t.dataset.copy); copyText(E.nwStoreText(E.nwRow(p))); return; }
