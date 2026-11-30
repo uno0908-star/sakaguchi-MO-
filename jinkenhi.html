@@ -440,7 +440,7 @@ function showStore(ab){
       {lb:'① 時間が多い・少ない（店長・社員＋バイト）',sm:'シフトの組み方で変えられる',v:c.t1,who:'m'},
       c.dShain?{lb:c.dShain<0?'⑤ 社員が契約より少なかった分を戻す':'⑤ 社員が契約より多く働いた分を戻す',sm:'社員は月給なので、この時間ぶんのお金は動かない',v:c.t5,who:''}:null,
       {lb:'③ 時間以外（有給・手当・交通費など）',sm:ntBkText(s)+(s.b.yuq?`／予算：有給 ${yen(s.b.yuq)}`:''),v:c.t3,who:'s'},
-      c.t4?{lb:'④ 店外の判断待ち',sm:'神田さんが「予算に追加」かを決める',v:c.t4,who:''}:null,
+      c.t4?{lb:'④ 店外の判断待ち',sm:'担当のSCが「予算に追加」かを決める',v:c.t4,who:''}:null,
       c.t7?{lb:'⑦ 年度予算がシフト表の枠より少ない分',sm:'年度予算（パート給与）が「シフト表（MH）×時給＋有給4万」より少ない分',v:c.t7,who:''}:null,
       c.t6?{lb:'⑥ 時給の減額（5%・10%）',sm:(s.a.genList||[]).map(x=>esc(x.n)+' '+yens(x.yen)).join('／'),v:c.t6,who:''}:null,
     ].filter(Boolean);
@@ -480,9 +480,10 @@ function showStore(ab){
   // 店外（クルー・契約社員）
   let gaiHtml='';
   if((s.gai||[]).length){
-    const isAdmin=ME.role==='admin';
+    // 判断できる人＝神田さんと、その店の担当SC（2026-11-30〜。前は神田さんだけ）
+    const isAdmin=ME.role==='admin'||(ME.role==='sc'&&(s.sc===ME.name||s.mgr.split('・').includes(ME.name)));
     gaiHtml=`<div class="card"><h2>店外の時間（クルー・契約社員）</h2>
-      <p class="note">MT・研修などで店の外で働いた時間です。${isAdmin?'予算に追加するかどうかを決めてください。「追加しない」は店の時間に入ります。':'予算に追加するかは神田さんが決めます。'}</p>
+      <p class="note">MT・研修などで店の外で働いた時間です。${isAdmin?'予算に追加するかどうかを決めてください。「追加しない」は店の時間に入ります。':'予算に追加するかは 担当のSCが決めます。'}</p>
       ${s.gai.map(g=>{const st=judgeOf(g.id);
         return `<div class="gai"><div class="t"><b>${esc(g.d)}（${esc(g.wd)}）${esc(g.name)}</b><br>${esc(g.start)}〜${esc(g.end)}　${h1(g.h)}h${money?`（約${yen(g.h*c.rate)}）`:''}</div>
         ${isAdmin?`<div class="seg"><button class="btn sm ${st==='ok'?'on':''}" onclick="doJudge('${g.id}','${s.ab}','ok')">予算に追加</button>
@@ -587,7 +588,7 @@ function checkCard(s,c,money){
     if(c.t3!==undefined&&Math.abs(c.t3)>=30000) it.push({who:'s',t:`③ 時間以外が <b>${yens(c.t3)}</b>`,w:'→ '+ntBkText(s)});
   }
   if(c.reqWait) it.push({who:'',t:`後付け予算の申告 <b>${c.reqWait}件</b> が判断待ち`,w:'→ 下の「後付け予算の申告」で神田さんが決める'});
-  if(c.waitH>0) it.push({who:'',t:`店外の時間 <b>${h1(c.waitH)}h</b> が判断待ち`,w:'→ 下の「店外の時間」で神田さんが決める'});
+  if(c.waitH>0) it.push({who:'',t:`店外の時間 <b>${h1(c.waitH)}h</b> が判断待ち`,w:'→ 下の「店外の時間」で 担当のSCが決める'});
   const goal=c.dMh>0?`<div class="goal">来月は 1日あたり ${h1(c.dMh/D_.days)}時間 へらせば 予算内</div>`:'';
   const body=it.length?`<ul class="chk">${it.map(x=>`<li>${x.who==='m'?'<span class="who-tag m">店長</span>':x.who==='s'?'<span class="who-tag s">SC</span>':''}${x.t}<span class="w">${x.w}</span></li>`).join('')}</ul>`
     :'<p class="note">大きなズレはありません。このままでOKです。</p>';
@@ -609,18 +610,13 @@ function reqCard(s,c){
         <button class="btn sm ${x.status==='ng'?'on ng':''}" onclick="doJudgeReq('${x.id}','${s.ab}','ng')">追加しない</button></div>`:''}
       ${(isAdmin||(x.by===ME.name&&x.status!=='ok'))?`<button class="btn sm" onclick="doDelReq('${x.id}','${s.ab}')">取り消す</button>`:''}
     </div>`).join(''):'<p class="note">まだ申告はありません。</p>';
-  const form=canAdd?`<h3 style="margin-top:12px;font-size:14px">申告する</h3>
-    <label class="f">種類</label><select id="rqCat"><option value="">えらぶ</option>${REQ_CATS.map(x=>`<option>${x}</option>`).join('')}</select>
-    <label class="f">日にち</label><input type="text" id="rqD" placeholder="例 10/5、10/5・10/12">
-    <label class="f">だれが</label><input type="text" id="rqWho" placeholder="例 新人 山田さん・教える人 田中さん">
-    <label class="f">増えた時間（合計）</label><input type="number" id="rqH" step="0.5" min="0" inputmode="decimal" placeholder="例 6">
-    <label class="f">内容（なぜ店の時間が増えたか）</label><textarea id="rqMemo" placeholder="例 新人の初日トレーニングで夕方に1人多く入れた（3h×2日）"></textarea>
-    <div class="savebar"><button class="btn pri" onclick="addReq('${s.ab}')">申告する</button><span class="msg" id="rqMsg"></span></div>`:'';
-  return `<div class="card"><h2>後付け予算の申告</h2>
-    <p class="note">会社の決まりで店の時間が増えたものは、申告すると神田さんが確認して予算に足します。<br>
-    <b>申告できる例</b>：本部・外部の研修／厨房研修／接客講座などサービス向上の研修／新人トレーニング<br>
-    <b>申告できない</b>：毎月の月次ミーティング（勉強会）…最初から予算に入っています。店外の時間（下の「店外の時間」に出ているもの）も申告はいりません。</p>
-    ${list}${form}</div>`;
+  // 新しい申告は 経費・人件費申請アプリ（keihi-shinsei.html）に統一。ここには 前に出した申告の記録だけ残す
+  const form=`<a class="btn pri" href="keihi-shinsei.html" style="display:block;text-align:center;margin-top:12px;text-decoration:none;min-height:44px;line-height:44px;padding:0 12px">経費・人件費の 申請は こちら（申請アプリを開く）</a>`;
+  return `<div class="card"><h2>後付け予算の申請</h2>
+    <p class="note">会社の決まりで店の時間・お金が増えたものは、<b>「経費・人件費申請」アプリ</b>で申請してください（2026年11月30日から ここに統一）。申請できるのは SC・MOTR です。店長は 担当のSCに 伝えてください。<br>
+    <b>申請できる例</b>：本部・外部の研修／厨房研修／接客講座などサービス向上の研修／新人トレーニング<br>
+    <b>申請できない</b>：毎月の月次ミーティング（勉強会）…最初から予算に入っています。店外の時間（下の「店外の時間」に出ているもの）も申請はいりません。</p>
+    ${rq.length?'<h3 style="margin-top:10px;font-size:14px">前に この画面で 出した申告</h3>'+list:''}${form}</div>`;
 }
 
 // ---------- 日ごとの中身（だれが・何時に・ふだんとくらべて） ----------
