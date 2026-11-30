@@ -10,7 +10,7 @@
   店利益ダッシュボード（新しい画面）2026-11-18
   ・数字は持たない。同じ場所の profit.html を見えない iframe で読み、その中の定数と計算関数（nwRow / nwPath / bdPlan / kpRow など）を使う。
   ・毎週の更新スクリプトは profit.html だけを書き換えればよい（このファイルは触らなくても最新になる）。
-  ・入力は「売変の宣言」だけ（2026-11-20〜 この画面で入れる）。GASへの書き込みは setBaihenDecl の1つだけ。
+  ・入力は「売変の宣言」（2026-11-20〜）と「KPIの つぶす項目の宣言」（2026-11-30〜・store＝'KPI｜店名' で同じ表へ）。GASへの書き込みは setBaihenDecl の1つだけ。
   ・?shot=1 で、動きなし・全部表示（スクリーンショット用）。
 -->
 <style>
@@ -298,6 +298,16 @@ table.ht.sm{min-width:600px}
 .bdf .msg{min-height:1.6em;margin-top:10px;font-size:15px;font-weight:700;line-height:1.6}
 .bdhist{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:8px;font-size:15px;line-height:1.6}
 .bdhist small{display:block;font-size:13px;color:var(--fg2)}
+/* KPIの宣言（つぶす項目・2026-11-30）：売変の宣言のクラスを使い回し、足りない所だけ */
+.kds{font-size:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+.kds .good{font-weight:700} .kds .bad{font-weight:700}
+.st .kdb{width:100%;margin-top:auto}
+.bdf .kdi{display:flex;align-items:center;gap:12px;min-height:52px;margin:8px 0 0;padding:10px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-size:16px;line-height:1.4;cursor:pointer}
+.bdf .kdi input{flex:0 0 auto;width:24px;height:24px;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:none;accent-color:var(--accent)}
+.bdf .kdi span{min-width:0;overflow-wrap:anywhere}
+.bdf .kdi small{display:block;font-size:13px;font-weight:500;color:var(--fg2)}
+.bdf .kdi.on{border-color:var(--accent)}
+.bdf .fold{margin-top:14px}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .ht td.tb{color:var(--bad);font-weight:700} .ht td.tg{color:var(--good);font-weight:700}
 .ht tr.tot td{font-weight:700;border-bottom:0;background:var(--card);border-top:2px solid var(--fg3)}
@@ -707,6 +717,7 @@ function boot() {
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
       if (!E.SC_LIST.includes(SC)) SC = 'all';
+      kdSeps();   // KPIの宣言の区切り記号（項目名に入っていない記号をえらぶ）
       renderAll(true);
       watchBaihen();
     } catch (e) {
@@ -1461,6 +1472,7 @@ function renderBaihen() {
   // 「もう一度 読み込む」を押した後は、ボタンが消えてもフォーカスを この欄の中に残す
   if (af && af.id && (af.id === 'bdRetry' || af.id === 'bdMsg')) { const t2 = $('#bdRetry') || $('#bdMsg') || el.querySelector('tr[data-store] button'); if (t2) t2.focus({preventScroll: true}); }
   const rb = $('#bdRetry'); if (rb) rb.onclick = () => { rb.disabled = true; rb.textContent = '読み込み中…'; bdRetry(); };
+  renderKpiDecl();   // KPIの宣言（⑪）も 同じ読み込み（BDS.rows）を使うので、いっしょに書きかえる
 }
 // 宣言の読み込み（GETだけ）は、この画面が自分で1本だけ行う。profit.html の bdLoad には頼らない
 //   （bdLoad の fetch には時間切れが無く、止まった古い応答があとから届いて内容を書き換えることがあるため）。
@@ -1495,7 +1507,7 @@ async function bdFetch() {
     BDS.err = e && e.name === 'AbortError' ? '時間切れ' : /不明なアクション/.test(String(e && e.message)) ? 'サーバーの準備がまだです' : '電波のよい所で もう一度';
   } finally {
     clearTimeout(to);
-    if (my === BDS.seq) { BDS.loading = false; renderBaihen(); declRefresh(); }
+    if (my === BDS.seq) { BDS.loading = false; renderBaihen(); declRefresh(); kdRefresh(); }
   }
 }
 function bdRetry() { bdFetch(); }
@@ -1900,7 +1912,7 @@ function kpiHtml(rows) {
     <div class="eyebrow rv">⑪ KPI・AICOクラス</div>
     <h2 class="h2 rv" style="--d:60ms">全力チャレンジ実行プラン。</h2>`;
   if (K && K.stores) {
-    const all = K.stores.map(s => E.kpRow(s)), kr = (SC === 'all' ? all : all.filter(r => inSC(r.sc, SC))).sort((a, b) => a.rate - b.rate);
+    const all = K.stores.map(s => E.kpRow(s)), kr = kpList();
     const A = E.kpAgg(kr), T = K.target, me = K.mos.find(m => m.name === '阪口MO') || {}, goal = Math.ceil(A.n * T - 1e-9), one = kr.filter(r => r.need === 1);
     const pv = K.prev, avgAll = E.kpAgg(all).avg;
     h += `<p class="lead rv" style="--d:120ms">${esc(K.week)}の週・${esc(who())}（${A.n}店）・本部の集計。17項目のうち、○か×がついた項目の中で ○の割合が 80%以上なら「クリア」（評価のない項目は数えません）。</p>
@@ -1912,15 +1924,20 @@ function kpiHtml(rows) {
         <div class="card rv" style="--d:80ms"><div class="k">組織の順位（全社）</div><div class="big m">${me.rank || '─'}<small>位／${K.mos.length}MO</small></div>
           <div class="s">80%以上の店の割合でくらべた順位${pv && pv.rank ? `（前回 ${pv.rank}位）` : ''}<br>平均の達成率 <b>${(avgAll * 100).toFixed(1)}%</b></div></div>
         <div class="card rv" style="--d:160ms"><div class="k">あと1つで80%になる店</div><div class="big m">${one.length}<small>店</small></div><div class="s">${one.map(r => esc(r.name)).join('・') || 'なし'}</div></div>
-      </div>`;
+      </div>
+      <div class="bdsum rv" id="kdSum" tabindex="-1" style="margin:14px 0 0">${kdSumHtml()}</div>`;
     const st = E.kpItemStat(kr).filter(x => x.go.length).sort((a, b) => b.win.length - a.win.length || b.go.length - a.go.length).slice(0, 3);
     if (st.length) h += `<h3 class="h3 rv">まず直すこと<small>取り組む店の数。直すと80%に届く店が多い順</small></h3>
       <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${st.map((x, i) => `<div class="do rv" style="--d:${i * 70}ms;margin-top:0"><div class="do-t"><span>${esc(x.it.n)}</span><b>${x.go.length}店</b></div>
         <div class="do-s">${esc(E.KP_DO[x.it.n] || '')}${x.win.length ? `<br><b class="good">これだけで ＋${x.win.length}店が80%以上に</b>` : ''}</div></div>`).join('')}</div>`;
-    h += `<h3 class="h3 rv">店ごと<small>達成率が低い順。×の項目</small></h3><details class="fold rv"${SHOT ? ' open' : ''}><summary>${kr.length}店の ○×を見る</summary><div class="stores" style="margin-top:12px">${kr.map((r, i) => `<div class="st ${!r.need ? '' : r.need === 1 ? 'l2' : 'l3'} rv" style="--d:${Math.min(i, 8) * 40}ms;cursor:default">
+    h += `<h3 class="h3 rv">店ごと<small>達成率が低い順。×の項目</small></h3>
+      <p class="note rv" style="margin:0 0 12px">店をえらんで 宣言する：下を開いて、店のカードの「つぶす項目を 宣言する」を押します。「つぶす」＝ × の項目を ○ にすること。1週に 3つまで。</p>
+      <details class="fold rv"${SHOT ? ' open' : ''}><summary>${kr.length}店の ○×を見る・宣言する</summary><div class="stores" style="margin-top:12px">${kr.map((r, i) => `<div class="st ${!r.need ? '' : r.need === 1 ? 'l2' : 'l3'} rv" style="--d:${Math.min(i, 8) * 40}ms;cursor:default">
       <div class="st-top"><div class="st-n">${esc(r.name)}<small>${esc(r.sc)}</small></div><div class="badge ${r.need ? 'bad' : 'good'}"><small>${r.pass}／${r.den}</small>${r.need ? `あと${r.need}つ` : 'クリア'}</div></div>
       <div class="st-m">達成率 <b class="${r.need ? 'bad' : 'good'}">${Math.round(r.rate * 100)}%</b></div>
-      <div class="pl">${r.ng.map(i2 => E.kpGo(r.name, i2) ? `<span class="x">${esc(K.items[i2].n)}</span>` : `<span>${esc(K.items[i2].n)}（今は上げない）</span>`).join('') || '<span>×なし</span>'}</div></div>`).join('')}</div></details>`;
+      <div class="pl">${r.ng.map(i2 => E.kpGo(r.name, i2) ? `<span class="x">${esc(K.items[i2].n)}</span>` : `<span>${esc(K.items[i2].n)}（今は上げない）</span>`).join('') || '<span>×なし</span>'}</div>
+      <div class="kds" data-kdslot="${esc(r.name)}">${kdCardHtml(r.name)}</div>
+      <button type="button" class="dbtn kdb${kdHasNow(r.name) ? '' : ' new'}" data-kdecl="${esc(r.name)}">つぶす項目を 宣言する</button></div>`).join('')}</div></details>`;
   } else h += `<p class="lead">KPIのデータがありません。</p>`;
   // AICOのクラス
   const AC = E.AC;
@@ -1934,6 +1951,175 @@ function kpiHtml(rows) {
       </tbody></table></div><div class="scroll-hint">← よこに動かせます →</div></div>` : `<div class="okbox rv">✓ どのクラスも上限内です</div>`;
   }
   return h + `<a class="more" href="profit.html#kpi">17項目の表・組織の位置は今の画面で</a></div></section>`;
+}
+
+// ---------- ⑪ KPIの宣言「今週 どの項目を つぶすか」（2026-11-30〜） ----------
+//   保存先は 売変の宣言と同じ表（setBaihenDecl・週の月曜＋店で上書き）。読み込みも 同じ BDS.rows を使う（2回読まない）。
+//   store＝'KPI｜'＋店名（全角のたて棒）。amount＝えらんだ項目の数。memo＝項目名を KD_SEP でつないだもの（＋ KD_DIV ＋ひとこと）。
+//   売変の側は store が店名と完全一致の行だけを見るので、この行は売変の表・数には入らない。
+const KD_PRE = 'KPI｜', KD_MAX = 3, KD_MEMO = 200;
+let KD_SEP = '、', KD_DIV = ' ／ ';
+function kdSeps() {   // 項目名に区切りの記号が入っていたら、別の記号にする
+  const ns = E.KPI && E.KPI.items ? E.KPI.items.map(x => String(x.n)) : [];
+  KD_SEP = ['、', '・', '，', '｜'].find(s => !ns.some(n => n.includes(s))) || '、';
+  KD_DIV = [' ／ ', ' // ', ' ＞ '].find(s => !ns.some(n => n.includes(s.trim()))) || ' ／ ';
+}
+function kpList() {   // KPIの店（担当SCのしぼりこみ・達成率が低い順）
+  if (!E.KPI || !E.KPI.stores) return [];
+  const all = E.KPI.stores.map(s => E.kpRow(s));
+  return (SC === 'all' ? all : all.filter(r => inSC(r.sc, SC))).sort((a, b) => a.rate - b.rate);
+}
+const kdDecl = (name, week) => BDS.rows.filter(r => r.store === KD_PRE + name && r.weekStart === week).pop() || null;
+const kdHasNow = name => BDS.loaded && !!kdDecl(name, E.bdWeeks().thisMon);
+function kdParse(r) {
+  const m = String(r && r.memo || ''), k = m.indexOf(KD_DIV);
+  const head = k >= 0 ? m.slice(0, k) : m;
+  return {names: head.split(KD_SEP).map(s => s.trim()).filter(Boolean), note: k >= 0 ? m.slice(k + KD_DIV.length).trim() : ''};
+}
+// KPIのデータの週（例 '11/17〜11/23' → その月曜 'YYYY-MM-DD'）。年は今日から決める（今日より先になったら前の年＝年またぎ）
+function kdDataWeek() {
+  const mt = E.KPI && String(E.KPI.week || '').match(/(\d{1,2})\/(\d{1,2})/); if (!mt) return null;
+  const now = new Date(), pad = n => String(n).padStart(2, '0');
+  let y = now.getFullYear(); const s = () => `${y}-${pad(+mt[1])}-${pad(+mt[2])}`;
+  if (s() > E.bdAdd(E.bdYmd(now), 7)) y--;
+  return s();
+}
+// 宣言した項目の、今のデータでの ○×。dataWeek が宣言の週より前なら null（まだ結果が出ていない）
+function kdResult(name, d) {
+  const dw = kdDataWeek(); if (!dw || dw < d.weekStart) return null;
+  const st = E.KPI.stores.find(x => x.name === name);
+  return kdParse(d).names.map(n => { const i = E.KPI.items.findIndex(x => x.n === n), f = st && i >= 0 ? st.f[i] : undefined;
+    return {n, f: f === 1 ? 1 : f === 0 ? 0 : null}; });
+}
+const kdMark = x => x.f === 1 ? '<b class="good">○</b>' : x.f === 0 ? '<b class="bad">×</b>' : '<span class="mut">─</span>';
+function kdCardHtml(name) {
+  if (!E.KPI) return '';
+  if (!BDS.loaded) return `<span class="mut">${BDS.err && !BDS.loading ? '宣言を 読み込めませんでした（上の「もう一度 読み込む」）' : '宣言を 読み込んでいます…'}</span>`;
+  const Wk = E.bdWeeks(), d = kdDecl(name, Wk.thisMon), p = kdDecl(name, E.bdAdd(Wk.thisMon, -7));
+  let h = d ? `<div><b>今週 つぶす：</b>${kdParse(d).names.map(esc).join('・')}${d.who ? `（${esc(d.who)}）` : ''}</div>` : `<div class="mut">今週の宣言は まだ</div>`;
+  if (p) {
+    const res = kdResult(name, p), ns = kdParse(p).names;
+    h += `<div>先週の宣言：${res ? res.map(x => `${esc(x.n)} → ${kdMark(x)}`).join('・') + `<br><small class="mut">今のデータ（${esc(E.KPI.week)}）では</small>` : `${ns.map(esc).join('・')} → <span class="mut">まだ 結果が 出ていません</span>`}</div>`;
+  }
+  return h;
+}
+function kdSumHtml() {
+  if (!E.KPI) return '';
+  const kr = kpList(), Wk = E.bdWeeks(), wl = esc(E.bdWeekLab(Wk.thisMon));
+  if (!BDS.loaded) return BDS.err && !BDS.loading
+    ? `<b class="bad">KPIの宣言を 読み込めませんでした</b>（${esc(BDS.err)}）<br><button type="button" class="pbtn sec2" style="min-height:44px;margin:8px 0 0" id="kdRetry">もう一度 読み込む</button>`
+    : `今週（${wl}）の宣言を 読み込んでいます…`;
+  const miss = kr.filter(r => !kdDecl(r.name, Wk.thisMon)).map(r => r.name), done = kr.length - miss.length, MX = 8;
+  return `<div class="rule">今週（${wl}）宣言した店　<b class="${miss.length ? 'bad' : 'good'}">${done}／${kr.length}店</b></div>
+    <div class="lst">${miss.length ? `まだの店：${miss.slice(0, MX).map(esc).join('・')}${miss.length > MX ? `　ほか${miss.length - MX}店` : ''}` : '✓ ぜんぶの店が 宣言しました'}</div>`;
+}
+// 宣言が届いた時・保存した時：カードの文と まとめの行だけ 書きかえる（ボタンは そのまま＝フォーカスが消えない）
+function renderKpiDecl() {
+  const sum = $('#kdSum'); if (!sum || !E.KPI) return;
+  const af = document.activeElement, wasRetry = af && af.id === 'kdRetry';
+  sum.innerHTML = kdSumHtml();
+  document.querySelectorAll('[data-kdslot]').forEach(el => { el.innerHTML = kdCardHtml(el.dataset.kdslot); });
+  document.querySelectorAll('[data-kdecl]').forEach(b => b.classList.toggle('new', !kdHasNow(b.dataset.kdecl)));
+  const rb = $('#kdRetry'); if (rb) rb.onclick = () => { rb.disabled = true; rb.textContent = '読み込み中…'; bdRetry(); };
+  if (wasRetry) ($('#kdRetry') || sum).focus({preventScroll: true});
+}
+
+// ---------- KPIの宣言を入れるシート ----------
+const KD = {name: '', dirty: false, saving: false, ticket: 0};
+const kdIsOpen = () => sheetOpen() && !!$('#kdSave');
+function kdHist(name) {
+  const hist = BDS.rows.filter(r => r.store === KD_PRE + name).sort((a, b) => b.weekStart.localeCompare(a.weekStart)).slice(0, 5);
+  if (!hist.length) return `<p class="note" style="margin-top:0">${BDS.loaded ? 'まだ宣言はありません。' : '読み込んでいます…'}</p>`;
+  return hist.map(r => { const q = kdParse(r), res = kdResult(name, r);
+    return `<div class="bdhist"><b>${esc(E.bdWeekLab(r.weekStart))}</b>　${res ? res.map(x => `${esc(x.n)} ${kdMark(x)}`).join('・') : q.names.map(esc).join('・')}
+      ${res ? `<small>今のデータ（${esc(E.KPI.week)}）での ○×</small>` : ''}${q.note ? `<small>${esc(q.note)}</small>` : ''}${r.who ? `<small>${esc(r.who)}</small>` : ''}</div>`; }).join('');
+}
+function openKpiDecl(name) {
+  const st = E.KPI && E.KPI.stores.find(x => x.name === name); if (!st) return;
+  const r = E.kpRow(st), Wk = E.bdWeeks(), K = E.KPI;
+  KD.name = name; KD.dirty = false;
+  const item = (i, sub) => { const n = K.items[i].n, dv = E.KP_DO[n];
+    return `<label class="kdi"><input type="checkbox" value="${i}"><span>${esc(n)}${sub ? `<small>${sub}</small>` : ''}${dv ? `<small>${esc(dv)}</small>` : ''}</span></label>`; };
+  const ngGo = r.ng.filter(i => E.kpGo(name, i)), ngNo = r.ng.filter(i => !E.kpGo(name, i));
+  const rest = K.items.map((_, i) => i).filter(i => !r.ng.includes(i));
+  const h = `<div class="bdf" id="kdForm">
+      <label for="kdWeek">どの週</label><select id="kdWeek">
+        <option value="${Wk.thisMon}" selected>今週（${esc(E.bdWeekLab(Wk.thisMon))}）</option>
+        <option value="${Wk.nextMon}">来週（${esc(E.bdWeekLab(Wk.nextMon))}）</option></select>
+      <div class="sh">× の項目 <span class="mut" id="kdCnt">えらんだ数 0／${KD_MAX}</span></div>
+      ${ngGo.map(i => item(i, '')).join('')}${ngNo.map(i => item(i, '今は上げない')).join('')}
+      ${r.ng.length ? '' : '<p class="note" style="margin-top:0">× の項目は ありません。</p>'}
+      <details class="fold" id="kdMore"><summary>○ の項目・対象外も えらぶ</summary>
+        <p class="note">本部のデータは 1〜2週 おくれます。今 ○ でも えらべます。</p>
+        ${rest.map(i => item(i, st.f[i] === 1 ? '今は ○' : '対象外（評価なし）')).join('')}</details>
+      <label for="kdNote">ひとこと（なくてもよい）</label><input id="kdNote" type="text" maxlength="150" placeholder="例：FFは朝と夕方に2回作る">
+      <label for="kdWho">宣言する人</label><input id="kdWho" type="text" maxlength="30" placeholder="名前">
+      <button type="button" class="pbtn" id="kdSave">宣言を保存する</button><div class="msg" id="kdMsg" role="status"></div>
+    </div>
+    <div class="sh">これまでの宣言 <span class="mut">新しい順・5件まで</span></div><div id="kdHist">${kdHist(name)}</div>`;
+  openSheet(name + '：つぶす項目の宣言', `× を ○ にする項目を ${KD_MAX}つまで えらぶ・${r.ng.length ? `× は ${r.ng.length}つ` : '× なし'}`, h);
+  kdFill();
+  $('#kdForm').addEventListener('input', () => { KD.dirty = true; });
+  $('#kdForm').addEventListener('change', e => {
+    const c = e.target; if (!c || c.type !== 'checkbox') return;
+    if (c.checked && kdChecked().length > KD_MAX) { c.checked = false; kdSay(`${KD_MAX}つまでです。ほかを外してから えらんでください`, 'bad'); }
+    else kdSay('');
+    kdMarks();
+  });
+  $('#kdWeek').addEventListener('change', () => { kdFill(); KD.dirty = false; });
+  $('#kdSave').addEventListener('click', () => kdSave(name));
+}
+const kdChecked = () => [...document.querySelectorAll('#kdForm .kdi input:checked')];
+const kdSay = (t, c) => { const m = $('#kdMsg'); if (m) { m.className = 'msg ' + (c || ''); m.textContent = t; } };
+function kdMarks() {
+  document.querySelectorAll('#kdForm .kdi').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  const c = $('#kdCnt'); if (c) c.textContent = `えらんだ数 ${kdChecked().length}／${KD_MAX}`;
+}
+function kdFill() {   // えらんだ週に もう宣言があれば その内容を出す
+  const d = kdDecl(KD.name, $('#kdWeek').value), q = d ? kdParse(d) : {names: [], note: ''};
+  document.querySelectorAll('#kdForm .kdi input').forEach(c => { c.checked = q.names.includes(E.KPI.items[+c.value].n); });
+  if ($('#kdMore').querySelector('input:checked')) $('#kdMore').open = true;
+  $('#kdNote').value = q.note; $('#kdWho').value = d && d.who ? d.who : dfWho();
+  kdMarks(); kdSay('');
+}
+function kdRefresh() {   // 宣言があとから届いた時：まだ何も入力していなければ 中身を新しくする
+  if (!kdIsOpen()) return;
+  $('#kdHist').innerHTML = kdHist(KD.name);
+  if (!KD.dirty && !KD.saving) kdFill();
+}
+async function kdSave(name) {
+  if (KD.saving) return;                              // 多重保存の防止
+  const btn = $('#kdSave'), week = $('#kdWeek').value;
+  const names = kdChecked().map(c => +c.value).sort((a, b) => a - b).map(i => E.KPI.items[i].n);
+  const whoV = $('#kdWho').value.trim(), note = $('#kdNote').value.trim();
+  if (!names.length) { kdSay('つぶす項目を 1つ以上 えらんでください', 'bad'); return; }
+  if (names.length > KD_MAX) { kdSay(`${KD_MAX}つまでです`, 'bad'); return; }
+  if (!whoV) { kdSay('宣言する人の名前を入れてください', 'bad'); $('#kdWho').focus(); return; }
+  const memo = names.join(KD_SEP) + (note ? KD_DIV + note : '');
+  if (memo.length > KD_MEMO) { kdSay(`ひとことを短くしてください（あと ${memo.length - KD_MEMO}字）`, 'bad'); $('#kdNote').focus(); return; }
+  try { localStorage.setItem('bd_who', whoV); } catch (e) {}
+  btn.disabled = true; kdSay('保存しています…');
+  const ticket = ++KD.ticket, store = KD_PRE + name;
+  KD.dirty = false; KD.saving = true;
+  const ac = 'AbortController' in window ? new AbortController() : null, to = setTimeout(() => ac && ac.abort(), 30000);
+  try {
+    const r = await fetch(E.BD_GAS, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined,
+      body: JSON.stringify({action: 'setBaihenDecl', user: whoV, record: {weekStart: week, store, amount: names.length, who: whoV, memo}})});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存できません');
+    BDS.rows = BDS.rows.filter(x => !(x.store === store && x.weekStart === week)).concat([{weekStart: week, store, amount: d.amount != null ? d.amount : names.length, who: whoV, memo, at: d.at, savedAt: Date.now()}]);
+    KD.saving = false;
+    renderKpiDecl();
+    toast('✓ 保存しました');
+    if ($('#kdSave') !== btn) return;                 // もう別の画面
+    btn.disabled = false;
+    $('#kdHist').innerHTML = kdHist(name);
+    const same = KD.ticket === ticket && !KD.dirty && $('#kdWeek').value === week;
+    kdSay(same ? `✓ 保存しました（${E.bdWeekLab(week)}・${names.join('・')}）` : '✓ 保存しました（そのあと変えた所は まだ保存していません）', 'good');
+  } catch (e) {
+    KD.saving = false;
+    if ($('#kdSave') === btn) { btn.disabled = false; kdSay(e && e.name === 'AbortError' ? '時間切れです。保存できたか分かりません。画面を読み込み直して、カードで確かめてください。' : '保存できませんでした（' + (e && e.message || '') + '）。電波のよい所で もう一度', 'bad'); }
+  } finally { clearTimeout(to); }
 }
 
 // ---------- ⑫ 棚卸ロス（profit.html の TANA・tnRow・tnDo を使う。2026-11-23〜） ----------
@@ -2150,7 +2336,7 @@ function setSC(s) {
 }
 function bindGlobal() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal],[data-tp],[data-kw]');
+    const t = e.target.closest('[data-kdecl],[data-decl],[data-store],[data-ind],[data-sc],[data-sort],[data-ws],[data-copy],[data-tana],[data-kx],[data-goal],[data-tp],[data-kw]');
     if (!t) return;
     if (t.dataset.goal) {   // 12月からの目標：月の切替（このセクションだけ描き直す）
       goalM = t.dataset.goal === '1' ? 1 : 0;
@@ -2165,6 +2351,7 @@ function bindGlobal() {
     if (t.dataset.tp) { tpClick(t.dataset.tp); return; }
     if (t.dataset.kw) { kwClick(t.dataset.kw); return; }
     if (t.dataset.tana) { openTana(t.dataset.tana); return; }
+    if (t.dataset.kdecl) { openKpiDecl(t.dataset.kdecl); return; }
     if (t.dataset.decl) { openDecl(t.dataset.decl, t.dataset.week); return; }
     if (t.dataset.copy) { const p = E.PROFIT.find(s => s.name === t.dataset.copy); copyText(E.nwStoreText(E.nwRow(p))); return; }
     if (t.dataset.sc) { setSC(t.dataset.sc); return; }
@@ -2197,7 +2384,7 @@ function bindGlobal() {
   // シートを下へ引っぱって閉じる（スマホ）
   let sy = null;
   $('#sheet').addEventListener('touchstart', e => { sy = $('#sheetB').scrollTop <= 0 ? e.touches[0].clientY : null; }, {passive: true});
-  $('#sheet').addEventListener('touchend', e => { if (sy != null && e.changedTouches[0].clientY - sy > 90 && innerWidth < 900 && !$('#dfForm')) closeSheet(); sy = null; }, {passive: true});
+  $('#sheet').addEventListener('touchend', e => { if (sy != null && e.changedTouches[0].clientY - sy > 90 && innerWidth < 900 && !$('#dfForm') && !$('#kdForm')) closeSheet(); sy = null; }, {passive: true});
   // スクロール：ナビを縮める・ヒーローのパララックス
   let ticking = false;
   const onScroll = () => {
