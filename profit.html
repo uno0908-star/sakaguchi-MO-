@@ -2845,6 +2845,9 @@ function nwRow(p) {
           bud: (p.sales && vc) ? p.markdownBudget / nwBudSales(p) * 100 * v / vc : 0,
           nOver: NW_KEYS.filter(k => O[k] * 1000 >= 50).length};
 }
+// 売変率が 店の予算 以下の店（2026-12-02 神田さん決定）：店ごとの見せ方だけ「今のままでOK」にする。
+//   計算（nwRow・O・E・合計・道筋）は変えない。profit-next.html も E.nwOkBud で使う
+function nwOkBud(r) { return !!r && r.bud > 0 && r.rate <= r.bud; }
 function nwOverAt(r, k, cap) { return Math.max(0, r.R[k] - cap) / 100 * r.S[k]; }
 
 // 6月末までの道筋（全社）
@@ -2950,13 +2953,13 @@ function renderNow() {
     <div class="nw-sort">${[['cut', '減らす額が大きい順'], ['diff', '予算に遠い順'], ['rate', '売変率が高い順']].map(([k, t]) => `<button class="${nwSort === k ? 'on' : ''}" onclick="nwSort='${k}';renderNow()">${t}</button>`).join('')}</div><div class="nw-stores">`;
   sorted.forEach(r => {
     const lv = r.o * 1000 >= 10000 ? 'l3' : r.o * 1000 >= 3000 ? 'l2' : '';
-    const top = NW_KEYS.slice().sort((a, b) => r.O[b] - r.O[a])[0];
-    h += `<div class="nw-sc ${lv}" onclick="nwStorePopup('${r.name}')">
+    const top = NW_KEYS.slice().sort((a, b) => r.O[b] - r.O[a])[0], okB = nwOkBud(r);
+    h += `<div class="nw-sc ${okB ? '' : lv}" onclick="nwStorePopup('${r.name}')">
       <div class="nw-sc-top"><div class="nw-sc-name">${r.name}<small>${r.sc}・${r.p.type}</small></div>
         <div class="nw-badge ${r.p.diff < 0 ? 'bad' : 'good'}"><small>予算との差</small>${nwSg(r.p.diff / 10)}万</div></div>
-      <div class="nw-sc-mid">売変率 <b class="${r.rate > r.bud ? 'nw-bad' : 'nw-good'}">${r.rate.toFixed(1)}%</b> → ${r.after.toFixed(1)}%</div>
-      <div class="nw-pills">${NW_KEYS.filter(k => r.S[k]).map(k => `<span class="nw-p ${r.O[k] * 1000 >= 50 ? 'x' : ''}">${NW_LAB[k]} ${nwPct(k, r.R[k])}</span>`).join('')}</div>
-      <div class="nw-sc-do">${r.o * 1000 >= 50 ? `<b class="nw-bad">1日 −${nwYen(r.o).toLocaleString()}円</b><span>まず ${NW_LAB[top]}</span>` : `<b class="nw-good">✓ 全部 上限内</b><span>今のまま</span>`}</div></div>`;
+      <div class="nw-sc-mid">売変率 <b class="${r.rate > r.bud ? 'nw-bad' : 'nw-good'}">${r.rate.toFixed(1)}%</b>${okB ? `（予算 ${r.bud.toFixed(1)}% の中）` : ` → ${r.after.toFixed(1)}%`}</div>
+      <div class="nw-pills">${NW_KEYS.filter(k => r.S[k]).map(k => `<span class="nw-p ${r.O[k] * 1000 >= 50 && !okB ? 'x' : ''}">${NW_LAB[k]} ${nwPct(k, r.R[k])}</span>`).join('')}</div>
+      <div class="nw-sc-do">${okB ? `<b class="nw-good">✓ 予算内</b><span>今のまま</span>` : r.o * 1000 >= 50 ? `<b class="nw-bad">1日 −${nwYen(r.o).toLocaleString()}円</b><span>まず ${NW_LAB[top]}</span>` : `<b class="nw-good">✓ 全部 上限内</b><span>今のまま</span>`}</div></div>`;
   });
   h += `</div>`;
 
@@ -3004,7 +3007,9 @@ function nwOpen(title, html) {
 
 function nwStoreText(r) {
   const ks = NW_KEYS.filter(k => r.O[k] * 1000 >= 50).sort((a, b) => r.E[b] - r.E[a]);
-  let t = `【${r.name}】${CUR_LABEL.date}\n店利益 ${nwMan(r.p.landing)}万円（予算との差 ${nwSg(r.p.diff / 10)}万円）\n売変率 ${r.rate.toFixed(1)}% → 目標 ${r.after.toFixed(1)}%\n`;
+  const head = `【${r.name}】${CUR_LABEL.date}\n店利益 ${nwMan(r.p.landing)}万円（予算との差 ${nwSg(r.p.diff / 10)}万円）\n`;
+  if (nwOkBud(r)) return head + `売変率 ${r.rate.toFixed(1)}%（予算 ${r.bud.toFixed(1)}% の中）\n売変率は 予算の中です。今のままで お願いします。`;   // 予算内の店（2026-12-02）
+  let t = head + `売変率 ${r.rate.toFixed(1)}% → 目標 ${r.after.toFixed(1)}%\n`;
   if (!ks.length) return t + '全部 上限内です。今のままでお願いします。';
   t += `1日 ${nwYen(r.o).toLocaleString()}円 減らします（売価）\n`;
   ks.forEach((k, i) => { t += `${i + 1}. ${NW_LAB[k]} ${nwPct(k, r.R[k])} → ${nwPct(k, nwCap(k))}（1日 −${nwYen(r.O[k]).toLocaleString()}円）\n   ${NW_DO[k]}\n`; });
@@ -3028,6 +3033,10 @@ function nwStorePopup(name) {
   });
   // やること
   const ks = NW_KEYS.filter(k => r.O[k] * 1000 >= 50).sort((a, b) => r.E[b] - r.E[a]);
+  if (nwOkBud(r)) {   // 売変率が 店の予算の中（2026-12-02）：へらす指示は出さない。上限より多い指標は 参考だけ
+    h += `<div class="nw-pp-h">やること</div><div class="nw-okbox">✓ 売変率は 店の予算の中です。今のまま 続ける</div>`;
+    if (ks.length) h += `<div class="nw-sub" style="margin-top:6px">参考：${ks.map(k => `${NW_LAB[k]} ${nwPct(k, r.R[k])}（上限 ${nwPct(k, nwCap(k))}）`).join('・')}</div>`;
+  } else {
   h += `<div class="nw-pp-h">やること ${ks.length ? `<span class="nw-bad">1日 −${nwYen(r.o).toLocaleString()}円</span>（店利益 月 +${nwMan(r.e, 1)}万円）` : ''}</div>`;
   if (!ks.length) h += `<div class="nw-okbox">✓ 6つとも上限内です。今のまま続ける</div>`;
   ks.forEach(k => {
@@ -3035,6 +3044,7 @@ function nwStorePopup(name) {
       <div class="nw-do-s">${NW_DO[k]}</div></div>`;
   });
   if (r.O.B * 1000 >= 50) h += kpDeptHtml(name);
+  }
   if (r.fjd < -50) h += `<div class="nw-do" style="background:#fff8e1;border-color:#f5d48a"><div class="nw-do-t"><span>売上・粗利が予算より少ない</span><b style="color:#b45309">${nwSg(r.fjd / 10)}万</b></div>
       <div class="nw-do-s">売上は今の数字で見ます。上の廃棄・値引と人件費で取り返す</div></div>`;
   h += `<button class="nw-btn line" onclick="nwCopy('${name}', this)">LINE用にコピー</button>
