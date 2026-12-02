@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>接客講座 受講状況</title>
+<script src="ls-guard.js?v=20261024"></script>
+<style>
+:root{--blue:#003087;--blue2:#005BAC;--green:#1f9d55;--red:#d93025;--amber:#e8940c;--ink:#1c2430;--ink2:#5b6b7c;--line:#d9e0e8;--bg:#f2f5f9;--gray:#7b8794}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Meiryo UI","Hiragino Sans","Yu Gothic UI",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+header{background:var(--blue);color:#fff;padding:10px 14px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;font-family:inherit}
+main{max-width:860px;margin:0 auto;padding:12px 12px 90px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit}
+.btn.pri{background:var(--blue2);color:#fff;border-color:var(--blue2)}
+.btn.full{width:100%}
+.sub{color:var(--ink2);font-size:13px}
+.err{background:#fdecea;color:#b3261e;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;margin-bottom:10px}
+.ok{color:var(--green);font-weight:700}.ng{color:var(--red);font-weight:700}
+/* ログイン */
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.who button{min-height:56px;font-size:16px;padding:4px 6px;line-height:1.25;white-space:normal}
+.who button small{display:block;font-size:12px;font-weight:600;opacity:.8}
+.who button.on{background:var(--blue2);color:#fff;border-color:var(--blue2)}
+input[type=password],input[type=text]{width:100%;min-height:48px;font-size:17px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-family:inherit;background:#fff}
+/* 上の 数字 */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi{background:#f6f8fb;border-radius:12px;padding:10px 8px;text-align:center}
+.kpi .v{font-size:26px;font-weight:900;line-height:1.15}
+.kpi .v small{font-size:15px;font-weight:700;color:var(--ink2)}
+.kpi .l{font-size:13px;font-weight:700;color:var(--ink2)}
+.kpi.g .v{color:var(--green)}.kpi.b .v{color:var(--blue2)}.kpi.n .v{color:var(--gray)}.kpi.r .v{color:var(--red)}
+.dl{margin-top:10px;border-radius:12px;padding:10px 12px;font-weight:800;font-size:17px;text-align:center;background:#eef4fb;color:var(--blue)}
+.dl.warn{background:#fff4f3;color:var(--red)}
+.bar{height:10px;border-radius:99px;background:#e6ebf1;overflow:hidden;margin-top:10px;display:flex}
+.bar i{display:block;height:100%}
+/* しぼりこみ */
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.seg button{min-height:44px;font-size:14px;padding:2px 6px;line-height:1.25}
+.seg button.on{background:var(--blue2);color:#fff;border-color:var(--blue2)}
+.seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scope{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.scope button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+/* 店カード */
+.stores{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.store{background:#fff;border-radius:14px;padding:12px;border:2px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.store.done{border-color:var(--green);background:#f7fcf9}
+.store.bad{border-color:var(--red)}
+.sh{display:flex;align-items:flex-start;gap:8px}
+.sh b{font-size:18px;line-height:1.3;flex:1;min-width:0}
+.sh .cnt{font-size:14px;font-weight:800;white-space:nowrap;color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+.badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;color:#fff}
+.badge.r{background:var(--red)}.badge.g{background:var(--green)}.badge.a{background:var(--amber)}.badge.b{background:var(--blue2)}.badge.n{background:var(--gray)}
+/* 人の 行 */
+.row{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 10px;margin-top:6px;border-radius:12px;background:#f6f8fb;border-left:6px solid #c9d2de;cursor:pointer;width:100%;text-align:left;font-family:inherit;font-size:16px;color:var(--ink);border-top:0;border-right:0;border-bottom:0}
+.row .nm{flex:1;min-width:0;font-weight:800;line-height:1.3}
+.row .nm small{display:block;font-size:12px;font-weight:600;color:var(--ink2)}
+.row .st{font-size:13.5px;font-weight:800;text-align:right;line-height:1.3;max-width:52%}
+.row .open{font-size:12px;color:var(--ink2);font-weight:700;white-space:nowrap}
+.row.s-g{border-left-color:var(--green)}.row.s-g .st{color:var(--green)}
+.row.s-b{border-left-color:var(--blue2)}.row.s-b .st{color:var(--blue2)}
+.row.s-n{border-left-color:#b3bcc7}.row.s-n .st{color:var(--gray)}
+.row.s-r{border-left-color:var(--red);background:#fff4f3}.row.s-r .st{color:var(--red)}
+.row.s-o{border-left-color:var(--amber);background:#fff7e8}.row.s-o .st{color:#b86e00}
+.row.s-x{border-left-color:#d9dee5;opacity:.7}.row.s-x .st{color:var(--ink2)}
+.row.sel{outline:3px solid var(--blue2);outline-offset:1px}
+/* 操作パネル */
+.panel{background:#fff;border:2px solid var(--blue2);border-radius:12px;padding:10px;margin-top:6px}
+.lbl{font-size:13px;font-weight:800;color:var(--ink2);margin:8px 0 4px}
+.sts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sts button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:16px;font-weight:800;color:var(--ink);font-family:inherit;cursor:pointer}
+.sts button.on.k-n{background:var(--gray);border-color:var(--gray);color:#fff}
+.sts button.on.k-b{background:var(--blue2);border-color:var(--blue2);color:#fff}
+.sts button.on.k-g{background:var(--green);border-color:var(--green);color:#fff}
+.sts button.on.k-x{background:#4b5563;border-color:#4b5563;color:#fff}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.slots button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:15px;font-weight:700;color:var(--ink);font-family:inherit;cursor:pointer;line-height:1.2;padding:2px 4px}
+.slots button.past{opacity:.45}
+.slots button.on{background:var(--blue2);border-color:var(--blue2);color:#fff;opacity:1}
+.slots button.on.dn{background:var(--green);border-color:var(--green)}
+details.late{margin-top:6px;background:#f6f8fb;border-radius:10px;padding:0 8px}
+details.late summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:var(--ink2);cursor:pointer}
+details.late .slots{padding-bottom:8px}
+.qr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.qr button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+.panel input{min-height:44px;font-size:15px}
+.close{margin-top:10px}
+.copy{margin-top:10px}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;z-index:30;font-size:14px}
+.savebar .st{flex:1;font-weight:700}
+.empty{color:var(--ink2);font-size:14px;padding:8px 2px}
+/* PC */
+@media(min-width:1100px){
+  body{font-size:17px}
+  main{max-width:1680px;padding:18px 24px 90px}
+  .top{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:start}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .seg{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stores{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sts{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .login{max-width:640px;margin:0 auto}
+}
+@media(min-width:1500px){.stores{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1 id="hTitle">接客講座 受講状況</h1><button id="hReload" style="display:none" onclick="loadAll(true)">最新に する</button><button id="hOut" style="display:none" onclick="logout()">出る</button></header>
+<main id="app"></main>
+<div class="savebar" id="savebar" style="display:none"><div class="st" id="saveSt"></div><button class="btn" id="saveRetry" style="display:none" onclick="flush(true)">もう一度 送る</button></div>
+
+<script>
+// ============================================================
+//  接客講座 受講状況（MOTR 髙橋・五島 と 神田 用）2026-12-02
+//  本部の Web講座「接客講座」（30分）を 12/23（水）までに 受ける 人の 進み具合。
+//  受けないと 1/5 からの 店舗健康診断の 期間に シフトに 入れない。
+//  クルー・店長は 今までどおり LINE で「予約した」「受けた」と 報告 → MOTR が この画面で 名前を 押して 状態を 変える。
+//  対象者の 名簿＝接客評価DB の Kouza シート（GAS の seedKouza で 登録）。名前は この HTML には 書かない。
+//  ★ Webex の QR・番号・パスワードは 公開ページなので 絶対に 載せない。
+// ============================================================
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyHEBH5Q8VBcZFBzfH5tYQm46RCa_fYw3PDlKp1qA5E9EWmR44OQ8UA1JTXFa-stnbG8g/exec';
+const PASS = 'Lawson3963';
+const USER_GROUPS = [['MOTR', ['髙橋', '五島']], ['統括', ['神田']]];
+const USERS = USER_GROUPS.flatMap(g => g[1]);
+const ROLE = {'髙橋': 'MOTR', '五島': 'MOTR', '神田': '全店'};
+// MOTR の 担当店（体制が 変わったら ここを 直す）
+const AREA = {
+  '髙橋': ['吹田警察署前', '新御堂筋上新田', '東淀川大道南', '大道南一丁目', '豊里六丁目', '吹田青山台三丁目', '吹田朝日町', '東淀川豊里五丁目', '池田市役所前', '箕面白島二丁目'],
+  '五島': ['吹田垂水三丁目', '江坂東', '江坂駅南口', '豊中原田南一丁目', '南金田二丁目', '吹田豊津中学校前', '豊中服部西町三丁目', '豊中利倉東一丁目', '五月ケ丘東', '豊中服部元町一丁目']};
+const STORES = AREA['髙橋'].concat(AREA['五島']);
+const DEADLINE = '2026-12-23';   // この日までに 受ける
+const RED_FROM = '2026-12-20';   // この日から 未予約は 赤（申込は 開催の 3日前が めやす）
+// 接客の 回（GAS の KOUZA_SLOTS_ と 同じ）。DEADLINE より 後の 回は「期限後」として 折りたたむ
+const SLOTS = ['2026-12-03 13:00', '2026-12-09 10:00', '2026-12-10 13:00', '2026-12-11 10:00', '2026-12-11 15:00',
+  '2026-12-16 13:00', '2026-12-16 15:00', '2026-12-17 10:00', '2026-12-17 17:30', '2026-12-23 13:00',
+  '2026-12-24 10:00', '2026-12-25 13:00', '2027-01-05 15:00', '2027-01-05 17:30', '2027-01-08 10:00', '2027-01-08 13:00'];
+const SLOT_MIN = 30;   // 1回 30分
+const ST_LABEL = {'': '未予約', reserved: '予約済み', done: '完了', ex: '対象外'};
+const EX_QUICK = ['退職', '長期休み', '帰国中', '店長が 判断'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const pad = n => String(n).padStart(2, '0');
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+// 日本時間で そろえる（端末の 時計の 地域に 左右されない）
+const jst = ms => new Date((ms == null ? Date.now() : ms) + 9 * 3600e3);
+const today = () => { const d = jst(); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+const ymdMs = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const dayDiff = (a, b) => Math.round((ymdMs(b) - ymdMs(a)) / 864e5);   // a→b が 何日
+const mdw = s => { const d = new Date(ymdMs(s)); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WD[d.getUTCDay()]}）`; };
+const slotMs = s => Date.parse(s.replace(' ', 'T') + ':00+09:00');
+const slotLabel = s => s ? `${mdw(s.slice(0, 10))}${s.slice(11)}` : '';
+const slotShort = s => s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)} ${s.slice(11)}` : '';
+const isLate = s => s.slice(0, 10) > DEADLINE;
+const slotStarted = s => slotMs(s) <= Date.now();
+const slotOver = s => slotMs(s) + SLOT_MIN * 60e3 <= Date.now();
+
+const S = {user: lsGet('kz_user', ''), authed: !!lsGet('kz_authed', false), scope: lsGet('kz_scope', 'mine'), filt: 'all', kind: 'all',
+  rows: lsGet('kz_rows', {}), pending: lsGet('kz_pending', {}), open: '', loadedAt: 0, serverMissing: false, loadErr: '', cachedAt: lsGet('kz_cached', '')};
+let pickUser = S.user;
+
+// ---------- 人の 状態 ----------
+function rec(k) { return Object.assign({}, S.rows[k] || {}, S.pending[k] || {}); }
+function people() { return Object.keys(Object.assign({}, S.rows)).map(rec).filter(r => r.key); }
+const isMine = () => !!AREA[S.user];
+function scopeStores() { return S.scope === 'mine' && isMine() ? AREA[S.user] : STORES; }
+const isStaffKind = k => k === '社員' || k === '契約社員';
+// 色と 文字：g＝完了／b＝予約済み／n＝未予約／r＝12/20から 未予約／o＝回が 過ぎたのに 完了に なっていない／x＝対象外
+function look(r) {
+  const s = r.status || '';
+  if (s === 'done') return {c: 'g', t: '✓ 完了' + (r.slot ? `（${slotShort(r.slot)}）` : '')};
+  if (s === 'ex') return {c: 'x', t: '対象外' + (r.exReason ? `（${r.exReason}）` : '')};
+  if (s === 'reserved') {
+    if (!r.slot) return {c: 'b', t: '予約済み（回は まだ）'};
+    if (slotOver(r.slot)) return {c: 'o', t: `受けたか 確認（${slotShort(r.slot)}の回）`};
+    return {c: 'b', t: `予約 ${slotLabel(r.slot)}${isLate(r.slot) ? '（期限後）' : ''}`};
+  }
+  return today() >= RED_FROM ? {c: 'r', t: '未予約（いそいで）'} : {c: 'n', t: '未予約'};
+}
+const notDone = r => r.status !== 'done' && r.status !== 'ex';
+const isTodayClass = r => r.status === 'reserved' && r.slot && r.slot.slice(0, 10) === today();
+function passKind(r) { return S.kind === 'all' || (S.kind === 'crew' ? r.kind === 'クルー' : isStaffKind(r.kind)); }
+function passFilt(r) {
+  if (S.filt === 'notdone') return notDone(r);
+  if (S.filt === 'unres') return !r.status;
+  if (S.filt === 'today') return isTodayClass(r);
+  return true;
+}
+const ORDER = {r: 0, n: 1, o: 2, b: 3, g: 4, x: 5};
+function sortPeople(a, b) { const la = look(a).c, lb = look(b).c;
+  return ORDER[la] - ORDER[lb] || String(a.slot || '').localeCompare(String(b.slot || '')) || String(a.name).localeCompare(String(b.name), 'ja'); }
+function stat(rs) {
+  const t = rs.filter(r => r.status !== 'ex');
+  return {target: t.length, done: t.filter(r => r.status === 'done').length, res: t.filter(r => r.status === 'reserved').length,
+    unres: t.filter(r => !r.status).length, check: t.filter(r => look(r).c === 'o').length, ex: rs.length - t.length};
+}
+
+// ---------- 通信 ----------
+let flushTimer = null, flushing = false;
+const ackedAt = {};
+async function loadAll(force) {
+  if (!force && Date.now() - S.loadedAt < 60000) return;
+  S.loadErr = '';
+  const t0 = Date.now();
+  try {
+    const d = await fetch(`${GAS_URL}?action=getKouza`, {redirect: 'follow'}).then(r => r.json());
+    if (d && d.ok) {
+      const m = {};
+      (d.rows || []).forEach(r => { if (r && r.key) m[r.key] = r; });
+      // 読みこみ中に 保存が おわった分は、古い 読みこみ結果で 消さない
+      Object.keys(ackedAt).forEach(k => { if (ackedAt[k] >= t0 && S.rows[k]) m[k] = S.rows[k]; });
+      S.rows = m; lsSet('kz_rows', m); S.serverMissing = false;
+      S.cachedAt = new Date().toISOString(); lsSet('kz_cached', S.cachedAt);
+    } else if (d && /不明なアクション/.test(d.error || '')) S.serverMissing = true;
+    else S.loadErr = '読みこめませんでした：' + ((d && d.error) || '');
+    S.loadedAt = Date.now();
+  } catch (e) { S.loadErr = '電波が 弱いので、前に 読みこんだ データを 出しています。'; }
+  const ae = document.activeElement;
+  if (!(ae && ae.tagName === 'INPUT' && ae.type === 'text')) render();
+}
+function enqueue(k, patch) {
+  S.pending[k] = Object.assign({key: k}, S.pending[k] || {}, patch, {who: S.user});
+  lsSet('kz_pending', S.pending);
+  setSave('送っています…');
+  clearTimeout(flushTimer); flushTimer = setTimeout(() => flush(false), 700);
+}
+async function flush(manual) {
+  if (flushing) return;
+  flushing = true;
+  let sent = false, bad = 0;
+  try {
+    while (true) {
+      const allKeys = Object.keys(S.pending); if (!allKeys.length) break;
+      const who = S.pending[allKeys[0]].who || S.user, keys = allKeys.filter(k => (S.pending[k].who || S.user) === who);
+      setSave('送っています…');
+      const sending = keys.map(k => S.pending[k]);
+      const body = sending.map(p => { const o = {key: p.key}; ['status', 'slot', 'memo', 'exReason'].forEach(f => { if (p[f] !== undefined) o[f] = p[f]; }); return o; });
+      const res = await fetch(GAS_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow',
+        body: JSON.stringify({action: 'setKouza', user: who, records: body})});
+      const d = await res.json();
+      if (!d.ok) throw new Error(d.error || '保存できません');
+      const ng = new Set((d.unknown || []).map(String).concat((d.invalid || []).map(x => String(x.key))));
+      keys.forEach((k, i) => {
+        if (ng.has(k)) { bad++; if (S.pending[k] === sending[i]) delete S.pending[k]; return; }   // サーバーが 受けなかった 分は 送らない（表示も もどす）
+        const {who: w, ...patch} = sending[i];
+        S.rows[k] = Object.assign({}, S.rows[k] || {}, patch, {by: w, at: d.at});
+        ackedAt[k] = Date.now();
+        if (S.pending[k] === sending[i]) delete S.pending[k];   // 送っている間に また 押された 分は 残す
+      });
+      lsSet('kz_rows', S.rows); lsSet('kz_pending', S.pending);
+      sent = true;
+    }
+    if (bad) { setSave(`⚠ ${bad}人分は 保存できませんでした（名簿に いない・回が ちがう）。読み直します`, false, false); loadAll(true); }
+    else setSave(sent ? '✓ 保存しました' : '', sent);
+  } catch (e) {
+    setSave(/不明なアクション|initSheets/.test(e.message) ? '⚠ サーバーの 準備が まだです（神田さんに 連絡）' : '⚠ まだ 送れていません（電波）。この端末には 残っています', false, true);
+  } finally { flushing = false; }
+}
+function setSave(t, good, retry) {
+  $('savebar').style.display = t ? 'flex' : 'none'; $('saveSt').textContent = t; $('saveSt').className = 'st ' + (good ? 'ok' : retry ? 'ng' : '');
+  $('saveRetry').style.display = retry ? '' : 'none';
+  if (good) setTimeout(() => { if ($('saveSt').textContent === t) $('savebar').style.display = 'none'; }, 2500);
+}
+
+// ---------- 画面 ----------
+function render() {
+  $('hOut').style.display = S.authed ? '' : 'none';
+  $('hReload').style.display = S.authed ? '' : 'none';
+  if (!S.authed) return renderLogin();
+  $('hTitle').textContent = '接客講座 受講状況' + (S.user ? `（${S.user}）` : '');
+  $('app').innerHTML = banner() + topHtml() + storesHtml();
+}
+function banner() {
+  return (S.serverMissing ? '<div class="err">サーバーの 準備が まだです（神田さんに 連絡）。押した 内容は この端末に 残ります。</div>' : '')
+    + (S.loadErr ? `<div class="err">${esc(S.loadErr)}</div>` : '')
+    + (!S.serverMissing && !S.loadErr && S.loadedAt && !Object.keys(S.rows).length ? '<div class="err">対象の 人が まだ 登録されていません（神田さんに 連絡）。</div>' : '');
+}
+function deadlineText() {
+  const n = dayDiff(today(), DEADLINE);
+  if (n > 0) return {t: `期限まで あと ${n}日（${mdw(DEADLINE)}）`, warn: today() >= RED_FROM};
+  if (n === 0) return {t: `きょうが 期限です（${mdw(DEADLINE)}）`, warn: true};
+  return {t: `期限（${mdw(DEADLINE)}）を すぎました`, warn: true};
+}
+function topHtml() {
+  const rs = people().filter(r => scopeStores().includes(r.store)), t = stat(rs), dl = deadlineText();
+  const w = v => t.target ? (v / t.target * 100).toFixed(1) + '%' : '0';
+  const scope = isMine() ? `<div class="scope"><button class="btn ${S.scope === 'mine' ? 'on' : ''}" onclick="setScope('mine')">自分の 担当（${AREA[S.user].length}店）</button><button class="btn ${S.scope === 'all' ? 'on' : ''}" onclick="setScope('all')">全店（${STORES.length}店）</button></div>` : '';
+  const f = (k, l) => `<button class="btn ${S.filt === k ? 'on' : ''}" onclick="setFilt('${k}')">${l}</button>`;
+  const kd = (k, l) => `<button class="btn ${S.kind === k ? 'on' : ''}" onclick="setKind('${k}')">${l}</button>`;
+  return `<div class="top"><div class="card">
+      <div class="kpis"><div class="kpi g"><div class="v">${t.done}<small>／${t.target}人</small></div><div class="l">完了／対象</div></div>
+        <div class="kpi b"><div class="v">${t.res}</div><div class="l">予約済み</div></div>
+        <div class="kpi ${t.unres && today() >= RED_FROM ? 'r' : 'n'}"><div class="v">${t.unres}</div><div class="l">未予約</div></div>
+        <div class="kpi ${t.check ? 'r' : 'n'}" style="${t.check ? 'background:#fff7e8' : ''}"><div class="v" style="${t.check ? 'color:#b86e00' : ''}">${t.check}</div><div class="l">受けたか 確認</div></div></div>
+      <div class="bar"><i style="width:${w(t.done)};background:var(--green)"></i><i style="width:${w(t.res)};background:var(--blue2)"></i></div>
+      <div class="dl ${dl.warn ? 'warn' : ''}">${dl.t}</div>
+      <div class="sub" style="margin-top:6px">対象外 ${t.ex}人は 数に 入れていません。12/20 からは 未予約が 赤（申込は 開催の 3日前が めやす）。</div></div>
+    <div class="card">${scope}
+      <div class="lbl" style="margin-top:0">しぼりこみ</div><div class="seg">${f('all', 'ぜんぶ')}${f('notdone', '終わっていない人')}${f('unres', '未予約だけ')}${f('today', 'きょう 受ける人')}</div>
+      <div class="seg seg3">${kd('all', 'ぜんぶの 区分')}${kd('crew', 'クルー')}${kd('staff', '社員・契約社員')}</div>
+      <div class="sub">名前を 押す → 下に ボタンが 出ます。押すと すぐ 保存。</div></div></div>`;
+}
+function storesHtml() {
+  const all = people();
+  const cards = scopeStores().map(st => {
+    const rs = all.filter(r => r.store === st);
+    if (!rs.length) return null;
+    const t = stat(rs), show = rs.filter(r => passKind(r) && passFilt(r)).sort(sortPeople);
+    return {st, t, rs, show, nd: rs.filter(notDone).length, idx: STORES.indexOf(st)};
+  }).filter(c => c && (c.show.length || S.filt === 'all' && S.kind === 'all'))
+    .sort((a, b) => b.nd - a.nd || a.idx - b.idx);
+  if (!cards.length) return `<div class="card empty">${Object.keys(S.rows).length ? 'あてはまる 人は いません。' : '読みこんでいます…'}</div>`;
+  return `<div class="stores">${cards.map(storeHtml).join('')}</div>`;
+}
+function storeHtml(c) {
+  const {st, t, show, rs} = c, reds = rs.filter(r => look(r).c === 'r').length, chk = t.check;
+  const cls = t.target && t.done >= t.target ? 'done' : reds ? 'bad' : '';
+  const chips = [t.res ? `<span class="badge b">予約 ${t.res}</span>` : '', t.unres ? `<span class="badge ${reds ? 'r' : 'n'}">未予約 ${t.unres}</span>` : '',
+    chk ? `<span class="badge a">確認 ${chk}</span>` : '', t.ex ? `<span class="badge n">対象外 ${t.ex}</span>` : '', t.target && t.done >= t.target ? '<span class="badge g">✓ ぜんいん 完了</span>' : ''].join('');
+  return `<div class="store ${cls}"><div class="sh"><b>${esc(st)}</b><span class="cnt">完了 ${t.done}／${t.target}人</span></div><div class="chips">${chips}</div>
+    ${show.length ? show.map(rowHtml).join('') : '<div class="empty">あてはまる 人は いません</div>'}
+    ${c.nd ? `<button class="btn full copy" data-st="${esc(st)}" onclick="copyLine(this)">LINE用に コピー（${c.nd}人）</button>` : ''}</div>`;
+}
+function rowHtml(r) {
+  const l = look(r), on = S.open === r.key;
+  return `<button class="row s-${l.c} ${on ? 'sel' : ''}" data-k="${esc(r.key)}" onclick="toggle(this.dataset.k)" aria-expanded="${on}">
+      <span class="nm">${esc(r.name)}<small>${esc(r.kind || '')}${r.memo ? '　📝 ' + esc(r.memo) : ''}</small></span><span class="st">${esc(l.t)}</span><span class="open">${on ? '閉じる ▲' : '変える ▼'}</span></button>`
+    + (on ? panelHtml(r) : '');
+}
+function slotBtns(list, r, mode) {
+  return list.map(s => { const sel = r.slot === s;
+    return `<button class="${slotStarted(s) && mode === 'res' ? 'past' : ''} ${sel ? 'on' : ''} ${mode === 'done' ? 'dn' : ''}" data-s="${s}" onclick="pickSlot('${mode}',this.dataset.s)">${slotLabel(s)}${slotStarted(s) && mode === 'res' ? '<br><small>すぎた回</small>' : ''}</button>`; }).join('');
+}
+function panelHtml(r) {
+  const s = r.status || '';
+  const sb = (v, k) => `<button class="k-${k} ${s === v ? 'on' : ''}" onclick="setStatus('${v}')">${ST_LABEL[v]}</button>`;
+  const inT = SLOTS.filter(x => !isLate(x)), late = SLOTS.filter(isLate), lateOpen = r.slot && isLate(r.slot);
+  let h = `<div class="panel"><div class="lbl" style="margin-top:0">いまの 状態</div><div class="sts">${sb('', 'n')}${sb('reserved', 'b')}${sb('done', 'g')}${sb('ex', 'x')}</div>`;
+  if (s === 'reserved' || s === 'done') {
+    const mode = s === 'reserved' ? 'res' : 'done';
+    h += `<div class="lbl">${mode === 'res' ? '予約した 回を 押す' : '受けた 回（えらばなくても よい）'}</div><div class="slots">${slotBtns(inT, r, mode)}</div>
+      <details class="late" ${lateOpen ? 'open' : ''}><summary>期限後の 回（12/24〜）▼</summary><div class="slots">${slotBtns(late, r, mode)}</div></details>`;
+  }
+  if (s === 'ex') {
+    h += `<div class="lbl">対象外の 理由（短く）</div><div class="qr">${EX_QUICK.map(q => `<button data-q="${esc(q)}" onclick="setEx(this.dataset.q)">${esc(q)}</button>`).join('')}</div>
+      <input type="text" id="exIn" maxlength="30" placeholder="例：退職・長期休み" value="${esc(r.exReason || '')}" onchange="setEx(this.value)">`;
+  }
+  h += `<div class="lbl">メモ（なくても よい）</div><input type="text" maxlength="120" placeholder="例：LINEで 12/2に 報告あり" value="${esc(r.memo || '')}" onchange="setMemo(this.value)">
+    ${r.by && r.by !== 'seed' ? `<div class="sub" style="margin-top:6px">さいごに 変えた人：${esc(r.by)}${r.at ? '（' + esc(atLabel(r.at)) + '）' : ''}</div>` : ''}
+    ${r.note ? `<div class="sub">※ ${esc(r.note)}</div>` : ''}
+    <button class="btn full close" onclick="toggle('')">閉じる</button></div>`;
+  return h;
+}
+function atLabel(iso) { const ms = Date.parse(iso); if (!ms) return ''; const d = jst(ms); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; }
+
+// ---------- 操作 ----------
+function toggle(k) { S.open = S.open === k ? '' : k; render(); }
+function cur() { return S.open ? rec(S.open) : null; }
+function setStatus(v) {
+  const r = cur(); if (!r) return;
+  const patch = {status: v};
+  if (v === '') patch.slot = '';   // 未予約に もどしたら 回も 消す
+  enqueue(r.key, patch); render();
+}
+function pickSlot(mode, s) {
+  const r = cur(); if (!r || !SLOTS.includes(s)) return;
+  if (mode === 'done') enqueue(r.key, {status: 'done', slot: r.slot === s ? '' : s});   // 完了の 回は もう一度 押すと 外せる
+  else enqueue(r.key, {status: 'reserved', slot: s});
+  render();
+}
+function setEx(v) { const r = cur(); if (!r) return; enqueue(r.key, {status: 'ex', exReason: String(v || '').trim().slice(0, 30)}); render(); }
+function setMemo(v) { const r = cur(); if (!r) return; enqueue(r.key, {memo: String(v || '').trim().slice(0, 120)}); render(); }
+function setScope(s) { S.scope = s; lsSet('kz_scope', s); render(); }
+function setFilt(f) { S.filt = f; render(); }
+function setKind(k) { S.kind = k; render(); }
+
+// ---------- LINE用の 文 ----------
+function lineText(st) {
+  const rs = people().filter(r => r.store === st && notDone(r)).sort(sortPeople);
+  const un = rs.filter(r => !r.status), chk = rs.filter(r => look(r).c === 'o'), res = rs.filter(r => r.status === 'reserved' && look(r).c !== 'o');
+  const dl = deadlineText();
+  let t = `【接客講座】${st}\n${mdw(DEADLINE)}までに Webで 受けてください（30分）。\n受けないと 1/5からの 店舗健康診断の 期間に シフトに 入れません。\n${dl.t}\n`;
+  if (un.length) t += `\n▼まだ 予約していない人（すぐに 予約してください）\n` + un.map(r => `・${r.name}`).join('\n') + '\n';
+  if (chk.length) t += `\n▼受けましたか？（受けたら 教えてください）\n` + chk.map(r => `・${r.name}　${slotLabel(r.slot)}の回`).join('\n') + '\n';
+  if (res.length) t += `\n▼予約ずみ（わすれずに 受けてください）\n` + res.map(r => `・${r.name}　${r.slot ? slotLabel(r.slot) : '日時を 教えてください'}`).join('\n') + '\n';
+  t += `\n予約したら・受けたら LINEで 教えてください。よろしく おねがいします。`;
+  return t;
+}
+function copyLine(btn) {
+  const t = lineText(btn.dataset.st), old = btn.textContent;
+  const done = () => { btn.textContent = 'コピーしました'; setTimeout(() => { btn.textContent = old; }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallback());
+  else fallback();
+  function fallback() { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+}
+
+// ---------- ログイン ----------
+function renderLogin() {
+  $('hTitle').textContent = '接客講座 受講状況';
+  $('app').innerHTML = `<div class="card login"><b style="font-size:18px">だれが 見ますか</b>
+    ${USER_GROUPS.map(([g, us]) => `<div class="sub" style="margin-top:10px;font-weight:700">${g}</div><div class="who" style="margin-top:4px">${us.map(u => `<button class="btn ${pickUser === u ? 'on' : ''}" onclick="pick('${u}')">${u}<small>${ROLE[u]}</small></button>`).join('')}</div>`).join('')}
+    <div class="sub" style="margin:8px 0 4px">パスワード</div>
+    <input type="password" id="pw" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <div id="lerr" class="ng" style="min-height:22px;font-size:14px;margin-top:4px"></div>
+    <button class="btn pri full" onclick="login()">はじめる</button></div>`;
+}
+function pick(u) { pickUser = u; const pw = $('pw') ? $('pw').value : ''; renderLogin(); $('pw').value = pw; }
+function login() {
+  if (!pickUser) { $('lerr').textContent = '名前を えらんでください'; return; }
+  if ($('pw').value !== PASS) { $('lerr').textContent = 'パスワードが ちがいます'; return; }
+  S.user = pickUser; S.authed = true; S.scope = AREA[S.user] ? 'mine' : 'all';
+  lsSet('kz_user', S.user); lsSet('kz_authed', true); lsSet('kz_scope', S.scope);
+  render(); loadAll(true); flush(false);
+}
+function logout() { S.authed = false; S.open = ''; lsSet('kz_authed', false); render(); }
+
+render();
+if (S.authed) { loadAll(true); flush(false); }
+window.addEventListener('online', () => { flush(false); if (S.authed) loadAll(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.authed) { flush(false); loadAll(false); } });
+</script>
+</body>
+</html>
