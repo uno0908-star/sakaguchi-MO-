@@ -31,6 +31,8 @@ b.bad, b.good { font-weight: 700; }
 .box.key { border-width: 1.8px; }
 .box.key .t { font-weight: 700; font-size: 11pt; margin-bottom: 1mm; }
 .box.key ul { margin: 0; padding-left: 5mm; }
+.box.key .kg { display: grid; grid-template-columns: 17mm 1fr; column-gap: 1mm; padding: .7mm 0; border-top: .6px solid #999; }
+.box.key .kh { font-weight: 700; border-left: 1.6mm solid #111; padding-left: 1.5mm; align-self: start; line-height: 1.4; margin-top: .2mm; }
 .box.key li { margin: .2mm 0; line-height: 1.4; }
 .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; margin: 0 0 2mm; break-inside: avoid; }
 .cd { border: 1px solid #999; border-radius: 1.5mm; padding: 1mm 2mm; }
@@ -586,10 +588,10 @@ function profitSec(rows, S, P) {
   });
   h += `<tr class="tot"><td>合計（${S.n}店）</td><td class="r">${man(S.land)}</td><td class="r">${man(S.bud)}</td><td class="r ${S.diff < 0 ? 'bad' : 'good'}">${sgMan(S.diff)}</td><td class="r">${isLand ? sgMan(P.land.d) : '─'}</td><td>─</td></tr></tbody></table>
     <p class="note">赤い線＝予算に届いていない店。${P && !P.same ? `「先週から」は 前の月（${esc(P.date)}）との 売変率の差（＋は悪くなった）。` : ''}</p>
-    <h3 style="margin-top:1.5mm">売上・荒利${AS(curAs())}<small>日販は 1日・円。荒利益（総荒利益）は 月の見込み・万円</small></h3>
+    <div class="keep"><h3 style="margin-top:1.5mm">売上・荒利${AS(curAs())}<small>日販は 1日・円。荒利益（総荒利益）は 月の見込み・万円</small></h3>
     <table class="st"><colgroup><col style="width:21%"><col style="width:10%"><col style="width:9.5%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:7.5%"></colgroup><thead><tr><th>店<small>担当</small></th><th>日販<small>1日・円</small></th><th>日販の差<small>${P ? esc(P.date.replace('時点', '')) + 'より' : '先週より'}</small></th><th>前年比<small>実績</small></th><th>前年比<small>予算</small></th><th>差<small>pt</small></th><th>荒利益<small>見込み</small></th><th>荒利益<small>予算</small></th><th>差<small>万円</small></th><th>荒利率<small>実績</small></th><th>荒利率<small>予算</small></th></tr></thead><tbody>${sl}
     ${S.n > 1 ? `<tr class="tot"><td>合計（${S.n}店）</td><td class="r">${Math.round(S.N * 1000).toLocaleString()}</td><td class="r">─</td>${yoyCells(YA ? YA.yoy : null, YA ? YA.bud : null)}${GA ? gpCells(GA.gpa, GA.gpb, GA.m, GA.mb) : '<td class="r">─</td>'.repeat(5)}</tr>` : ''}</tbody></table>
-    <p class="note" style="margin-bottom:1mm">前年比＝去年の同じ時期とくらべた売上（日販）。100%より上なら 去年より多い。合計は 日販の合計で くらべる${rows.some(r => NEW_STORES.includes(r.name)) ? `（＊${NEW_STORES.join('・')}は 新店で 去年が無いので 合計に入れない）` : ''}。</p>`;
+    <p class="note" style="margin-bottom:1mm">前年比＝去年の同じ時期とくらべた売上（日販）。100%より上なら 去年より多い。合計は 日販の合計で くらべる${rows.some(r => NEW_STORES.includes(r.name)) ? `（＊${NEW_STORES.join('・')}は 新店で 去年が無いので 合計に入れない）` : ''}。</p></div>`;
   return h;
 }
 
@@ -735,13 +737,13 @@ function kpiSec(rows) {
   const A = E.kpAgg(kr), T = K.target, goal = Math.ceil(A.n * T - 1e-9);
   h = `<div class="keep">` + h + `<p class="line"><b>データの週：${esc(K.week)}</b>（今週の数字ではない）。○が ${Math.round(T * 100)}%以上で クリア。クリアした店 <b class="${A.ok >= goal ? 'good' : 'bad'}">${A.ok}／${A.n}店</b>${A.ok >= goal ? '' : `（目標まで あと ${goal - A.ok}店）`}・平均 ${(A.avg * 100).toFixed(0)}%</p>
     ${chartBox('KPIの達成率', `${esc(K.week)}の週・○の数 ÷ 評価のある項目`, kpiChart(kr, T, 190))}</div>
-    <table><thead><tr><th>店<small>担当</small></th><th style="white-space:nowrap">○の数<small>評価の<br>ある項目</small></th><th>達成率</th><th>クリアまで</th><th>× の項目（直す）<small>（ ）＝× でも 今は上げない</small></th><th style="width:17%">KPIの宣言<small style="white-space:nowrap">今週 ${esc(E.bdWeekLab(E.bdWeeks().thisMon))}<br>○にする項目</small></th></tr></thead><tbody>`;
+    <div class="keep"><table><thead><tr><th>店<small>担当</small></th><th style="white-space:nowrap">○の数<small>評価の<br>ある項目</small></th><th>達成率</th><th>クリアまで</th><th>× の項目（直す）<small>（ ）＝× でも 今は上げない</small></th><th style="width:17%">KPIの宣言<small style="white-space:nowrap">今週 ${esc(E.bdWeekLab(E.bdWeeks().thisMon))}<br>○にする項目</small></th></tr></thead><tbody>`;
   kr.forEach(r => {
     const go = r.ng.filter(i => E.kpGo(r.name, i)), no = r.ng.filter(i => !E.kpGo(r.name, i));
     h += `<tr class="${r.need ? 'ng' : ''}"><td>${nameCell(r)}</td><td class="c" style="white-space:nowrap">${r.pass}／${r.den}</td><td class="r ${r.need ? 'bad' : 'good'}"><b>${Math.round(r.rate * 100)}%</b></td>
       <td class="c ${r.need ? 'bad' : 'good'}" style="white-space:nowrap">${r.need ? `あと${r.need}つ` : '✓ クリア'}</td><td>${go.map(i => esc(K.items[i].n)).join('・') || (no.length ? '' : '<span class="na">なし</span>')}${no.length ? `<span class="mut">${go.length ? '・' : ''}（${no.map(i => esc(K.items[i].n)).join('・')}）</span>` : ''}</td><td>${kdCell(r)}</td></tr>`;
   });
-  return h + `</tbody></table>` + kpiAsk(rows);
+  return h + `</tbody></table>` + kpiAsk(rows) + `</div>`;
 }
 
 // ---------- 3. 営業面 ----------
@@ -881,9 +883,10 @@ function memoSec() {
 function keySec(rows, S) {
   const ng = rows.filter(r => r.p.diff < 0);
   const cuts = rows.filter(r => firstDo(r).cut).sort((a, b) => b.o - a.o);
-  const items = [];
+  const G1 = [], items = [], G3 = [];   // 大項目：1.利益／2.営業（items）／3.後方
   const YA = yoyAgg(rows), YT = YA || (rows.length === 1 && rows[0].p.yoy > 0 ? {yoy: rows[0].p.yoy, bud: rows[0].p.yoyBudget} : null);
-  items.push(`<b>利益：</b>着地 ${man(S.land)}万円・予算との差 <b class="${S.diff < 0 ? 'bad' : 'good'}">${sgMan(S.diff)}万円</b>（${S.bud ? (S.land / S.bud * 100).toFixed(0) : '─'}%）。売上 前年比 ${YT ? `<b class="${YT.bud != null && YT.yoy < YT.bud ? 'bad' : 'good'}">${YT.yoy.toFixed(1)}%</b>（予算 ${YT.bud != null ? YT.bud.toFixed(1) + '%' : '─'}）` : '─'}。<span style="white-space:nowrap">届いている店 ${rows.length - ng.length}／${rows.length}</span>`);
+  G1.push(`<b>着地：</b>${man(S.land)}万円・予算との差 <b class="${S.diff < 0 ? 'bad' : 'good'}">${sgMan(S.diff)}万円</b>（${S.bud ? (S.land / S.bud * 100).toFixed(0) : '─'}%）。予算に届いている店 ${rows.length - ng.length}／${rows.length}店`);
+  G1.push(`<b>売上：</b>前年比 ${YT ? `<b class="${YT.bud != null && YT.yoy < YT.bud ? 'bad' : 'good'}">${YT.yoy.toFixed(1)}%</b>（予算 ${YT.bud != null ? YT.bud.toFixed(1) + '%' : '─'}）` : '─'}`);
   try {   // 売上のチャンス・年末催事（データが無い時は 出さない）
     if (E.CHANCE && E.CHANCE.stores) { const A = chAgg(rows), man1 = v => (v > 0 ? '＋' : v < 0 ? '−' : '±') + (Math.abs(v) / 10000).toFixed(1) + '万円';
       if (A.n && A.drops.length) items.push(`<b>売上のチャンス：</b>${A.drops.slice(0, 2).map(x => `${esc(x.n)} <b class="bad">${man1(x.d)}</b>`).join('・')}（${chMonth()}・去年とくらべて・1日）`); }
@@ -892,7 +895,7 @@ function keySec(rows, S) {
       if (ck) { const a = nenAgg(ck, names), p = nenPct(a), b = os ? nenAgg(os, names) : null;
         if (a.n) items.push(`<b>年末催事：</b>ケーキ ${a.q}／${Math.round(a.tq)}個（<b class="${p != null && p < 100 ? 'bad' : 'good'}">${p != null ? p + '%' : '─'}</b>）${b && b.n ? `・おせち ${b.q}／${Math.round(b.tq)}個` : ''}`); } }
   } catch (e) { console.error(e); }
-  items.push(`<b>営業：</b>売変率 <b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）。${cuts.length ? cuts.slice(0, 2).map(r => `${esc(r.name)}は ${E.NW_LAB[topKey(r)]}（1日 −${yen(r.o)}）`).join('・') : 'へらす指示が出ている店は なし'}`);
+  items.push(`<b>値引・廃棄：</b>売変率 <b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）。${cuts.length ? cuts.slice(0, 2).map(r => `${esc(r.name)}は ${E.NW_LAB[topKey(r)]}（1日 −${yen(r.o)}）`).join('・') : 'へらす指示が出ている店は なし'}`);
   const K = E.KPI;
   if (K && K.stores) {
     const kr = K.stores.map(s => E.kpRow(s)).filter(r => rows.some(x => x.name === r.name));
@@ -915,8 +918,9 @@ function keySec(rows, S) {
   }
   let tn = null;
   if (E.TANA && E.TANA.stores && E.tnRow) tn = rows.filter(r => E.TANA.stores[r.name]).map(r => E.tnRow(r.name)).filter(x => x && x.over).map(x => x.name);
-  items.push(`<b>後方：</b>${wn == null ? 'ワーニングのデータなし' : wn.n ? `<b class="bad">要注意 ${wn.n}件</b>（${wn.st.map(esc).join('・')}）` : '<span class="good">ワーニング なし</span>'}。${tn == null ? '棚卸のデータなし' : tn.length ? `棚卸 対策書の線をこえた店：<b class="bad">${tn.map(esc).join('・')}</b>` : '棚卸は 対策書の線の中'}`);
-  return `<div class="box key"><div class="t">今日の要点</div><ul>${items.map(x => `<li>${x}</li>`).join('')}</ul></div>`
+  G3.push(`<b>ワーニング：</b>${wn == null ? 'ワーニングのデータなし' : wn.n ? `<b class="bad">要注意 ${wn.n}件</b>（${wn.st.map(esc).join('・')}）` : '<span class="good">なし</span>'}`);
+  G3.push(`<b>棚卸：</b>${tn == null ? '棚卸のデータなし' : tn.length ? `対策書の線をこえた店：<b class="bad">${tn.map(esc).join('・')}</b>` : '対策書の線の中'}`);
+  return `<div class="box key"><div class="t">今日の要点</div>${[['1. 利益', G1], ['2. 営業', items], ['3. 後方', G3]].map(g => `<div class="kg"><div class="kh">${g[0]}</div><ul>${g[1].map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`
     + `<div class="g2">${chartBox('予算との差', '店利益の着地−予算・万円', diffChart(rows, 93))}${chartBox('売上 前年比', '棒＝実績・灰色のたて線＝予算', yoyChart(rows, 93))}</div>`;
 }
 
