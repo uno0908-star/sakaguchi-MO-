@@ -97,6 +97,7 @@ a{color:var(--accent);text-decoration:none}
 .pills a{flex:1 1 auto;min-height:44px;padding:0 10px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:rgba(245,245,247,.72);
   font-size:14.5px;font-weight:700;white-space:nowrap;transition:color .3s,background .3s}
 .pills a.on{color:#000;background:#f5f5f7}
+@media (max-width:420px){.pills a{padding:0 7px;font-size:14px}}   /* タブ5つ（12/3〜）が 375px でも1列に入るように */
 /* タブの中の章へ飛ぶ小さなチップ（ナビの下の段）。見た目は小さく、押せる高さは44px */
 .chips{grid-area:chips;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -8px 0 -16px;padding:0 10px 4px;border-top:1px solid rgba(255,255,255,.08)}
 .chips[hidden]{display:none}
@@ -741,13 +742,14 @@ const ROOT = document.documentElement;
 if (ANIM) ROOT.classList.add('anim');
 if (SHOT) ROOT.classList.add('shot');
 
-// 上のナビ＝4つのタブ（ビュー）。1度に1つだけ出す（2026-12-02 作り直し）。
+// 上のナビ＝5つのタブ（ビュー）。1度に1つだけ出す（2026-12-02 作り直し・12/3「後方」を追加）。
 //   [ビューのキー（＝URLの #）, タブの名前, [[章のid, チップの名前], …]]。キーは その タブの 先頭の章の id と同じ（「ひと目」だけ top）
 const VIEWS = [
   ['top', 'ひと目', []],
   ['profit', '店利益', [['profit', '予算との差'], ['stores', '店ごと'], ['trend', '前週対比'], ['path', '6月まで']]],
   ['cut', '値引・廃棄', [['cut', 'へらす額'], ['goal', '12月から'], ['waste', '店×指標'], ['baihen', '売変の宣言']]],
   ['saiji', '催事・厨房ほか', [['saiji', '催事'], ['kitchen', '厨房'], ['delivery', 'デリバリー'], ['kpi', 'KPI・AICO'], ['tana', '棚卸ロス']]],
+  ['kouhou', '後方', [['kouhou', '要注意']]],
 ];
 const VIEW_OF = {};   // 章の id → ビューのキー。前の画面の #now・#hero は「ひと目」へ
 VIEWS.forEach(([k, , cs]) => { VIEW_OF[k] = k; cs.forEach(([id]) => { VIEW_OF[id] = k; }); });
@@ -792,7 +794,8 @@ function boot() {
         acList, AC, KITCHEN_START, KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, TANPIN: typeof TANPIN !== 'undefined' ? TANPIN : null,
         KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null, SAIJI: typeof SAIJI !== 'undefined' ? SAIJI : null,
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
-        tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null})`);
+        tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null,
+        WARN: typeof WARN !== 'undefined' ? WARN : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
       if (!E.SC_LIST.includes(SC)) SC = 'all';
       kdSeps();   // KPIの宣言の区切り記号（項目名に入っていない記号をえらぶ）
@@ -859,6 +862,7 @@ function renderAll(first) {
     profit: [profitHtml(rows, S), storesHtml(rows), trendHtml(rows), pathHtml(path)],
     cut: [cutHtml(rows, S), goalHtml(rows), wasteHtml(rows, S), baihenWrap()],
     saiji: [saijiHtml(rows), kitchenHtml(), deliveryHtml(), kpiHtml(rows), tanaHtml()],
+    kouhou: [kouhouHtml()],
   };
   if (first) VIEW = VIEW_OF[location.hash.slice(1)] || 'top';
   $('#app').innerHTML = VIEWS.map(([k, t]) => `<div class="view" id="view-${k}" data-view="${k}" aria-label="${esc(t)}"${k === VIEW ? '' : ' hidden'}>${parts[k].join('')}</div>`).join('') + footHtml();
@@ -2445,6 +2449,80 @@ function openTana(name) {
   h += lst('ロスが大きい部門', r.dep.filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 6));
   h += lst('逆ロスが大きい部門', r.dep.filter(x => x.v < 0).sort((a, b) => a.v - b.v).slice(0, 4));
   openSheet(name, `${r.sc || ''}・棚卸 ${s.d[r.L] || '─'}（前回から${s.n[r.L] || '─'}日）・次は ${r.next ? r.next + 'ごろ' : '未定'}`, h);
+}
+
+// ---------- 後方（profit.html の WARN＝本部のワーニングレポート。2026-12-03〜） ----------
+//   要注意の線（神田さんの指定）。すべて「1日ごと」で判定。前月未送の入金差額も①で見る
+const KH_RULE = {cash: 1000, ref: 5000, stop: 10};
+const KH_ITEMS = [
+  {k: 'dep',  n: '入金差額',  line: '0円でない',  u: '円', hit: v => v != null && v !== 0},
+  {k: 'cash', n: 'レジ誤差',  line: `±${KH_RULE.cash.toLocaleString('ja-JP')}円以上`, u: '円', hit: v => v != null && Math.abs(v) >= KH_RULE.cash},
+  {k: 'ref',  n: '返金',      line: `${KH_RULE.ref.toLocaleString('ja-JP')}円以上`, u: '円', hit: v => v != null && v >= KH_RULE.ref},
+  {k: 'stop', n: '中止キー',  line: `${KH_RULE.stop}回以上`, u: '回', hit: v => v != null && v >= KH_RULE.stop},
+];
+const khMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '─';
+const khNum = (v, u, sg) => v == null ? '─' : (sg && v > 0 ? '＋' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('ja-JP') + u;
+const hasWarn = () => Boolean(E && E.WARN && E.WARN.stores && Array.isArray(E.WARN.days));
+function khStores() {
+  const n = Object.keys(E.WARN.stores).filter(x => SC === 'all' || inSC(E.SC_MAP[x], SC));
+  const ord = Object.keys(E.SC_MAP);
+  return n.sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99));
+}
+function kouhouHtml() {
+  let h = `<section class="sec light" id="kouhou"><div class="wrap">
+    <div class="eyebrow rv">後方</div>
+    <h2 class="h2 rv" style="--d:60ms">お金とレジで、気をつける日。</h2>`;
+  if (!hasWarn()) return h + `<p class="lead">後方のデータを読めませんでした。画面を読み込み直してください。</p></div></section>`;
+  const Wd = E.WARN, names = khStores();
+  if (!names.length) return h + `<p class="lead">${esc(who())}の店のデータがありません。</p></div></section>`;
+  // 線をこえた 店×日×項目
+  const hits = [];
+  names.forEach(n => {
+    const s = Wd.stores[n];
+    if (Wd.prev && Wd.prev[n]) hits.push({n, d: null, it: KH_ITEMS[0], v: Wd.prev[n]});
+    KH_ITEMS.forEach(it => (s.d || []).forEach((d, i) => { const v = (s[it.k] || [])[i]; if (it.hit(v)) hits.push({n, d, it, v}); }));
+  });
+  hits.sort((a, b) => KH_ITEMS.indexOf(a.it) - KH_ITEMS.indexOf(b.it) || (b.d || '').localeCompare(a.d || ''));
+  const days = Wd.days, span = days.length ? (days.length > 1 ? `${khMd(days[0])}〜${khMd(days[days.length - 1])}` : khMd(days[0])) : '─';
+  h += `<p class="lead rv" style="--d:120ms">本部のワーニングレポート・${esc(Wd.asof)}時点・${esc(who())}（${names.length}店）。${esc(span)}の<b>1日ごと</b>に見て、線をこえた日を出します。</p>
+    <div class="bento b4">`;
+  KH_ITEMS.forEach((it, j) => {
+    const a = hits.filter(x => x.it === it), st = new Set(a.map(x => x.n)).size;
+    h += `<div class="card rv" style="--d:${j * 80}ms"><div class="k">${esc(it.n)}<br><small style="font-weight:500">線：${esc(it.line)}</small></div>
+      ${a.length ? `<div class="big m bad">${st}<small>店</small></div><div class="s">${a.length}件（${a.map(x => esc(x.n)).filter((x, i, z) => z.indexOf(x) === i).join('・')}）</div>`
+        : `<div class="big m good">なし</div><div class="s">線をこえた日はありません</div>`}</div>`;
+  });
+  h += `</div>`;
+  h += `<h3 class="h3 rv">要注意の店<small>線をこえた日を1行ずつ</small></h3>`;
+  if (!hits.length) h += `<div class="okbox rv">✓ 要注意の店はありません</div>`;
+  else h += `<div class="rv"><div class="tw"><table class="ht sm" style="min-width:0"><thead><tr><th>店<small>担当SC</small></th><th>項目<small>日付</small></th><th>数字</th><th>線</th></tr></thead><tbody>
+    ${hits.map(x => `<tr style="cursor:default"><td>${esc(x.n)}<small>${esc(E.SC_MAP[x.n] || '')}</small></td><td>${esc(x.it.n)}<small>${x.d ? khMd(x.d) : '前の月の分'}</small></td>
+      <td class="r">${khNum(x.v, x.it.u, x.it.k !== 'ref' && x.it.k !== 'stop')}${x.it.k === 'dep' ? `<small>${x.v < 0 ? 'お金が少ない' : 'お金が多い'}</small>` : ''}</td><td>${esc(x.it.line)}</td></tr>`).join('')}
+    </tbody></table></div><div class="scroll-hint">← よこに動かせます →</div></div>`;
+  // まだ銀行に入金されていない日（線には入れない。次のレポートで確かめる）
+  const nopay = [];
+  names.forEach(n => { const s = Wd.stores[n]; (s.d || []).forEach((d, i) => { if ((s.yo || [])[i] > 0 && !(s.in || [])[i]) nopay.push(`${n}（${khMd(d)}）`); }); });
+  if (nopay.length) h += `<p class="note rv">まだ銀行に入金されていない日：${nopay.map(esc).join('・')}。入金差額は次のレポートで確かめます。</p>`;
+  // 全店の一覧
+  const mx = (s, k, f) => { let bi = -1; (s[k] || []).forEach((v, i) => { if (v != null && (bi < 0 || f(v) > f(s[k][bi]))) bi = i; }); return bi; };
+  const cell = (s, k, it, sg, f) => { const i = mx(s, k, f); if (i < 0) return '<td class="na">─</td>'; const v = s[k][i];
+    return v ? `<td class="${it.hit(v) ? 'r' : ''}">${khNum(v, it.u, sg)}<small>${khMd(s.d[i])}</small></td>` : `<td class="na">0${it.u}</td>`; };
+  h += `<details class="fold rv"${SHOT ? ' open' : ''}><summary>全店の一覧</summary>
+    <div class="tw"><table class="ht sm"><thead><tr><th>店<small>担当SC</small></th><th>入金差額<small>期間の合計</small></th><th>レジ誤差<small>一番大きい日</small></th><th>返金<small>一番大きい日</small></th><th>中止キー<small>一番多い日</small></th></tr></thead><tbody>
+    ${names.map(n => { const s = Wd.stores[n], pv = (Wd.prev && Wd.prev[n]) || 0, dep = (s.dep || []).reduce((a, v) => a + (v || 0), 0) + pv;
+      const depHit = pv !== 0 || (s.dep || []).some(v => KH_ITEMS[0].hit(v));
+      return `<tr style="cursor:default"><td>${esc(n)}<small>${esc(E.SC_MAP[n] || '')}</small></td>
+        <td class="${depHit ? 'r' : dep ? '' : 'na'}">${khNum(dep, '円', true)}${pv ? `<small>前の月の分 ${khNum(pv, '円', true)}をふくむ</small>` : ''}</td>
+        ${cell(s, 'cash', KH_ITEMS[1], true, Math.abs)}${cell(s, 'ref', KH_ITEMS[2], false, v => v)}${cell(s, 'stop', KH_ITEMS[3], false, v => v)}</tr>`; }).join('')}
+    </tbody></table></div><div class="scroll-hint">← よこに動かせます →</div></details>`;
+  h += `<details class="fold rv"${SHOT ? ' open' : ''}><summary>数字の見かた</summary><p class="note">
+    ・本部の<b>ワーニングレポート</b>の数字です（${esc(Wd.asof)}時点）。その月の1日から、<b>1日ごと</b>の数字です。<br>
+    ・<b>入金差額</b>＝銀行に入ったお金 − 預ける予定のお金。0円でない日は要注意。−は銀行に入ったお金が少ない日です。前の月に送りきれなかった分（前月未送）も入れます。<br>
+    ・<b>レジ誤差</b>＝その日のレジの現金の過不足（本部のレポートの数字のまま）。${KH_RULE.cash.toLocaleString('ja-JP')}円以上ずれた日は要注意。<br>
+    ・<b>返金</b>＝その日にお客さまへ返したお金。${KH_RULE.ref.toLocaleString('ja-JP')}円以上の日は要注意。<br>
+    ・<b>中止キー</b>＝レジで会計を途中でやめた回数。${KH_RULE.stop}回以上の日は要注意。<br>
+    ・まだ銀行に入金されていない日は、入金差額が0円になります。次のレポートで確かめます。</p></details>`;
+  return h + `</div></section>`;
 }
 
 function footHtml() {
