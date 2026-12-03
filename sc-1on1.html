@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>1on1 資料</title>
+<!--
+  SC 1on1 資料（A4たて・印刷用）2026-12-03〜
+  profit.html を見えない iframe で読み、profit-next.html と同じ関数・同じ式で SC ごとに描く。
+  ?sc=髙橋SC で1人分。指定なしなら SC をえらぶボタン。描き終わると window.__ready = true・document.title が「READY｜…」になる。
+  PDF は 開発・コード/build_sc_1on1.py で まとめて作る。
+-->
+<style>
+@page { size: A4; margin: 10mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: #fff; color: #111; font-family: "BIZ UDPGothic", "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif; font-size: 10.5pt; line-height: 1.45; }
+.page { max-width: 190mm; margin: 0 auto; padding: 4mm 0; }
+@media screen { body { background: #f2f2f2; } .page { max-width: 210mm; background: #fff; padding: 10mm; margin: 10px auto; box-shadow: 0 1px 6px rgba(0,0,0,.15); } }
+h1 { font-size: 13pt; margin: 0 0 1mm; letter-spacing: .02em; }
+.sub { font-size: 10pt; color: #333; margin: 0 0 3mm; }
+h2 { font-size: 12pt; margin: 3.5mm 0 1.5mm; padding: 1mm 0 1mm 2.5mm; border-left: 2mm solid #111; break-after: avoid; page-break-after: avoid; }
+h2 small, h3 small { font-size: 9.5pt; font-weight: 400; color: #444; margin-left: 2mm; }
+h3 { font-size: 11pt; margin: 2.5mm 0 1mm; break-after: avoid; page-break-after: avoid; }
+.bad { color: #b71c1c; }
+.good { color: #1b5e20; }
+.mut { color: #555; }
+b.bad, b.good { font-weight: 700; }
+.box { border: 1.2px solid #111; border-radius: 2mm; padding: 1.8mm 3.5mm; margin: 0 0 2mm; break-inside: avoid; page-break-inside: avoid; }
+.box.key { border-width: 1.8px; }
+.box.key .t { font-weight: 700; font-size: 11pt; margin-bottom: 1mm; }
+.box.key ul { margin: 0; padding-left: 5mm; }
+.box.key li { margin: .2mm 0; line-height: 1.4; }
+.cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; margin: 0 0 2mm; break-inside: avoid; }
+.cd { border: 1px solid #999; border-radius: 1.5mm; padding: 1mm 2mm; }
+.asc { font-size: 7.5pt; color: #444; border: 1px solid #999; border-radius: 1mm; padding: 0 .8mm; margin-left: 1mm; }
+.cd .k { font-size: 9pt; color: #333; }
+.cd .v { font-size: 12.5pt; font-weight: 700; line-height: 1.2; }
+.cd .v small { font-size: 9pt; font-weight: 400; margin-left: .5mm; }
+.cd .s { font-size: 9pt; color: #333; }
+.note { font-size: 9pt; color: #333; margin: 1mm 0 2mm; }
+.line { margin: 1mm 0 2mm; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 0 0 2mm; break-inside: avoid; page-break-inside: avoid; }
+th, td { border: 1px solid #888; padding: .8mm 1.4mm; vertical-align: top; }
+td:first-child { white-space: nowrap; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+thead { display: table-header-group; }
+table.split { break-inside: auto; page-break-inside: auto; }
+td.tn { font-size: 8.5pt; line-height: 1.4; }
+th { background: #eee; font-weight: 700; text-align: center; line-height: 1.25; }
+th small { display: block; font-weight: 400; font-size: 8pt; }
+td.r { text-align: right; white-space: nowrap; }
+td.c { text-align: center; }
+td small { display: block; color: #444; font-size: 8pt; }
+tr.ng td:first-child { border-left: 1.2mm solid #b71c1c; }
+tr.tot td { font-weight: 700; background: #f5f5f5; }
+.tag { display: inline-block; font-size: 8.5pt; border: 1px solid #555; border-radius: 1mm; padding: 0 1mm; margin-left: 1mm; font-weight: 400; color: #333; white-space: nowrap; }
+.tag.bad { border-color: #b71c1c; color: #b71c1c; }
+.tag.good { border-color: #1b5e20; color: #1b5e20; }
+.na { color: #777; }
+.nodata { border: 1px dashed #888; padding: 2mm 3mm; color: #444; margin: 0 0 2mm; }
+.okline { color: #1b5e20; font-weight: 700; margin: 0 0 2mm; }
+.ask { border: 1.2px solid #111; border-radius: 1.5mm; padding: 1.2mm 2.5mm; margin: 0 0 1.5mm; font-size: 10pt; break-inside: avoid; }
+.ask.late { border-color: #b71c1c; border-width: 1.6px; }
+.do { font-size: 8.5pt; line-height: 1.3; margin: .3mm 0 0; color: #333; }
+ul.tn { margin: .5mm 0 0; padding-left: 4mm; font-size: 8.5pt; }
+.memo { break-inside: avoid; page-break-inside: avoid; margin: 0 0 3mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; break-inside: avoid; }
+.memo .mh { font-weight: 700; font-size: 11pt; margin: 0 0 1mm; }
+.memo .mh small { font-weight: 400; font-size: 9pt; color: #444; margin-left: 2mm; }
+.memo .ml { border: 1.2px solid #111; border-radius: 1.5mm; padding: 0 3mm; }
+.memo .ml div { height: 8.5mm; border-bottom: 1px solid #aaa; }
+.memo .ml div:last-child { border-bottom: 0; }
+.sec { break-inside: auto; }
+/* 売上・荒利の表（11列）：他の表と同じ幅（100%）に収める */
+table.st { table-layout: fixed; font-size: 8.5pt; }
+table.st th, table.st td { padding: .7mm .9mm; overflow: hidden; }
+table.st td:first-child { white-space: normal; }
+/* 売上のチャンスの表（5列）2026-12-03〜 */
+table.ch { table-layout: fixed; }
+table.ch td:first-child { white-space: normal; }
+table.ch { font-size: 8pt; }
+table.ch .asc { white-space: nowrap; display: inline-block; }
+table.nen { font-size: 8.5pt; }
+.g2.gw h3 small, .g2.gw .cht small { display: block; margin-left: 0; }
+table.ch th, table.ch td, table.nen th, table.nen td { padding: .5mm 1.1mm; line-height: 1.3; }
+table.ch td small { font-size: 7.5pt; }
+/* グラフ（インラインSVG・2026-12-03〜）。SVG は mm の実寸で描く */
+.chb { break-inside: avoid; page-break-inside: avoid; margin: 0 0 2mm; }
+.cht { font-weight: 700; font-size: 10pt; margin: 0 0 .6mm; }
+.cht small { font-weight: 400; font-size: 8.5pt; color: #444; margin-left: 1.5mm; }
+.chf { font-size: 8.5pt; color: #333; margin-top: .4mm; line-height: 1.35; }
+svg.ch { display: block; overflow: visible; }
+.g2 { display: grid; grid-template-columns: 93mm 93mm; gap: 4mm; break-inside: avoid; page-break-inside: avoid; }
+.g32 { display: grid; grid-template-columns: 110mm 77mm; gap: 3mm; break-inside: avoid; page-break-inside: avoid; }
+.keep { break-inside: avoid; page-break-inside: avoid; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pick a { display: inline-block; min-height: 44px; padding: 12px 18px; border: 1.5px solid #111; border-radius: 8px; color: #111; text-decoration: none; font-weight: 700; font-size: 15px; }
+.err { padding: 20px; border: 2px solid #b71c1c; color: #b71c1c; }
+iframe.engine { position: absolute; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; visibility: hidden; }
+@media print { iframe.engine { display: none !important; } .noprint { display: none !important; } .page { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="page" id="app"><p>読み込んでいます…</p></div>
+<script>
+(() => {
+'use strict';
+const Q = new URLSearchParams(location.search);
+const SEL = Q.get('sc') || '';
+const $ = s => document.querySelector(s);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let E = null, W = null;
+
+// profit-next.html と同じ：エリアのまとめ（ASCの店は親のSCへ）
+const AREA_IN = {'トゥアンASC': '髙橋SC', 'レサムASC': 'ビスワスSC'};
+const inSC = (sc, sel) => sc === sel || AREA_IN[sc] === sel;
+// profit-next.html の 後方（KH_RULE・KH_ITEMS）と同じ線
+const KH_RULE = {cash: 1000, ref: 5000, stop: 10};
+const KH_ITEMS = [
+  {k: 'dep',  n: '入金差額', line: '0円でない', u: '円', hit: v => v != null && v !== 0},
+  {k: 'cash', n: 'レジ誤差', line: `±${KH_RULE.cash.toLocaleString('ja-JP')}円以上`, u: '円', hit: v => v != null && Math.abs(v) >= KH_RULE.cash},
+  {k: 'ref',  n: '返金',     line: `${KH_RULE.ref.toLocaleString('ja-JP')}円以上`, u: '円', hit: v => v != null && v >= KH_RULE.ref},
+  {k: 'stop', n: '中止キー', line: `${KH_RULE.stop}回以上`, u: '回', hit: v => v != null && v >= KH_RULE.stop},
+];
+const khMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '─';
+const khNum = (v, u, sg) => v == null ? '─' : (sg && v > 0 ? '＋' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('ja-JP') + u;
+const tnMan = v => (v > 0 ? '＋' : v < 0 ? '−' : '') + (Math.abs(v) / 10000).toFixed(1);
+const tnMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '─';
+
+function done(title) {
+  document.title = title;
+  window.__ready = true;
+}
+function fail(msg) {
+  $('#app').innerHTML = `<div class="err"><b>読み込めませんでした</b><br>${location.protocol === 'file:' ? 'ファイルを直接開くと読み込めません。http:// か GitHub Pages のURLで開いてください。' : ''}<br><small>${esc(msg)}</small></div>`;
+  done('ERROR｜' + msg);
+}
+
+function boot() {
+  const ifr = document.createElement('iframe');
+  ifr.className = 'engine';
+  ifr.src = 'profit.html?v=' + encodeURIComponent(Q.get('v') || Math.floor(Date.now() / 6e5));
+  ifr.setAttribute('aria-hidden', 'true');
+  ifr.tabIndex = -1;
+  let fin = false;
+  const timer = setTimeout(() => { if (!fin) { fin = true; fail('時間内に読み込めませんでした'); } }, 25000);
+  ifr.addEventListener('load', () => {
+    if (fin) return; fin = true; clearTimeout(timer);
+    try {
+      W = ifr.contentWindow;
+      E = W.eval(`({PROFIT, HISTORY, PLAN, CUR_LABEL, SC_MAP, SC_LIST, WASTE, NW_KEYS, NW_LAB, NW_DO,
+        nwRow, nwOkBud: typeof nwOkBud === 'function' ? nwOkBud : null, nwCap, nwMan, nwYen, nwSg, nwPct, prevSnapshot,
+        KPI: typeof KPI !== 'undefined' ? KPI : null, kpRow, kpAgg, kpGo, kpDept, KP_ACT,
+        acList, AC, bdPlan, bdNow, bdWeeks, bdWeekActual, bdYen, bdWeekLab, bdAdd, bdYmd, BD_GAS,
+        KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, KC_REPORT: typeof KC_REPORT !== 'undefined' ? KC_REPORT : null,
+        kcOk: typeof kcOk === 'function' ? kcOk : null,
+        TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
+        tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null,
+        WARN: typeof WARN !== 'undefined' ? WARN : null,
+        CHANCE: typeof CHANCE !== 'undefined' ? CHANCE : null, NENMATSU: typeof NENMATSU !== 'undefined' ? NENMATSU : null})`);
+      if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
+      kdSeps();
+      if (!SEL) return render();
+      declLoad().then(render, render);   // 宣言を読み終わってから描く（PDFに「読み込み中」を残さない）
+    } catch (e) { console.error(e); fail(e && e.message ? e.message : String(e)); }
+  });
+  ifr.addEventListener('error', () => { if (!fin) { fin = true; clearTimeout(timer); fail('読み込めませんでした'); } });
+  document.body.appendChild(ifr);
+}
+
+// ---------- profit-next.html と同じ 数字の出し方 ----------
+const man = (v, d) => E.nwMan(v, d);                 // 千円 → 万円
+const sgMan = v => E.nwSg(v / 10);                    // 千円 → ±万円
+const yen = v => E.nwYen(v).toLocaleString() + '円';  // 千円/日 → 円（100円単位）
+const pc = (k, v) => E.nwPct(k, v);
+const okBud = r => E.nwOkBud ? E.nwOkBud(r) : !!r && r.bud > 0 && r.rate <= r.bud;
+const allRows = () => E.PROFIT.map(p => E.nwRow(p));
+const areas = () => E.SC_LIST.filter(s => !AREA_IN[s]);   // ASC単独の資料は作らない
+function summary(rows) {   // profit-next.html の summary と同じ
+  const sum = f => rows.reduce((a, r) => a + f(r), 0);
+  const N = sum(r => r.p.nisshu), V = sum(r => r.v), O = sum(r => r.o), VC = sum(r => r.vc), EF = sum(r => r.e);
+  const land = sum(r => r.p.landing), bud = sum(r => r.p.budget), diff = land - bud;
+  const rate = V / N * 100, after = (V - O) / N * 100;
+  const budRate = sum(r => r.p.markdownBudget) / sum(r => { const p = r.p; return (p.yoy > 0 && p.yoyBudget > 0 ? p.sales * p.yoyBudget / p.yoy : p.sales); }) * 100 * V / VC;
+  const ok = rows.filter(r => r.p.diff >= 0).length;
+  return {sum, N, V, O, VC, EF, land, bud, diff, rate, after, budRate, ok, n: rows.length};
+}
+function prevInfo(rows) {   // profit-next.html の prevInfo と同じ（＋日販の差）
+  const p = E.prevSnapshot(); if (!p) return null;
+  const prev = p.snap, same = !!p.sameMonth, by = {}, nis = {};
+  rows.forEach(r => {
+    const q = prev.stores[r.name] || {};
+    const has = q.wact != null && q.nebiki != null && q.nisshu;
+    by[r.name] = same ? (q.landing != null ? r.p.landing - q.landing : null) : (has ? r.rate - (q.wact + q.nebiki) / q.nisshu * 100 : null);
+    nis[r.name] = q.nisshu ? r.p.nisshu - q.nisshu : null;
+  });
+  const pl = rows.filter(r => (prev.stores[r.name] || {}).landing != null);
+  const L0 = pl.reduce((a, r) => a + prev.stores[r.name].landing, 0), L1 = pl.reduce((a, r) => a + r.p.landing, 0);
+  return {same, date: prev.date, month: prev.month, by, nis, land: pl.length ? {L0, L1, d: L1 - L0} : null};
+}
+const topKey = r => E.NW_KEYS.slice().sort((a, b) => r.O[b] - r.O[a])[0];   // storeCard と同じ えらび方
+function firstDo(r) {   // ひと目の表の「まず やること」と同じ
+  const ok = okBud(r), cut = !ok && r.o * 1000 >= 50, k = topKey(r);
+  if (cut) return {cut: true, txt: `まず ${E.NW_LAB[k]}（1日 −${yen(r.o)}）`, sub: E.NW_DO[k]};
+  return {cut: false, txt: ok ? '✓ 予算内・今のまま' : '✓ 上限内・今のまま', sub: ''};
+}
+function causes(r) { return [['売上・粗利', r.fjd], ['見切・廃棄', -r.mkx], ['本部支援ほか', r.sup]]; }
+function mainCause(r) {   // profit-next.html の mainCause と同じ
+  const cs = causes(r);
+  const c = r.p.diff < 0 ? cs.slice().sort((a, b) => a[1] - b[1])[0] : cs.slice().sort((a, b) => b[1] - a[1])[0];
+  return `<span class="${c[1] < 0 ? 'bad' : 'good'}">${c[0]} ${sgMan(c[1])}万</span>`;
+}
+const nameCell = r => `${esc(r.name)}${r.sc !== SEL ? `<span class="asc">${esc(r.sc)}</span>` : ''}`;
+const dayOfMonth = () => { const m = String(E.CUR_LABEL.date).match(/(\d+)\/(\d+)/); return m ? +m[2] : null; };
+const todayLab = () => { const d = new Date(); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`; };
+
+// ---------- SC をえらぶ画面 ----------
+function picker() {
+  $('#app').innerHTML = `<h1>1on1 資料</h1><p class="sub">SC をえらぶと、A4 の資料が出ます（印刷は Ctrl+P）。数字は ${esc(E.CUR_LABEL.month)}・${esc(E.CUR_LABEL.date)}。</p>
+    <div class="pick">${areas().map(s => `<a href="?sc=${encodeURIComponent(s)}">${esc(s)}（${E.PROFIT.filter(p => inSC(E.SC_MAP[p.name], s)).length}店）</a>`).join('')}</div>`;
+  done('READY｜えらぶ');
+}
+
+// ---------- 宣言（売変・KPI）：GAS から読むだけ（GET）。書き込みは一切しない ----------
+//   読み方は profit-next.html の bdFetch と同じ（getBaihenDecl・from＝今日の120日前・20秒で時間切れ）。
+//   KPIの宣言は 同じ表の store＝'KPI｜店名'・memo＝項目名を区切り記号でつないだもの（profit-next.html の kd* と同じ）。
+const DS = {rows: [], loaded: false, err: '', at: null};
+async function declLoad() {
+  const ac = 'AbortController' in window ? new AbortController() : null, to = setTimeout(() => ac && ac.abort(), 20000);
+  try {
+    const r = await fetch(`${E.BD_GAS}?action=getBaihenDecl&from=${E.bdAdd(E.bdYmd(new Date()), -120)}`, {redirect: 'follow', signal: ac ? ac.signal : undefined});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '読み込めません');
+    if (!Array.isArray(d.rows)) throw new Error('返事の形がちがいます');
+    DS.rows = d.rows; DS.loaded = true;
+  } catch (e) {
+    DS.err = e && e.name === 'AbortError' ? '時間切れ' : String(e && e.message || e);
+  } finally { clearTimeout(to); DS.at = new Date(); }
+}
+const bdDecl = (name, wk) => DS.rows.filter(r => r.store === name && r.weekStart === wk).pop() || null;   // profit.html の bdDecl と同じ
+const KD_PRE = 'KPI｜';
+let KD_SEP = '、', KD_DIV = ' ／ ';
+function kdSeps() {   // profit-next.html の kdSeps と同じ
+  const ns = E.KPI && E.KPI.items ? E.KPI.items.map(x => String(x.n)) : [];
+  KD_SEP = ['、', '・', '，', '｜'].find(s => !ns.some(n => n.includes(s))) || '、';
+  KD_DIV = [' ／ ', ' // ', ' ＞ '].find(s => !ns.some(n => n.includes(s.trim()))) || ' ／ ';
+}
+const kdDecl = (name, wk) => DS.rows.filter(r => r.store === KD_PRE + name && r.weekStart === wk).pop() || null;
+function kdParse(r) {
+  const m = String(r && r.memo || ''), k = m.indexOf(KD_DIV), head = k >= 0 ? m.slice(0, k) : m;
+  return {names: head.split(KD_SEP).map(s => s.trim()).filter(Boolean), note: k >= 0 ? m.slice(k + KD_DIV.length).trim() : ''};
+}
+function kdDataWeek() {   // profit-next.html の kdDataWeek と同じ
+  const mt = E.KPI && String(E.KPI.week || '').match(/(\d{1,2})\/(\d{1,2})/); if (!mt) return null;
+  const now = new Date(), pad = n => String(n).padStart(2, '0');
+  let y = now.getFullYear(); const s = () => `${y}-${pad(+mt[1])}-${pad(+mt[2])}`;
+  if (s() > E.bdAdd(E.bdYmd(now), 7)) y--;
+  return s();
+}
+function kdResult(name, d) {   // profit-next.html の kdResult と同じ
+  const dw = kdDataWeek(); if (!dw || dw < d.weekStart) return null;
+  const st = E.KPI.stores.find(x => x.name === name);
+  return kdParse(d).names.map(n => { const i = E.KPI.items.findIndex(x => x.n === n), f = st && i >= 0 ? st.f[i] : undefined; return {n, f: f === 1 ? 1 : f === 0 ? 0 : null}; });
+}
+// 期限
+//   売変：profit.html／profit-next.html の画面の決まり「毎週 水曜の24時までに、次の週の分を入れる」→ 週（月曜 w）の期限＝その前の水曜（w − 5日）
+//   KPI ：コードに期限は無い。宣言は「今週」の分（kdSumHtml）。12/3 の催促文の期限「金曜」に合わせて、今週の金曜（今週の月曜 + 4日）を仮の期限にする
+const BD_DUE = wk => E.bdAdd(wk, -5);
+const KD_DUE = wk => E.bdAdd(wk, 4);
+const ymdLab = s => { const [y, m, d] = s.split('-').map(Number); return `${m}/${d}（${'日月火水木金土'[new Date(y, m - 1, d).getDay()]}）`; };
+const hm = d => d ? `${d.getHours()}時${String(d.getMinutes()).padStart(2, '0')}分` : '';
+const declErr = () => `<div class="nodata bad">宣言を読めませんでした（${hm(DS.at)}・${esc(DS.err)}）。ダッシュボードの画面で確かめてください。</div>`;
+function kpiRowsOf(rows) {
+  if (!E.KPI || !E.KPI.stores) return [];
+  const names = rows.map(r => r.name);
+  return E.KPI.stores.map(s => E.kpRow(s)).filter(r => names.includes(r.name)).sort((a, b) => a.rate - b.rate);
+}
+function declStat(rows) {   // 要点の1行用
+  const Wk = E.bdWeeks(), kr = kpiRowsOf(rows);
+  return {Wk, kr, bdThis: rows.filter(r => bdDecl(r.name, Wk.thisMon)).length, bdNext: rows.filter(r => bdDecl(r.name, Wk.nextMon)).length,
+    kd: kr.filter(r => kdDecl(r.name, Wk.thisMon)).length};
+}
+// 「◯/◯（◯）までに 入れてください」の文
+function askLine(kind, items, today) {   // items: [{lab, due, miss:[店名], opt:[店名]}]
+  const need = items.filter(x => x.miss.length || (x.opt && x.opt.length));
+  if (!need.length) return `<p class="okline">✓ 宣言ずみ。ありがとうございます</p>`;
+  return need.map(x => {
+    const late = today > x.due;
+    const who = `${x.miss.length ? `<b>${x.miss.map(esc).join('・')}</b>` : ''}${x.opt && x.opt.length ? `${x.miss.length ? '／できれば：' : '（できれば）'}${x.opt.map(esc).join('・')}` : ''}`;
+    return `<div class="ask ${late && x.miss.length ? 'late' : ''}">${late
+      ? `<b class="bad">期限（${ymdLab(x.due)}）を すぎています。今日 入れてください。</b>`
+      : `<b>${ymdLab(x.due)}までに</b> ダッシュボードの『${kind}』から 入れてください。`}（${esc(x.lab)}）<br>まだの店：${who}</div>`;
+  }).join('');
+}
+function baihenDeclPart(rows) {
+  let h = `<h3>売変の宣言<small>値引＋廃棄・1日あたり・売価。宣言＝1日 いくらまでに おさえるか</small></h3>`;
+  if (!DS.loaded) return `<div class="keep">${h}${declErr()}</div>`;
+  const Wk = E.bdWeeks(), n = E.bdNow(), wl = E.bdWeekLab, y = E.bdYen;
+  h = `<div class="keep">${h}`;
+  h += chartBox('今月の実績と 今週の宣言', '1日の値引＋廃棄・売価', declChart(rows, 190), '棒＝今月の実績（1日）・黒いたて線＝今週の宣言・灰色の点線＝予算（1日）。宣言（無い店は予算）より多いと 赤。') + `</div>`;
+  h += `<table><thead><tr><th>店</th><th>予算<small>1日</small></th><th style="white-space:nowrap">のこり${n.rem}日<small>1日 いくらまで</small></th><th>宣言<small>今週 ${esc(wl(Wk.thisMon))}／来週</small></th><th style="white-space:nowrap">差<small>実績−今週の宣言</small></th><th>先週の結果<small>${esc(wl(Wk.resWeek))}・実績／宣言</small></th></tr></thead><tbody>`;
+  rows.forEach(r => {
+    const b = E.bdPlan(r.p), d = bdDecl(r.name, Wk.thisMon), dn = bdDecl(r.name, Wk.nextMon), pd = bdDecl(r.name, Wk.resWeek), pa = pd ? E.bdWeekActual(r.name, Wk.resWeek) : null;
+    const df = d ? b.act * 1000 - d.amount : null;
+    const dc = x => x ? `<b>${y(x.amount / 1000)}</b>` : '<b class="bad">まだ宣言なし</b>';
+    const who = [d, dn].filter(Boolean).map(x => x.who).filter((v, i, a) => v && a.indexOf(v) === i);
+    let res = '<span class="na">宣言なし</span>';
+    if (pd) res = !pa ? `<span class="na">宣言 ${y(pd.amount / 1000)}<small>データ待ち</small></span>` : (pa.v * 1000 <= pd.amount ? '<b class="good">○ 達成</b>' : '<b class="bad">× 未達</b>') + ` <span style="font-size:8.5pt;white-space:nowrap">${y(pa.v)}／宣言 ${y(pd.amount / 1000)}</span>`;
+    h += `<tr class="${!d || !dn ? 'ng' : ''}"><td>${nameCell(r)}</td><td class="r">${y(b.bgtDay)}</td>
+      <td class="r">${b.allow == null ? '─' : b.allow <= 0 ? '<b class="bad">予算オーバー</b>' : y(b.allow)}</td><td class="r" style="white-space:nowrap">${dc(d)}／${dc(dn)}${who.length ? `<small>${who.map(esc).join('・')}</small>` : ''}</td>
+      <td class="r">${df == null ? '─' : `<span class="${df > 0 ? 'bad' : 'good'}">${df > 0 ? '+' : df < 0 ? '−' : '±'}${Math.abs(Math.round(df / 100) * 100).toLocaleString()}円</span><small>${df > 0 ? '宣言より多い' : '宣言の中'}</small>`}</td>
+      <td>${res}</td></tr>`;
+  });
+  h += `</tbody></table>`;
+  const m1 = rows.filter(r => !bdDecl(r.name, Wk.thisMon)).map(r => r.name), m2 = rows.filter(r => !bdDecl(r.name, Wk.nextMon)).map(r => r.name);
+  const late1 = Wk.today > BD_DUE(Wk.thisMon), late2 = Wk.today > BD_DUE(Wk.nextMon);
+  if (late1 && late2 && (m1.length || m2.length)) h += `<div class="ask late"><b class="bad">期限（来週分は ${ymdLab(BD_DUE(Wk.nextMon))} 24時）を すぎています。今日 ダッシュボードの『売変の宣言』から 入れてください。</b><br>${m1.join() === m2.join() ? `まだの店（今週・来週とも）：<b>${m1.map(esc).join('・')}</b>` : `${m1.length ? `今週 ${wl(Wk.thisMon)} まだ：<b>${m1.map(esc).join('・')}</b>` : ''}${m1.length && m2.length ? '<br>' : ''}${m2.length ? `来週 ${wl(Wk.nextMon)} まだ：<b>${m2.map(esc).join('・')}</b>` : ''}`}</div>`;
+  else h += askLine('売変の宣言', [
+    {lab: `今週 ${wl(Wk.thisMon)} の分・期限は ${ymdLab(BD_DUE(Wk.thisMon))} 24時`, due: BD_DUE(Wk.thisMon), miss: rows.filter(r => !bdDecl(r.name, Wk.thisMon)).map(r => r.name)},
+    {lab: `来週 ${wl(Wk.nextMon)} の分・期限は ${ymdLab(BD_DUE(Wk.nextMon))} 24時`, due: BD_DUE(Wk.nextMon), miss: rows.filter(r => !bdDecl(r.name, Wk.nextMon)).map(r => r.name)},
+  ], Wk.today);
+  h += `<p class="note">決まり：毎週 水曜の24時までに、次の週の分を入れる。差の＋＝今月の実績が 宣言より多い。</p>`;
+  return h;
+}
+// KPIの宣言：KPIの表の右の列（今週の宣言・先週の宣言の結果）と、表の下の「入れてください」の文
+function kdCell(r) {
+  if (!DS.loaded) return '<span class="na">読めませんでした</span>';
+  const Wk = E.bdWeeks(), d = kdDecl(r.name, Wk.thisMon), p = kdDecl(r.name, E.bdAdd(Wk.thisMon, -7));
+  let h = d ? (() => { const q = kdParse(d); return `<b>${q.names.map(esc).join('・')}</b>${q.note ? `<small>${esc(q.note)}</small>` : ''}${d.who ? `<small>${esc(d.who)}</small>` : ''}`; })()
+    : `<b class="bad">まだ宣言なし</b><small>${r.need ? '必ず 宣言' : 'できれば 宣言'}</small>`;
+  if (p) { const res = kdResult(r.name, p); h += `<small>先週：${res ? res.map(x => `${esc(x.n)} ${x.f === 1 ? '○' : x.f === 0 ? '×' : '─'}`).join('・') : kdParse(p).names.map(esc).join('・') + '（結果まだ）'}</small>`; }
+  return h;
+}
+function kpiAsk(rows) {
+  if (!E.KPI || !E.KPI.stores) return '';
+  if (!DS.loaded) return declErr();
+  const Wk = E.bdWeeks(), kr = kpiRowsOf(rows); if (!kr.length) return '';
+  const miss = kr.filter(r => !kdDecl(r.name, Wk.thisMon));
+  return `<div class="keep" style="margin-top:1.5mm">`
+    + askLine('KPIの宣言', [{lab: `今週 ${E.bdWeekLab(Wk.thisMon)} の分`, due: KD_DUE(Wk.thisMon), miss: miss.filter(r => r.need).map(r => r.name), opt: miss.filter(r => !r.need).map(r => r.name)}], Wk.today) + `</div>`;
+}
+// ---------- 売上の前年比・総荒利益（2026-12-03〜） ----------
+//   合計の前年比は profit.html の「平均日販」カードと同じ式：今年の日販の合計 ÷ 去年の日販の合計（去年＝nisshu÷(yoy/100)）。
+//   予算の前年比も 去年の日販で加重。新店（箕面白島二丁目）は 去年のデータが無いので 合計から外す（profit.html と同じ）。
+const NEW_STORES = ['箕面白島二丁目'];
+const budSales = p => (p.yoy > 0 && p.yoyBudget > 0 ? p.sales * p.yoyBudget / p.yoy : p.sales);   // profit.html の nwBudSales と同じ
+function yoyAgg(rs) {
+  const ys = rs.filter(r => r.p.yoy > 0 && !NEW_STORES.includes(r.name)); if (!ys.length) return null;
+  const last = r => r.p.nisshu / (r.p.yoy / 100);
+  const L = ys.reduce((a, r) => a + last(r), 0), tg = ys.filter(r => r.p.yoyBudget != null);
+  const TL = tg.reduce((a, r) => a + last(r), 0);
+  return {yoy: ys.reduce((a, r) => a + r.p.nisshu, 0) / L * 100, bud: TL ? tg.reduce((a, r) => a + last(r) * r.p.yoyBudget, 0) / TL : null, n: ys.length};
+}
+function gpAgg(rs) {
+  const g = rs.filter(r => r.p.gpa != null && r.p.gpb != null); if (!g.length) return null;
+  const s = f => g.reduce((a, r) => a + f(r), 0);
+  const gpa = s(r => r.p.gpa), gpb = s(r => r.p.gpb), sa = s(r => r.p.sales), sb = s(r => budSales(r.p));
+  return {gpa, gpb, m: sa ? gpa / sa * 100 : null, mb: sb ? gpb / sb * 100 : null};
+}
+function yoyCells(v, t, ex) {   // 売上 前年比：実績・予算・差（pt）の3つの列
+  if (v == null || !isFinite(v)) return '<td class="r"><span class="na">─</span></td>'.repeat(3);
+  const ok = t == null || v >= t, c = ok ? 'good' : 'bad';
+  return `<td class="r"><b class="${c}">${v.toFixed(1)}%</b></td><td class="r">${t != null ? t.toFixed(1) + '%' : '─'}</td><td class="r ${c}">${t != null ? ptS(v - t) : '─'}</td>`;
+}
+function gpCells(a, b, m, mb) {   // 総荒利益（見込み・予算・差）と 荒利率（実績・予算）の5つの列
+  if (a == null) return '<td class="r"><span class="na">─</span></td>'.repeat(5);
+  const d = b != null ? a - b : null;
+  return `<td class="r">${man(a)}</td><td class="r">${b != null ? man(b) : '─'}</td><td class="r ${d != null && d < 0 ? 'bad' : 'good'}">${d != null ? sgMan(d) : '─'}</td>`
+    + `<td class="r ${m != null && mb != null && m < mb - .05 ? 'bad' : 'good'}">${m != null ? m.toFixed(1) + '%' : '─'}</td><td class="r">${mb != null ? mb.toFixed(1) + '%' : '─'}</td>`;
+}const ptS = d => (d > 0.05 ? '+' : d < -0.05 ? '−' : '±') + Math.abs(d).toFixed(1) + 'pt';
+
+// ---------- グラフ（インラインSVG・外部ライブラリなし・2026-12-03〜） ----------
+//   色は 赤＝わるい・緑＝よい・灰色＝基準/予算 だけ。viewBox は mm の実寸（1＝1mm）。字は 3.05mm ≒ 8.6pt。
+const GC = {bad: '#c62828', bad2: '#ef9a9a', good: '#2e7d32', good2: '#a5d6a7', ref: '#616161', ref2: '#9e9e9e', ink: '#111', sub: '#444'};
+const FS = 3.05, NW = 29;   // 字の大きさ・店名の幅（9文字まで）
+const f2 = v => String(Math.round((isFinite(v) ? v : 0) * 100) / 100);
+const svg = (w, h, body) => `<svg class="ch" width="${w}mm" height="${f2(h)}mm" viewBox="0 0 ${w} ${f2(h)}" xmlns="http://www.w3.org/2000/svg" font-family="'BIZ UDPGothic','Yu Gothic UI','Yu Gothic',Meiryo,sans-serif">${body}</svg>`;
+const tsp = (s, o = {}) => `<tspan${o.b ? ' font-weight="700"' : ''} fill="${o.c || GC.ink}">${esc(s)}</tspan>`;
+const T = (x, y, s, o = {}) => `<text x="${f2(x)}" y="${f2(y)}" font-size="${o.fs || FS}"${o.a ? ` text-anchor="${o.a}"` : ''}${o.b ? ' font-weight="700"' : ''} fill="${o.c || GC.ink}">${o.raw ? s : esc(s)}</text>`;
+const RECT = (x, y, w, h, c) => w > 0.05 ? `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" fill="${c}"/>` : '';
+const LN = (x1, y1, x2, y2, c, sw = .3, dash) => `<line x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}" stroke="${c}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+// 字の幅のめやす（mm）：全角＝字の大きさ・半角＝0.6倍（太字は少し広め）。文字が枠から出ないよう、右の列の幅はこれで決める
+const tw = (s, fs = FS, bold) => [...String(s)].reduce((a, ch) => a + (/[\x20-\x7e]/.test(ch) ? .6 : 1) * fs, 0) * (bold ? 1.06 : 1);
+const sName = s => { s = String(s); while (tw(s) > NW - .5 && s.length > 2) s = s.slice(0, -2) + '…'; return s; };
+// 目もり：大事な順に置き、前に置いた字と重なるものは出さない（items: [{x, s, a:'start'|'middle'|'end'}]）
+function ticks(items, y) {
+  const used = []; let out = '';
+  items.forEach(it => {
+    const w = tw(it.s), l = it.a === 'end' ? it.x - w : it.a === 'middle' ? it.x - w / 2 : it.x, r = l + w;
+    if (used.some(u => l < u[1] + 1.5 && r > u[0] - 1.5)) return;
+    used.push([l, r]); out += T(it.x, y, it.s, {a: it.a, c: GC.sub});
+  });
+  return out;
+}
+const chartBox = (title, sub, body, foot) => `<div class="chb"><div class="cht">${title}${sub ? `<small>${sub}</small>` : ''}</div>${body}${foot ? `<div class="chf">${foot}</div>` : ''}</div>`;
+const RH = 5.6;   // 1本の高さ
+const cyT = cy => cy + FS * .36;   // 字のベースライン（行のまん中に来る位置）
+
+// ① 予算との差（真ん中が0。＋は緑で右、−は赤で左。棒の先に ±万円）
+function diffChart(rows, W) {
+  const rs = rows.slice().sort((a, b) => a.p.diff - b.p.diff), top = .5;
+  const x0 = NW + 1, x1 = W - .5, c = (x0 + x1) / 2, half = (x1 - x0) / 2 - Math.max(...rs.map(r => tw(sgMan(r.p.diff || 0) + '万', FS, 1))) - 1.5;
+  const mx = Math.max(1, ...rs.map(r => Math.abs(r.p.diff || 0))), H = top + rs.length * RH + 4.6;
+  let b = '';
+  rs.forEach((r, i) => {
+    const d = r.p.diff || 0, y = top + i * RH, cy = y + RH / 2, w = Math.abs(d) / mx * half, col = d < 0 ? GC.bad : GC.good;
+    b += T(0, cyT(cy), sName(r.name));
+    b += RECT(d < 0 ? c - w : c, y + 1, w, RH - 2, col);
+    b += T(d < 0 ? c - w - 1 : c + w + 1, cyT(cy), sgMan(d) + '万', {a: d < 0 ? 'end' : 'start', b: 1, c: col});
+  });
+  const yb = top + rs.length * RH;
+  b += LN(c, top, c, yb + .8, GC.ref, .35);
+  b += ticks([{x: c, s: '0', a: 'middle'}, {x: x0, s: '← 予算に足りない', a: 'start'}, {x: x1, s: '予算より多い →', a: 'end'}], yb + 3.9);
+  return svg(W, H, b);
+}
+// ② 売上の前年比（実績の棒＋予算の前年比のたて線・100%の点線）
+function yoyChart(rows, W) {
+  const rs = rows.filter(r => r.p.yoy > 0).sort((a, b) => (a.p.yoy - (a.p.yoyBudget || 100)) - (b.p.yoy - (b.p.yoyBudget || 100)));
+  if (!rs.length) return '<div class="nodata">前年比のデータがありません。</div>';
+  const A = yoyAgg(rows);
+  const it = rs.map(r => ({n: sName(r.name) + (NEW_STORES.includes(r.name) ? '＊' : ''), v: r.p.yoy, t: r.p.yoyBudget}));
+  if (A && rs.length > 1) it.push({n: `合計（${A.n}店）`, v: A.yoy, t: A.bud, tot: 1});
+  const vs = it.flatMap(x => [x.v, x.t]).filter(v => v != null && isFinite(v));
+  const lo = Math.min(95, Math.floor((Math.min(...vs) - 4) / 5) * 5), hi = Math.max(105, Math.ceil((Math.max(...vs) + 2) / 5) * 5);
+  const lab = x => [x.v.toFixed(1) + '%', x.t != null ? `　予算 ${x.t.toFixed(1)}%` : '　予算 ─'];
+  const colW = Math.max(...it.map(x => tw(lab(x)[0], FS, 1) + tw(lab(x)[1]))) + 2.5;
+  const top = .5, x0 = NW + 1, x1 = W - colW, X = v => x0 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (x1 - x0), R2 = RH;
+  const H = top + it.length * R2 + 4.6;
+  let b = '';
+  it.forEach((x, i) => {
+    const y = top + i * R2, cy = y + R2 / 2, ok = x.t == null ? x.v >= 100 : x.v >= x.t, col = ok ? GC.good : GC.bad;
+    if (x.tot) b += LN(0, y, W, y, GC.ref2, .25);
+    b += T(0, cyT(cy), x.n, {b: x.tot});
+    b += RECT(x0, y + 1, X(x.v) - x0, R2 - 2, col);
+    if (x.t != null) b += LN(X(x.t), y + .2, X(x.t), y + R2 - .2, GC.ref, .9);
+    b += T(x1 + 1.5, cyT(cy), tsp(lab(x)[0], {b: 1, c: col}) + tsp(lab(x)[1], {c: GC.sub}), {raw: 1});
+  });
+  const yb = top + it.length * R2;
+  if (100 > lo && 100 < hi) b += LN(X(100), top, X(100), yb + .8, GC.ref2, .3, '1 .8');
+  b += ticks([...(100 > lo && 100 < hi ? [{x: X(100), s: '100%', a: 'middle'}] : []), {x: x0, s: lo + '%', a: 'start'}, {x: x1, s: hi + '%', a: 'end'}], yb + 3.9);
+  return svg(W, H, b);
+}
+// ③ 売変率（今の率の棒＝濃い色 値引＋うすい色 廃棄。灰色のたて線＝店の予算。予算をこえた店は赤）
+function rateChart(rows, S, W) {
+  const it = rows.slice().sort((a, b) => (b.rate - b.bud) - (a.rate - a.bud)).map(r => {
+    const nb = r.p.nisshu ? (r.V.A || 0) / r.p.nisshu * 100 : 0;
+    return {n: sName(r.name), v: r.rate, nb: Math.min(nb, r.rate), t: r.bud > 0 ? r.bud : null};
+  });
+  if (rows.length > 1) { const nb = S.N ? rows.reduce((a, r) => a + (r.V.A || 0), 0) / S.N * 100 : 0; it.push({n: `合計（${rows.length}店）`, v: S.rate, nb: Math.min(nb, S.rate), t: S.budRate, tot: 1}); }
+  const lab = x => [(x.v || 0).toFixed(1) + '%', x.t != null ? `　予算 ${x.t.toFixed(1)}%` : '　予算 ─'];
+  const colW = Math.max(...it.map(x => { const l = lab(x); return tw(l[0], FS, 1) + tw(l[1]); })) + 2.5;
+  const top = .5, x0 = NW + 1, x1 = W - colW;
+  const hi = Math.max(1, ...it.map(x => Math.max(x.v || 0, x.t || 0))) * 1.04, X = v => x0 + Math.max(0, Math.min(hi, v || 0)) / hi * (x1 - x0);
+  const H = top + it.length * RH + 1;
+  let b = '';
+  it.forEach((x, i) => {
+    const y = top + i * RH, cy = y + RH / 2, over = x.t != null && x.v > x.t, c1 = over ? GC.bad : GC.good, c2 = over ? GC.bad2 : GC.good2;
+    if (x.tot) b += LN(0, y, W, y, GC.ref2, .25);
+    b += T(0, cyT(cy), x.n, {b: x.tot});
+    b += RECT(x0, y + 1, X(x.nb) - x0, RH - 2, c1) + RECT(X(x.nb), y + 1, X(x.v) - X(x.nb), RH - 2, c2);
+    if (x.t != null) b += LN(X(x.t), y + .2, X(x.t), y + RH - .2, GC.ref, .9);
+    b += T(x1 + 1.5, cyT(cy), tsp(lab(x)[0], {b: 1, c: c1}) + tsp(lab(x)[1], {c: GC.sub}), {raw: 1});
+  });
+  return svg(W, H, b);
+}
+// ④ 売変率のうごき（担当店の合計・月の初めから その時点まで）。profit-next.html の b3Snaps と同じ数字
+function b3Snaps(rows) {
+  const names = rows.map(r => r.name), out = [];
+  const add = (month, date, get) => {
+    let s = 0, b = 0, n = 0;
+    names.forEach(nm => { const x = get(nm); if (x && x.b != null && x.s > 0) { s += x.s; b += x.b; n++; } });
+    if (!names.length || n !== names.length) return;
+    const m = String(month).match(/(\d+)年(\d+)月度/), d = String(date).match(/(\d+)\/(\d+)/); if (!m || !d) return;
+    out.push({month, mo: +m[2], date: date.replace('時点', ''), rate: b / s * 100});
+  };
+  (E.HISTORY || []).forEach(h => add(h.month, h.date, nm => { const x = (h.stores || {})[nm]; if (!x) return null;
+    return {s: x.nisshu, b: x.b3 != null ? x.b3 : (x.wact != null && x.nebiki != null ? x.wact + x.nebiki : null)}; }));
+  add(E.CUR_LABEL.month, E.CUR_LABEL.date, nm => { const p = E.PROFIT.find(q => q.name === nm); return p ? {s: p.nisshu, b: p.baihen3 || 0} : null; });
+  return out;
+}
+function trendChart(rows, S, W) {
+  const sn = b3Snaps(rows);
+  if (sn.length < 3) return null;
+  const H = 41, pl = 7, pr = 12, top = 6.5, bot = 6, n = sn.length, bud = S.budRate;
+  const vs = sn.map(x => x.rate).concat(isFinite(bud) ? [bud] : []);
+  const lo = Math.floor(Math.min(...vs) - .4), hi = Math.ceil(Math.max(...vs) + .4);
+  const X = i => pl + (n === 1 ? 0 : i / (n - 1)) * (W - pl - pr), Y = v => top + (hi - v) / (hi - lo || 1) * (H - top - bot);
+  let b = LN(pl, H - bot, W - pr, H - bot, GC.ref2, .25);
+  b += T(pl - 1, Y(hi) + 1, hi + '%', {a: 'end', c: GC.sub}) + T(pl - 1, Y(lo) + 1, lo + '%', {a: 'end', c: GC.sub});
+  // 月の区切り（細い線）と 月の名前
+  let g0 = 0;
+  for (let i = 1; i <= n; i++) {
+    if (i < n && sn[i].mo === sn[i - 1].mo) continue;
+    const xm = (X(g0) + X(i - 1)) / 2;
+    b += T(Math.max(pl + 2, Math.min(W - pr - 2, xm)), top - 3, sn[g0].mo + '月', {a: 'middle', c: GC.sub});
+    if (i < n) { const xs = (X(i - 1) + X(i)) / 2; b += LN(xs, top - 2, xs, H - bot, GC.ref2, .25); }
+    g0 = i;
+  }
+  if (isFinite(bud)) b += LN(pl, Y(bud), W - pr, Y(bud), GC.ref2, .35, '1 .8') + T(pl + 1, Y(bud) - .8, `今月の予算 ${bud.toFixed(1)}%`, {c: GC.sub});
+  b += `<polyline points="${sn.map((x, i) => `${f2(X(i))},${f2(Y(x.rate))}`).join(' ')}" fill="none" stroke="${GC.ref}" stroke-width=".5"/>`;
+  sn.forEach((x, i) => {
+    const last = i === n - 1, mEnd = !last && sn[i + 1].mo !== x.mo;
+    const col = last ? (x.rate > bud ? GC.bad : GC.good) : GC.ref;
+    b += `<circle cx="${f2(X(i))}" cy="${f2(Y(x.rate))}" r="${last ? 1.1 : .65}" fill="${col}"/>`;
+    if (last) b += T(X(i) + 1.8, Y(x.rate) + 1.1, x.rate.toFixed(1) + '%', {b: 1, c: col});
+    else if (mEnd) b += `<text x="${f2(X(i))}" y="${f2(Y(x.rate) - 2)}" font-size="${FS}" text-anchor="middle" fill="${GC.sub}" stroke="#fff" stroke-width="1.1" stroke-linejoin="round" paint-order="stroke">${x.rate.toFixed(1)}</text>`;
+  });
+  b += T(X(0), H - 1.6, sn[0].date, {c: GC.sub}) + T(X(n - 1), H - 1.6, sn[n - 1].date, {a: 'end', c: GC.sub});
+  return svg(W, H, b);
+}
+// ⑤ 売変の宣言（今月の実績＝棒・今週の宣言＝黒いたて線・予算＝灰色の点線。宣言が無い店は「まだ」）
+function declChart(rows, W) {
+  if (!DS.loaded) return '';
+  const Wk = E.bdWeeks(), y = E.bdYen;
+  // 数字は 下の表と同じ変数（bdPlan(r.p).act・bgtDay、bdDecl(...).amount）から出す
+  const it = rows.map(r => { const b = E.bdPlan(r.p), d = bdDecl(r.name, Wk.thisMon), dn = bdDecl(r.name, Wk.nextMon);
+    return {n: sName(r.name), act: b.act || 0, bud: b.bgtDay, d: d ? d.amount / 1000 : null, dn: dn ? dn.amount / 1000 : null}; });
+  // 右の字は2行：1行目＝今月の実績、2行目＝今週の宣言・来週の宣言（まだ＝赤）
+  const l1 = x => ['実績 ', y(x.act)], l2 = x => ['今週 ', x.d != null ? y(x.d) : 'まだ', '・来週 ', x.dn != null ? y(x.dn) : 'まだ'];
+  const colW = Math.max(...it.map(x => Math.max(tw(l1(x)[0]) + tw(l1(x)[1], FS, 1), tw(l2(x)[0]) + tw(l2(x)[1], FS, 1) + tw(l2(x)[2]) + tw(l2(x)[3], FS, 1)))) + 2.5;
+  const R2 = 10.4, top = .5, x0 = NW + 1, x1 = W - colW;
+  const hi = Math.max(.001, ...it.flatMap(x => [x.act, x.bud || 0, x.d || 0])) * 1.05, X = v => x0 + Math.max(0, Math.min(hi, v)) / hi * (x1 - x0);
+  const H = top + it.length * R2 + 1;
+  let b = '';
+  it.forEach((x, i) => {
+    const yy = top + i * R2, cy = yy + R2 / 2, ref = x.d != null ? x.d : x.bud, col = ref != null && x.act > ref ? GC.bad : GC.good;
+    b += T(0, cyT(cy), x.n);
+    b += RECT(x0, yy + 2.2, X(x.act) - x0, R2 - 4.4, col);
+    if (x.bud != null) b += LN(X(x.bud), yy + .4, X(x.bud), yy + R2 - .4, GC.ref2, .5, '.8 .5');
+    if (x.d != null) b += LN(X(x.d), yy + .1, X(x.d), yy + R2 - .1, GC.ink, 1);
+    const a = l1(x), c = l2(x);
+    b += T(x1 + 1.5, cy - 1.1, tsp(a[0], {c: GC.sub}) + tsp(a[1], {b: 1, c: col}), {raw: 1});
+    b += T(x1 + 1.5, cy + 3.4, tsp(c[0], {c: GC.sub}) + tsp(c[1], {b: 1, c: x.d != null ? GC.ink : GC.bad}) + tsp(c[2], {c: GC.sub}) + tsp(c[3], {b: 1, c: x.dn != null ? GC.ink : GC.bad}), {raw: 1});
+  });
+  return svg(W, H, b);
+}// ⑥ KPIの達成率（80%の点線）
+function kpiChart(kr, T80, W) {
+  const lab = r => [Math.round((r.rate || 0) * 100) + '%', r.need ? `　あと${r.need}つで クリア` : '　クリア'];
+  const colW = Math.max(...kr.map(r => tw(lab(r)[0], FS, 1) + tw(lab(r)[1]))) + 2.5;
+  const top = .5, x0 = NW + 1, x1 = W - colW, X = v => x0 + Math.max(0, Math.min(1, v || 0)) * (x1 - x0);
+  const H = top + kr.length * RH + 4.6;
+  let b = '';
+  kr.forEach((r, i) => {
+    const yy = top + i * RH, cy = yy + RH / 2, col = r.need ? GC.bad : GC.good;
+    b += T(0, cyT(cy), sName(r.name));
+    b += RECT(x0, yy + 1, X(r.rate) - x0, RH - 2, col);
+    b += T(x1 + 1.5, cyT(cy), tsp(lab(r)[0], {b: 1, c: col}) + tsp(lab(r)[1], {c: GC.sub}), {raw: 1});
+  });
+  const yb = top + kr.length * RH;
+  b += LN(X(T80), top, X(T80), yb + .8, GC.ref, .35, '1 .8');
+  b += ticks([{x: X(T80), s: Math.round(T80 * 100) + '%（クリアの線）', a: 'middle'}, {x: x0, s: '0%', a: 'start'}, {x: x1, s: '100%', a: 'end'}], yb + 3.9);
+  b += LN(x0, top, x0, yb, GC.ref2, .25);
+  return svg(W, H, b);
+}
+
+// ---------- 1. 利益 ----------
+function profitSec(rows, S, P) {
+  const isLand = P && P.same && P.land;
+  const day = dayOfMonth();
+  // 全社の中での位置（エリアごとの 予算との差）
+  const all = allRows(), SA = summary(all);
+  const ar = areas().map(sc => { const rs = all.filter(r => inSC(r.sc, sc)); return {sc, d: rs.reduce((a, r) => a + r.p.diff, 0)}; }).sort((a, b) => b.d - a.d);
+  const rank = ar.findIndex(x => x.sc === SEL) + 1;
+  const AA = yoyAgg(all), YA = yoyAgg(rows), GA = gpAgg(rows);
+  let h = `<h2>1. 利益の進捗<small>店利益・着地の見込み（千円を 万円にした数字）</small></h2>
+    <p class="line">担当：着地 <b class="${S.diff < 0 ? 'bad' : 'good'}">${man(S.land)}万円</b>／予算 ${man(S.bud)}万円 → 差 <b class="${S.diff < 0 ? 'bad' : 'good'}">${sgMan(S.diff)}万円</b>（${S.bud ? (S.land / S.bud * 100).toFixed(0) : '─'}%）・届いている店 ${S.ok}／${S.n}店・先週から ${isLand ? `<b class="${P.land.d < 0 ? 'bad' : 'good'}">${P.land.d < 0 ? '▼' : '▲'}${sgMan(P.land.d)}万円</b>` : P ? `くらべない（${esc(P.date)}は 前の月）` : '前の週のデータなし'}<br>
+    全社20店：差 <b class="${SA.diff < 0 ? 'bad' : 'good'}">${sgMan(SA.diff)}万円</b>（着地 ${man(SA.land)}／予算 ${man(SA.bud)}万円）・売上 前年比 ${AA ? `<b class="${AA.bud != null && AA.yoy < AA.bud ? 'bad' : 'good'}">${AA.yoy.toFixed(1)}%</b>（予算 ${AA.bud != null ? AA.bud.toFixed(1) + '%' : '─'}）` : '─'}${rank ? `・このエリアは ${ar.length}エリア中 <b>${rank}番目</b>` : ''}${day != null && day <= 10 ? `<br><span class="note">※ まだ月の初め（${day}日分）なので、着地も前年比も これから大きく動きます。</span>` : ''}</p>    <table><thead><tr><th>店<small>担当</small></th><th>着地<small>万円</small></th><th>予算<small>万円</small></th><th>予算との差<small>万円</small></th><th>先週から<small>${isLand ? '着地の差・万円' : P ? '売変率の差' : ''}</small></th><th>いちばん大きい原因<small>予算との差・万円</small></th></tr></thead><tbody>`;
+  let sl = '';
+  rows.slice().sort((a, b) => a.p.diff - b.p.diff).forEach(r => {
+    const d = r.p.diff, w = P ? P.by[r.name] : null, nd = P ? P.nis[r.name] : null;
+    const wk = w == null ? '<span class="na">─</span>' : P.same
+      ? (Math.round(Math.abs(w) / 10) === 0 ? '±0' : `<span class="${w < 0 ? 'bad' : 'good'}">${w < 0 ? '▼' : '▲'}${sgMan(w)}</span>`)
+      : `<span class="${w > 0.05 ? 'bad' : w < -0.05 ? 'good' : ''}">${(w > 0 ? '+' : w < 0 ? '−' : '±') + Math.abs(w).toFixed(1)}pt</span>`;
+    const ndT = nd == null ? '<span class="na">─</span>' : `<span class="${nd < 0 ? 'bad' : nd > 0 ? 'good' : ''}">${nd > 0 ? '+' : nd < 0 ? '−' : '±'}${Math.abs(Math.round(nd * 1000)).toLocaleString()}</span>`;
+    h += `<tr class="${d < 0 ? 'ng' : ''}"><td>${nameCell(r)}</td><td class="r">${man(r.p.landing)}</td><td class="r">${man(r.p.budget)}</td><td class="r ${d < 0 ? 'bad' : 'good'}"><b>${sgMan(d)}</b></td><td class="r">${wk}</td><td>${mainCause(r)}</td></tr>`;
+    sl += `<tr class="${r.p.yoy > 0 && r.p.yoyBudget != null && r.p.yoy < r.p.yoyBudget ? 'ng' : ''}"><td>${nameCell(r)}${NEW_STORES.includes(r.name) ? '＊' : ''}</td><td class="r">${Math.round(r.p.nisshu * 1000).toLocaleString()}</td><td class="r">${ndT}</td>${yoyCells(r.p.yoy > 0 ? r.p.yoy : null, r.p.yoyBudget, NEW_STORES.includes(r.name))}${gpCells(r.p.gpa, r.p.gpb, r.p.gpa != null && r.p.sales ? r.p.gpa / r.p.sales * 100 : null, r.p.gpb != null && budSales(r.p) ? r.p.gpb / budSales(r.p) * 100 : null)}</tr>`;
+  });
+  h += `<tr class="tot"><td>合計（${S.n}店）</td><td class="r">${man(S.land)}</td><td class="r">${man(S.bud)}</td><td class="r ${S.diff < 0 ? 'bad' : 'good'}">${sgMan(S.diff)}</td><td class="r">${isLand ? sgMan(P.land.d) : '─'}</td><td>─</td></tr></tbody></table>
+    <p class="note">赤い線＝予算に届いていない店。${P && !P.same ? `「先週から」は 前の月（${esc(P.date)}）との 売変率の差（＋は悪くなった）。` : ''}</p>
+    <h3 style="margin-top:1.5mm">売上・荒利<small>日販は 1日・円。荒利益（総荒利益）は 月の見込み・万円</small></h3>
+    <table class="st"><colgroup><col style="width:21%"><col style="width:10%"><col style="width:9.5%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:7.5%"></colgroup><thead><tr><th>店<small>担当</small></th><th>日販<small>1日・円</small></th><th>日販の差<small>${P ? esc(P.date.replace('時点', '')) + 'より' : '先週より'}</small></th><th>前年比<small>実績</small></th><th>前年比<small>予算</small></th><th>差<small>pt</small></th><th>荒利益<small>見込み</small></th><th>荒利益<small>予算</small></th><th>差<small>万円</small></th><th>荒利率<small>実績</small></th><th>荒利率<small>予算</small></th></tr></thead><tbody>${sl}
+    ${S.n > 1 ? `<tr class="tot"><td>合計（${S.n}店）</td><td class="r">${Math.round(S.N * 1000).toLocaleString()}</td><td class="r">─</td>${yoyCells(YA ? YA.yoy : null, YA ? YA.bud : null)}${GA ? gpCells(GA.gpa, GA.gpb, GA.m, GA.mb) : '<td class="r">─</td>'.repeat(5)}</tr>` : ''}</tbody></table>
+    <p class="note" style="margin-bottom:1mm">前年比＝去年の同じ時期とくらべた売上（日販）。100%より上なら 去年より多い。合計は 日販の合計で くらべる${rows.some(r => NEW_STORES.includes(r.name)) ? `（＊${NEW_STORES.join('・')}は 新店で 去年が無いので 合計に入れない）` : ''}。</p>`;
+  try { h += growPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
+  return h;
+}
+
+// ---------- 売上のチャンス（2026-12-03〜）：去年の同じ月とくらべて 落ちた部門（LDP 部門別・1日あたり・売価） ----------
+//   データは profit.html の CHANCE（build_sales_chance.py）。新店（NEW_STORES）と 去年の数字が無い店は 合計に入れない。
+//   新店は「20店の中央値より 売上の割合が低い部門」＝（その店の構成比 − 20店の構成比の中央値）× その店の合計。
+const CH_LOWW = 3, CH_LOWY = 95;   // 廃棄率3%未満 かつ 前年比95%未満 → 品切れを確かめる
+const r100 = v => Math.round(v / 100) * 100;
+const chYen = v => { const x = r100(v); return (x > 0 ? '＋' : x < 0 ? '−' : '±') + Math.abs(x).toLocaleString() + '円'; };
+const chPct = (a, b) => b > 0 ? Math.round(a / b * 100) : null;
+const chHasLast = (name, s) => !NEW_STORES.includes(name) && s && s.totLast > 0;
+function chMedian() {   // 部門ごとの 構成比の中央値（CHANCE の全店）
+  const C = E.CHANCE, ss = Object.values(C.stores).filter(s => s.tot > 0), all = new Set();
+  ss.forEach(s => s.depts.forEach(d => all.add(d[0])));
+  const med = {};
+  all.forEach(n => {
+    const v = ss.map(s => { const d = s.depts.find(x => x[0] === n); return (d ? d[1] : 0) / s.tot; }).sort((a, b) => a - b), m = v.length >> 1;
+    med[n] = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  });
+  return med;
+}
+function chStore(name) {   // {drops:[{n,d,p,w}], up, avg:true/false}
+  const s = E.CHANCE.stores[name]; if (!s) return null;
+  if (chHasLast(name, s)) {
+    const ds = s.depts.map(d => ({n: d[0], a: d[1], b: d[2], d: d[1] - d[2], p: chPct(d[1], d[2]), w: d[3]}));
+    return {drops: ds.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 3), up: ds.filter(x => x.d > 0).sort((a, b) => b.d - a.d)[0] || null, avg: false};
+  }
+  const med = chMedian(), ds = s.depts.map(d => ({n: d[0], d: d[1] - (med[d[0]] || 0) * s.tot}));
+  Object.keys(med).forEach(n => { if (!ds.some(x => x.n === n)) ds.push({n, d: -med[n] * s.tot}); });
+  return {drops: ds.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 3), up: ds.filter(x => x.d > 0).sort((a, b) => b.d - a.d)[0] || null, avg: true};
+}
+function chAgg(rows) {   // 担当店の合計（去年のある店だけ）・部門ごと
+  const C = E.CHANCE, ns = rows.map(r => r.name).filter(n => chHasLast(n, C.stores[n])), by = {};
+  ns.forEach(n => C.stores[n].depts.forEach(d => { const x = by[d[0]] || (by[d[0]] = {n: d[0], a: 0, b: 0}); x.a += d[1]; x.b += d[2]; }));
+  const ds = Object.values(by).map(x => ({...x, d: x.a - x.b, p: chPct(x.a, x.b)}));
+  return {n: ns.length, drops: ds.filter(x => x.d < 0).sort((a, b) => a.d - b.d), ups: ds.filter(x => x.d > 0).sort((a, b) => b.d - a.d)};
+}
+const chMonth = () => { const m = String(E.CHANCE.month).match(/\/(\d+)/); return m ? +m[1] + '月' : esc(E.CHANCE.month); };
+function chanceChart(A, W) {
+  const it = A.drops.slice(0, 5).concat(A.ups.slice(0, 3).reverse());
+  if (!it.length) return '';
+  // 半分の幅（93mm）に入れるため、字は右の列にまとめる（金額＝太字・色／前年比＝灰色）。棒は まん中が0
+  const lab = x => [chYen(x.d), x.p != null ? `　${x.p}%` : ''];
+  const colW = Math.max(...it.map(x => tw(lab(x)[0], FS, 1) + tw(lab(x)[1]))) + 4;
+  const top = .5, x0 = NW + 1, x1 = W - colW, c = (x0 + x1) / 2, half = (x1 - x0) / 2 - .5;
+  const mx = Math.max(1, ...it.map(x => Math.abs(x.d))), H = top + it.length * RH + 4.6;
+  let b = '';
+  it.forEach((x, i) => {
+    const y = top + i * RH, cy = y + RH / 2, w = Math.abs(x.d) / mx * half, col = x.d < 0 ? GC.bad : GC.good;
+    b += T(0, cyT(cy), sName(x.n));
+    b += RECT(x.d < 0 ? c - w : c, y + 1, w, RH - 2, col);
+    b += T(x1 + 1.5, cyT(cy), tsp(lab(x)[0], {b: 1, c: col}) + tsp(lab(x)[1], {c: GC.sub}), {raw: 1});
+  });
+  const yb = top + it.length * RH;
+  b += LN(c, top, c, yb + .8, GC.ref, .35);
+  b += ticks([{x: c, s: '0', a: 'middle'}, {x: x0 - 1, s: '← 落ちた', a: 'start'}, {x: x1 + 1, s: 'のびた →', a: 'end'}], yb + 3.9);
+  return svg(W, H, b);
+}
+function chCell(x, avg) {
+  if (!x) return '<span class="na">─</span>';
+  const low = !avg && x.w != null && x.w < CH_LOWW && x.p != null && x.p < CH_LOWY;
+  return `<b class="bad">${esc(x.n)} <span style="white-space:nowrap">${chYen(x.d)}</span></b><small>${avg ? '平均より少ない' : x.p != null ? `前年比 ${x.p}%` : '去年なし'}</small>${low ? `<small>廃棄率 ${x.w.toFixed(1)}%・品切れを確かめる</small>` : ''}`;
+}
+const chUp = (x, avg) => x ? `<b class="good">${esc(x.n)} <span style="white-space:nowrap">${chYen(x.d)}</span></b>${avg ? '<small>平均より多い</small>' : x.p != null ? `<small>前年比 ${x.p}%</small>` : ''}` : '<span class="na">─</span>';
+function chancePart(rows) {
+  const C = E.CHANCE; if (!C || !C.stores) return '';
+  const rs = rows.filter(r => C.stores[r.name]); if (!rs.length) return '';
+  const A = chAgg(rows);
+  const head = `<h3 style="margin-top:1.5mm">売上のチャンス<small>去年の同じ月とくらべて 落ちた部門・1日あたり・売価・${chMonth()}（1か月分）</small></h3>`;
+  const chart = W => A.n ? chartBox(`担当店の合計${A.n < rows.length ? `（${A.n}店）` : ''}・部門ごと`, '赤＝落ちた 上位5つ・緑＝のびた 上位3つ・右＝去年との差（前年比）', chanceChart(A, W)) : '';
+  let h = `<table class="ch"><colgroup><col style="width:16%"><col style="width:21.5%"><col style="width:21.5%"><col style="width:21.5%"><col style="width:19.5%"></colgroup><thead><tr><th>店<small>担当</small></th><th>チャンス①</th><th>チャンス②</th><th>チャンス③</th><th>のびた部門</th></tr></thead><tbody>`;
+  rs.slice().sort((a, b) => { const x = chStore(a.name), y = chStore(b.name); return (x.drops[0] ? x.drops[0].d : 0) - (y.drops[0] ? y.drops[0].d : 0); }).forEach(r => {
+    const s = chStore(r.name);
+    h += `<tr><td>${nameCell(r)}${s.avg ? '＊' : ''}</td>${[0, 1, 2].map(i => `<td>${chCell(s.drops[i], s.avg)}</td>`).join('')}<td>${chUp(s.up, s.avg)}</td></tr>`;
+  });
+  if (rows.length > 1 && A.n) h += `<tr class="tot"><td>合計（${A.n}店）</td>${[0, 1, 2].map(i => `<td>${chCell(A.drops[i], false)}</td>`).join('')}<td>${chUp(A.ups[0], false)}</td></tr>`;
+  const nw = rs.filter(r => chStore(r.name).avg);
+  h += `</tbody></table><p class="note">たばこ・サービスは入れていない。厨房がのびて 米飯が落ちている店は、厨房の弁当に置きかわっているだけの事がある。${nw.length ? `<br>＊${nw.map(r => esc(r.name)).join('・')}は 新店で 去年が無いので、20店のまん中より 売上の割合が低い部門を出している（合計には入れない）。` : ''}</p>`;
+  return {head, chart, body: h};
+}
+
+// ---------- 年末催事（予約）（2026-12-03〜）：本部の集計（profit.html の NENMATSU・build_nenmatsu.py） ----------
+const NEN_LAB = {cake: 'ケーキ', osechi: 'おせち', pfoods: 'パーティーフーズ'};
+function nenAgg(it, names) {
+  const ss = names.map(n => it.stores[n]).filter(Boolean);
+  return {tq: ss.reduce((a, s) => a + s.tq, 0), q: ss.reduce((a, s) => a + s.q, 0), ta: ss.reduce((a, s) => a + s.ta, 0), a: ss.reduce((a, s) => a + s.a, 0), n: ss.length};
+}
+const nenPct = s => s && s.ta > 0 ? Math.round(s.a / s.ta * 100) : null;
+const nenQ = s => !s || (s.tq <= 0 && s.q <= 0) ? '<span class="na">—</span>' : `${s.q}／${Math.round(s.tq)}個`;
+const nenGap = s => { if (!s || (s.ta <= 0 && s.a <= 0)) return '<span class="na">—</span>'; const d = r100(s.a - s.ta); return `<span class="${d < 0 ? 'bad' : 'good'}">${chYen(s.a - s.ta)}</span>`; };
+function nenChart(it, rs, W) {
+  const xs = rs.map(r => ({n: sName(r.name), s: it.stores[r.name]})).filter(x => x.s);
+  if (!xs.length) return '';
+  const lab = x => { const p = nenPct(x.s); return [`${x.s.q}／${Math.round(x.s.tq)}個`, `　${p != null ? p + '%' : '─'}`]; };
+  const colW = Math.max(...xs.map(x => tw(lab(x)[0], FS, 1) + tw(lab(x)[1]))) + 5;
+  const top = .5, x0 = NW + 1, x1 = W - colW, pc = x => x.s.ta > 0 ? x.s.a / x.s.ta * 100 : (x.s.a > 0 ? 100 : 0), mx = Math.max(100, ...xs.map(pc)) * 1.04, X = v => x0 + Math.max(0, v) / mx * (x1 - x0);
+  const H = top + xs.length * RH + 1;
+  let b = '';
+  xs.forEach((x, i) => {
+    const y = top + i * RH, cy = y + RH / 2, ok = x.s.a >= x.s.ta, col = ok ? GC.good : GC.bad;
+    b += T(0, cyT(cy), x.n);
+    b += RECT(x0, y + 1, X(pc(x)) - x0, RH - 2, col);
+    b += LN(X(100), y + .2, X(100), y + RH - .2, GC.ref, .9);
+    b += T(x1 + 1.5, cyT(cy), tsp(lab(x)[0], {b: 1, c: col}) + tsp(lab(x)[1], {c: GC.sub}), {raw: 1});
+  });
+  b += LN(x0, top, x0, top + xs.length * RH, GC.ref2, .25);
+  return svg(W, H, b);
+}
+function nenPart(rows) {
+  const N = E.NENMATSU; if (!N || !N.items || !N.items.length) return '';
+  const names = rows.map(r => r.name), its = N.items, cake = its.find(x => x.key === 'cake');
+  const rs = rows.filter(r => its.some(it => it.stores[r.name])); if (!rs.length) return '';
+  const rv = String(N.recv).match(/\d+-(\d+)-(\d+)/), rl = rv ? `${+rv[1]}/${+rv[2]}` : esc(N.recv);
+  const head = `<h3 style="margin-top:1.5mm">年末催事（予約）<small>本部の集計・${rl} 受け取り分・目標は 去年の実績とほぼ同じ数</small></h3>`;
+  const chart = W => cake ? chartBox('クリスマスケーキ', '棒＝金額の達成率・灰色のたて線＝目標（100%）・右＝獲得／目標 と 達成率', nenChart(cake, rs, W)) : '';
+  let h = `<table class="nen"><thead><tr><th>店<small>担当</small></th>${its.map(it => `<th>${esc(NEN_LAB[it.key] || it.name)}<small>獲得／目標</small></th><th>${esc(NEN_LAB[it.key] || it.name)}<small>目標まで</small></th>`).join('')}</tr></thead><tbody>`;
+  const row = (lab, get, cls) => `<tr class="${cls}"><td>${lab}</td>${its.map(it => { const s = get(it); return `<td class="r">${nenQ(s)}</td><td class="r">${nenGap(s)}</td>`; }).join('')}</tr>`;
+  rs.forEach(r => { const cs = cake && cake.stores[r.name]; h += row(nameCell(r), it => it.stores[r.name], cs && cs.a < cs.ta ? 'ng' : ''); });
+  if (rs.length > 1) h += row(`合計（${rs.length}店）`, it => nenAgg(it, names), 'tot');
+  h += `</tbody></table>`;
+  const rest = key => { const it = its.find(x => x.key === key); if (!it) return ''; const s = nenAgg(it, names), k = Math.max(0, Math.round(s.tq - s.q)); return `${NEN_LAB[key]} ${k ? `あと<b class="bad">${k}個</b>` : '<b class="good">目標に とどいた</b>'}`; };
+  h += `<p class="line">担当店の合計：${['cake', 'osechi'].map(rest).filter(Boolean).join('・')}（目標まで）</p>`;
+  return {head, chart, body: h};
+}
+// 売上のチャンス と 年末催事：グラフは 横に2つ並べる（ページ数を おさえるため）。表は それぞれ その下に
+function growPart(rows) {
+  const a = chancePart(rows), b = nenPart(rows);
+  if (!a && !b) return '';
+  if (!a || !b) { const x = a || b; return `<div class="keep">${x.head}${x.chart(190)}</div>${x === b ? `<div class="keep">${x.body}</div>` : x.body}`; }
+  return `<div class="g2 gw">${[a, b].map(x => `<div>${x.head}${x.chart(93)}</div>`).join('')}</div>`
+    + `<div class="keep"><div class="cht" style="margin-top:.5mm">売上のチャンス・店ごと</div>${a.body}</div>`
+    + `<div class="keep"><div class="cht">年末催事（予約）・店ごと</div>${b.body}</div>`;
+}
+
+// ---------- 2. KPI ----------
+function kpiSec(rows) {
+  const K = E.KPI;
+  let h = `<h2>2. KPIの進捗<small>全力チャレンジ実行プラン（本部の集計）</small></h2>`;
+  if (!K || !K.stores) return h + `<div class="nodata">KPIのデータがありません。</div>`;
+  const names = rows.map(r => r.name);
+  const kr = K.stores.map(s => E.kpRow(s)).filter(r => inSC(r.sc, SEL) || names.includes(r.name)).sort((a, b) => a.rate - b.rate);
+  if (!kr.length) return h + `<div class="nodata">この担当の店のKPIデータがありません（${esc(K.week)}の週）。</div>`;
+  const A = E.kpAgg(kr), T = K.target, goal = Math.ceil(A.n * T - 1e-9);
+  h = `<div class="keep">` + h + `<p class="line"><b>データの週：${esc(K.week)}</b>（今週の数字ではない）。○が ${Math.round(T * 100)}%以上で クリア。クリアした店 <b class="${A.ok >= goal ? 'good' : 'bad'}">${A.ok}／${A.n}店</b>${A.ok >= goal ? '' : `（目標まで あと ${goal - A.ok}店）`}・平均 ${(A.avg * 100).toFixed(0)}%</p>
+    ${chartBox('KPIの達成率', `${esc(K.week)}の週・○の数 ÷ 評価のある項目`, kpiChart(kr, T, 190))}</div>
+    <table><thead><tr><th>店<small>担当</small></th><th style="white-space:nowrap">○の数<small style="white-space:normal">評価のある項目</small></th><th>達成率</th><th>クリアまで</th><th>× の項目（直す）<small>（ ）＝× でも 今は上げない</small></th><th>KPIの宣言<small>今週 ${esc(E.bdWeekLab(E.bdWeeks().thisMon))}に ○ にする項目（3つまで）</small></th></tr></thead><tbody>`;
+  kr.forEach(r => {
+    const go = r.ng.filter(i => E.kpGo(r.name, i)), no = r.ng.filter(i => !E.kpGo(r.name, i));
+    h += `<tr class="${r.need ? 'ng' : ''}"><td>${nameCell(r)}</td><td class="c" style="white-space:nowrap">${r.pass}／${r.den}</td><td class="r ${r.need ? 'bad' : 'good'}"><b>${Math.round(r.rate * 100)}%</b></td>
+      <td class="c ${r.need ? 'bad' : 'good'}" style="white-space:nowrap">${r.need ? `あと${r.need}つ` : '✓ クリア'}</td><td>${go.map(i => esc(K.items[i].n)).join('・') || (no.length ? '' : '<span class="na">なし</span>')}${no.length ? `<span class="mut">${go.length ? '・' : ''}（${no.map(i => esc(K.items[i].n)).join('・')}）</span>` : ''}</td><td>${kdCell(r)}</td></tr>`;
+  });
+  return h + `</tbody></table>` + kpiAsk(rows);
+}
+
+// ---------- 3. 営業面 ----------
+function salesSec(rows, S) {
+  let h = `<div class="keep"><h2>3. 営業面<small>値引・廃棄（売価）</small></h2>
+    <p class="line">売変率（値引＋廃棄）<b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）・1日 ${man(S.V, 1)}万円。
+    上限まで下げると 1日 <b class="${S.O * 1000 >= 50 ? 'bad' : 'good'}">−${yen(S.O)}</b> → 店利益 月 <b class="good">+${man(S.EF)}万円</b>。</p>
+    ${(() => { const tr = trendChart(rows, S, 77);
+      const rc = chartBox('売変率', '値引＋廃棄 ÷ 売上・売価', rateChart(rows, S, tr ? 110 : 190), '濃い色＝値引・うすい色＝廃棄（AICO・オープンケース・ドライ・FF・厨房）。灰色のたて線＝店の予算。赤＝予算をこえた店。');
+      return tr ? `<div class="g32">${rc}${chartBox('売変率のうごき', `${rows.length > 1 ? '担当店の合計・' : ''}週ごと`, tr, '月の初めから その時点までの率。点線＝今月の予算。')}</div>` : rc; })()}</div><div class="keep">
+    <table><thead><tr><th>店<small>担当</small></th><th style="width:30%">6つの指標で 線をこえた所<small>今 → 上限</small></th><th>1日 へらす額<small>上限まで・売価</small></th><th>まず やること</th></tr></thead><tbody>`;
+  rows.slice().sort((a, b) => (okBud(b) ? 0 : b.o) - (okBud(a) ? 0 : a.o)).forEach(r => {
+    const ok = okBud(r), fd = firstDo(r);
+    const ks = E.NW_KEYS.filter(k => r.O[k] * 1000 >= 50).sort((a, b) => r.O[b] - r.O[a]);
+    const kl = ks.map(k => `<span style="white-space:nowrap">${E.NW_LAB[k]} ${pc(k, r.R[k])}→${pc(k, E.nwCap(k))}</span>`).join('・');
+    h += `<tr class="${fd.cut ? 'ng' : ''}"><td>${nameCell(r)}</td>
+      <td>${kl ? (ok ? `<span class="mut">参考：${kl}</span>` : kl) : '<span class="good">✓ 全部 上限内</span>'}</td>
+      <td class="r">${fd.cut ? `<b class="bad">−${yen(r.o)}</b><small>店利益 月 +${man(r.e, 1)}万円</small>` : '<span class="good">✓</span>'}</td>
+      <td><b class="${fd.cut ? 'bad' : 'good'}">${esc(fd.txt)}</b>${fd.sub ? `<div class="do">${esc(fd.sub)}</div>` : ''}</td></tr>`;
+  });
+  h += `</tbody></table><p class="note">上限＝${E.NW_KEYS.map(k => `${E.NW_LAB[k]} ${pc(k, E.nwCap(k))}`).join('・')}。店の予算の中の店は「今のまま」。</p></div>`;
+  h += baihenDeclPart(rows) + kitchenPart(rows) + aicoPart(rows);
+  return h;
+}
+function kitchenPart(rows) {
+  const C = E.KC_COVER, R = E.KC_REPORT;
+  let h = `<h3>厨房（9品カバー・本部支援）</h3>`;
+  if (!C && !R) return h + `<div class="nodata">厨房のデータがありません。</div>`;
+  const lastW = R && R.meta && R.meta.weeks ? R.meta.weeks.slice(-1)[0] : null;
+  const ks = rows.filter(r => (C && C.stores[r.name]) || (R && R.stores && R.stores[r.name]));
+  if (!ks.length) return h + `<p class="line mut">担当の店に 厨房はありません。</p>`;
+  const n9 = C ? C.items.length : 9;
+  h += `<p class="note">12月1日〜1月4日は、決められた${n9}品を 1週間 毎日そろえた週だけ 本部支援あり（1品でも欠けたら支援なし・あとからの救済なし）。</p>
+    `;
+  // 全部そろって 支援もある店は 1行にまとめる。欠けている品がある店・支援なしの店・表にない店だけ 表に出す
+  const info = ks.map(r => {
+    const f = C && C.stores[r.name], got = f ? f.filter(x => x).length : null;
+    const w = R && R.stores && R.stores[r.name] && lastW ? (R.stores[r.name].weeks || {})[lastW] : null;
+    return {r, f, got, miss: f ? C.items.filter((_, i) => !f[i]) : [], w, ok: w ? (E.kcOk ? E.kcOk(w) : !!w.ok) : null};
+  });
+  const full = info.filter(x => x.f && x.got === n9 && x.ok !== false), rest = info.filter(x => !full.includes(x));
+  if (full.length) h += `<p class="okline" style="font-weight:400"><b>✓ ${n9}品 ぜんぶ そろっている店</b>（${C ? esc(C.week) + '週' : ''}・12月の条件で 支援あり）：${full.map(x => esc(x.r.name)).join('・')}</p>`;
+  if (rest.length) {
+    h += `<table><thead><tr><th>店</th><th>${n9}品のうち<small>${C ? esc(C.week) + '週' : '─'}</small></th><th>欠けている品</th><th>12月の条件なら</th><th>支援<small>${lastW ? esc(lastW) + '週' : '最新の週'}</small></th></tr></thead><tbody>`;
+    rest.forEach(x => {
+      h += `<tr class="${x.f && x.got < n9 ? 'ng' : ''}"><td>${esc(x.r.name)}</td><td class="c">${x.f ? `<b class="${x.got === n9 ? 'good' : 'bad'}">${x.got}／${n9}</b>` : '<span class="na">表にない</span>'}</td>
+        <td>${x.f ? (x.miss.length ? `<span class="bad">${x.miss.map(esc).join('・')}</span>` : '<span class="good">なし</span>') : '─'}</td>
+        <td class="c">${x.f ? (x.got === n9 ? '<b class="good">○ 支援あり</b>' : '<b class="bad">× 支援なし</b>') : '─'}</td>
+        <td class="c">${x.w ? (x.ok ? '<span class="good">○ あり</span>' : '<span class="bad">× なし</span>') : '<span class="na">レポートなし</span>'}</td></tr>`;
+    });
+    h += `</tbody></table>`;
+  }
+  return `<div class="keep">${h}</div>`;
+}function aicoPart(rows) {
+  let h = `<h3>AICO（自動発注の廃棄）</h3>`;
+  const cap = E.nwCap('B'), AC = E.AC;
+  const rs = rows.filter(r => r.S.B);
+  if (!rs.length) return h + `<div class="nodata">AICOのデータがありません。</div>`;
+  h += `<table><thead><tr><th>店</th><th style="width:11%">廃棄率<small>上限 ${pc('B', cap)}</small></th><th style="width:12%">上限より多い<small>1日・売価</small></th><th>上限より多いクラス<small>${AC ? `${esc(AC.meta.from)}〜${esc(AC.meta.to)}` : ''}</small></th><th>ドライバ（カテゴリ）</th></tr></thead><tbody>`;
+  rs.sort((a, b) => b.O.B - a.O.B).forEach(r => {
+    const over = r.O.B * 1000 >= 50;
+    const cl = AC ? E.acList([r.name]).filter(x => x.over >= 50).slice(0, rows.length >= 5 ? 1 : 2) : [];
+    const kd = E.kpDept(r.name);
+    const dn = kd ? kd.down.map(x => x.k) : [], up = kd ? kd.up.map(x => x.k) : [];
+    h += `<tr class="${over ? 'ng' : ''}"><td>${esc(r.name)}</td><td class="r"><b class="${over ? 'bad' : 'good'}">${pc('B', r.R.B)}</b></td><td class="r">${over ? `<b class="bad">−${yen(r.O.B)}</b>` : '<span class="good">✓ 上限内</span>'}</td>
+      <td>${cl.length ? cl.map(x => `${esc(x.k)} ${isFinite(x.rate) ? x.rate.toFixed(1) + '%' : '売上なし'}`).join('・') : '<span class="na">─</span>'}</td>
+      <td>${dn.length ? `<span class="bad">下げる：${dn.map(esc).join('・')}</span>` : ''}${dn.length && up.length ? '<br>' : ''}${up.length ? `上げてよい：${up.map(esc).join('・')}` : ''}${!dn.length && !up.length ? '<span class="na">─</span>' : ''}</td></tr>`;
+  });
+  return `<div class="keep">${h}</tbody></table></div>`;   // 見出しと表を はなさない
+}
+
+// ---------- 4. 後方面 ----------
+function backSec(rows) {
+  let h = `<div class="keep"><h2>4. 後方面<small>お金・レジ・棚卸</small></h2><h3>ワーニング（入金差額・レジ誤差・返金・中止キー）</h3>`;
+  const Wd = E.WARN, names = rows.map(r => r.name);
+  if (!Wd || !Wd.stores || !Array.isArray(Wd.days)) h += `<div class="nodata">ワーニングのデータがありません。</div>`;
+  else {
+    const ns = names.filter(n => Wd.stores[n]);
+    const hits = [];
+    ns.forEach(n => {
+      const s = Wd.stores[n];
+      if (Wd.prev && Wd.prev[n]) hits.push({n, d: null, it: KH_ITEMS[0], v: Wd.prev[n]});
+      KH_ITEMS.forEach(it => (s.d || []).forEach((d, i) => { const v = (s[it.k] || [])[i]; if (it.hit(v)) hits.push({n, d, it, v}); }));
+    });
+    hits.sort((a, b) => KH_ITEMS.indexOf(a.it) - KH_ITEMS.indexOf(b.it) || (b.d || '').localeCompare(a.d || ''));
+    const days = Wd.days, span = days.length ? (days.length > 1 ? `${khMd(days[0])}〜${khMd(days[days.length - 1])}` : khMd(days[0])) : '─';
+    h += `<p class="note">本部のワーニングレポート・${esc(Wd.asof)}時点（${esc(span)}・1日ごと）。線：${KH_ITEMS.map(it => `${it.n} ${it.line}`).join('・')}</p>`;
+    if (!ns.length) h += `<div class="nodata">この担当の店のデータがありません。</div>`;
+    else if (!hits.length) h += `<p class="okline">✓ なし（${ns.length > 1 ? ns.length + '店とも ' : ''}線をこえた日はありません）</p>`;
+    else h += `<table><thead><tr><th>店</th><th>項目</th><th>日付</th><th>数字</th><th>線</th></tr></thead><tbody>${hits.map(x => `<tr class="ng"><td>${esc(x.n)}</td><td>${esc(x.it.n)}</td><td class="c">${x.d ? khMd(x.d) : '前の月の分'}</td>
+      <td class="r bad"><b>${khNum(x.v, x.it.u, x.it.k !== 'ref' && x.it.k !== 'stop')}</b>${x.it.k === 'dep' ? `<small>${x.v < 0 ? 'お金が少ない' : 'お金が多い'}</small>` : ''}</td><td>${esc(x.it.line)}</td></tr>`).join('')}</tbody></table>`;
+    const nopay = [];
+    ns.forEach(n => { const s = Wd.stores[n]; (s.d || []).forEach((d, i) => { if ((s.yo || [])[i] > 0 && !(s.in || [])[i]) nopay.push(`${n}（${khMd(d)}）`); }); });
+    if (nopay.length) h += `<p class="note">まだ銀行に入金されていない日：${nopay.map(esc).join('・')}。入金差額は次のレポートで確かめます。</p>`;
+  }
+  h += `</div><div class="keep"><h3>棚卸ロス</h3>`;   // 棚卸は 見出しから最後まで 1つのかたまり（ページで分けない）
+  const T = E.TANA, R = E.TN_RULE;
+  if (!T || !T.stores || typeof E.tnRow !== 'function' || !R) return h + `<div class="nodata">棚卸のデータがありません。</div></div>`;
+  const tr = names.filter(n => Object.prototype.hasOwnProperty.call(T.stores, n)).map(n => E.tnRow(n)).filter(Boolean).sort((a, b) => Math.abs(b.cur) - Math.abs(a.cur));
+  if (!tr.length) return h + `<div class="nodata">この担当の店の棚卸データがありません。</div></div>`;
+  h += `<p class="note">本部の定期棚卸実績レポート・${esc(T.asof)}時点・店ごとに一番新しい棚卸。＋＝ロス（足りない）・−＝逆ロス（多い）。対策書の線＝ロス${R.loss / 10000}万円／逆ロス${R.rev / 10000}万円／1部門${R.dept / 10000}万円 以上。</p>
+    <table><thead><tr><th>店</th><th style="white-space:nowrap">棚卸の日</th><th>ロス<small>万円</small></th><th>1か月<small>万円</small></th><th style="white-space:nowrap">対策書<small>の線</small></th><th>見ること<small>次の棚卸は 前回から${R.cycle}日後のめやす</small></th></tr></thead><tbody>`;
+  // ロスが小さく（10万円未満）しるしの無い店は 表に入れず 1行にまとめる（ページを3枚に収めるため）
+  const small = tr.filter(r => !r.over && !r.back && !r.ret && !r.swing.length && Math.abs(r.cur) < 100000);
+  const big = tr.filter(r => !small.includes(r));
+  big.forEach(r => {
+    // 見ること：profit.html の tnDo と同じ判定（tnRow の over・back・ret・swing・streak・high）を 短く
+    const nm = x => esc(String(x.n).replace(/\s+/g, ''));
+    const todo = [];
+    if (r.over) todo.push(`<b class="bad">対策書の対象</b>（${r.why.map(esc).join('／')}）。次の月の20日までに支店長へ`);
+    if (r.back) todo.push(`次の棚卸で <b>${tnMan(r.back).replace('＋', '')}万円が逆ロスで戻る見こみ</b>`);
+    if (r.ret) todo.push(`逆ロスの ${tnMan(-r.fu).replace('＋', '')}万円は 前回の調整の戻し`);
+    if (r.swing.length) todo.push(`数えもれの疑い：${r.swing.map(nm).join('・')}`);
+    if (r.streak.length) todo.push(`つづけてロス：${r.streak.slice(0, 3).map(x => `${nm(x)}（${x.run}回）`).join('・')}`);
+    if (r.high.length) todo.push(`ロス率が高い：${r.high.slice(0, 2).map(x => `${nm(x)} ${x.rate.toFixed(1)}%`).join('・')}`);
+    h += `<tr class="${r.over ? 'ng' : ''}"><td>${esc(r.name)}</td><td class="c">${tnMd(r.s.d[r.L])}</td><td class="r ${r.cur > 0 ? 'bad' : 'good'}"><b>${tnMan(r.cur)}</b></td><td class="r">${r.mon == null ? '─' : tnMan(r.mon)}</td>
+      <td class="c" style="white-space:nowrap">${r.over ? '<b class="bad">こえた</b>' : '<span class="good">中</span>'}</td>
+      <td class="tn">${todo.length ? todo.slice(0, r.over ? 3 : 1).join('<br>') : '<span class="good">✓ 大きな動きはありません</span>'}</td></tr>`;
+  });
+  h += `</tbody></table>`;
+  if (small.length) h += `<p class="note">ロスが10万円より小さく、しるしの無い店：${small.map(r => `${esc(r.name)}（${tnMd(r.s.d[r.L])}・${tnMan(r.cur)}万円）`).join('・')}</p>`;
+  return (big.length ? h : h.replace(/<table><thead><tr><th>店<\/th><th[^>]*>棚卸の日[\s\S]*<\/tbody><\/table>/, '')) + `</div>`;
+}
+
+// ---------- 5. 書きこむ欄 ----------
+function memoSec() {
+  const box = (t, sub, n) => `<div class="memo"><div class="mh">${t}${sub ? `<small>${sub}</small>` : ''}</div><div class="ml">${'<div></div>'.repeat(n)}</div></div>`;
+  return `<div class="keep"><h2>5. 書きこむ欄</h2>
+    ${box('今週 決めたこと', 'だれが・何を・いつまでに', 3)}</div><div class="two">
+    ${box('先週 決めたことの結果', 'できた／できなかった・なぜ', 3)}
+    ${box('SCからの相談', '', 3)}</div>`;
+}
+
+// ---------- 1ページ目の要点 ----------
+function keySec(rows, S) {
+  const ng = rows.filter(r => r.p.diff < 0);
+  const cuts = rows.filter(r => firstDo(r).cut).sort((a, b) => b.o - a.o);
+  const items = [];
+  const YA = yoyAgg(rows), YT = YA || (rows.length === 1 && rows[0].p.yoy > 0 ? {yoy: rows[0].p.yoy, bud: rows[0].p.yoyBudget} : null);
+  items.push(`<b>利益：</b>着地 ${man(S.land)}万円・予算との差 <b class="${S.diff < 0 ? 'bad' : 'good'}">${sgMan(S.diff)}万円</b>（${S.bud ? (S.land / S.bud * 100).toFixed(0) : '─'}%）。売上 前年比 ${YT ? `<b class="${YT.bud != null && YT.yoy < YT.bud ? 'bad' : 'good'}">${YT.yoy.toFixed(1)}%</b>（予算 ${YT.bud != null ? YT.bud.toFixed(1) + '%' : '─'}）` : '─'}。<span style="white-space:nowrap">届いている店 ${rows.length - ng.length}／${rows.length}</span>`);
+  try {   // 売上のチャンス・年末催事（データが無い時は 出さない）
+    if (E.CHANCE && E.CHANCE.stores) { const A = chAgg(rows), man1 = v => (v > 0 ? '＋' : v < 0 ? '−' : '±') + (Math.abs(v) / 10000).toFixed(1) + '万円';
+      if (A.n && A.drops.length) items.push(`<b>売上のチャンス：</b>${A.drops.slice(0, 2).map(x => `${esc(x.n)} <b class="bad">${man1(x.d)}</b>`).join('・')}（${chMonth()}・去年とくらべて・1日）`); }
+    const N = E.NENMATSU, names = rows.map(r => r.name);
+    if (N && N.items) { const ck = N.items.find(x => x.key === 'cake'), os = N.items.find(x => x.key === 'osechi');
+      if (ck) { const a = nenAgg(ck, names), p = nenPct(a), b = os ? nenAgg(os, names) : null;
+        if (a.n) items.push(`<b>年末催事：</b>ケーキ ${a.q}／${Math.round(a.tq)}個（<b class="${p != null && p < 100 ? 'bad' : 'good'}">${p != null ? p + '%' : '─'}</b>）${b && b.n ? `・おせち ${b.q}／${Math.round(b.tq)}個` : ''}`); } }
+  } catch (e) { console.error(e); }
+  items.push(`<b>営業：</b>売変率 <b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）。${cuts.length ? cuts.slice(0, 2).map(r => `${esc(r.name)}は ${E.NW_LAB[topKey(r)]}（1日 −${yen(r.o)}）`).join('・') : 'へらす指示が出ている店は なし'}`);
+  const K = E.KPI;
+  if (K && K.stores) {
+    const kr = K.stores.map(s => E.kpRow(s)).filter(r => rows.some(x => x.name === r.name));
+    if (kr.length) { const A = E.kpAgg(kr); items.push(`<b>KPI：</b>クリア ${A.ok}／${A.n}店（${esc(K.week)}の週のデータ）`); }
+  }
+  // 宣言
+  if (!DS.loaded) items.push(`<b>宣言：</b><b class="bad">宣言を読めませんでした（${hm(DS.at)}）</b>`);
+  else {
+    const D = declStat(rows), Wk = D.Wk, nd = BD_DUE(Wk.nextMon), kd = KD_DUE(Wk.thisMon);
+    const c = (a, b) => `<b class="${a < b ? 'bad' : 'good'}">${a}／${b}店</b>`;
+    items.push(`<b>宣言：</b>売変 来週 ${c(D.bdNext, rows.length)}・今週 ${c(D.bdThis, rows.length)}（期限 ${ymdLab(nd)}${Wk.today > nd && D.bdNext < rows.length ? '・すぎた' : ''}）・KPI ${D.kr.length ? c(D.kd, D.kr.length) : '─'}（期限 ${ymdLab(kd)}${Wk.today > kd && D.kd < D.kr.length ? '・すぎた' : ''}）`);
+  }
+  // 後方
+  const Wd = E.WARN; let wn = null;
+  if (Wd && Wd.stores) {
+    wn = 0; const st = new Set();
+    rows.forEach(r => { const s = Wd.stores[r.name]; if (!s) return; if (Wd.prev && Wd.prev[r.name]) { wn++; st.add(r.name); }
+      KH_ITEMS.forEach(it => (s.d || []).forEach((d, i) => { if (it.hit((s[it.k] || [])[i])) { wn++; st.add(r.name); } })); });
+    wn = {n: wn, st: [...st]};
+  }
+  let tn = null;
+  if (E.TANA && E.TANA.stores && E.tnRow) tn = rows.filter(r => E.TANA.stores[r.name]).map(r => E.tnRow(r.name)).filter(x => x && x.over).map(x => x.name);
+  items.push(`<b>後方：</b>${wn == null ? 'ワーニングのデータなし' : wn.n ? `<b class="bad">要注意 ${wn.n}件</b>（${wn.st.map(esc).join('・')}）` : '<span class="good">ワーニング なし</span>'}。${tn == null ? '棚卸のデータなし' : tn.length ? `棚卸 対策書の線をこえた店：<b class="bad">${tn.map(esc).join('・')}</b>` : '棚卸は 対策書の線の中'}`);
+  return `<div class="box key"><div class="t">今日の要点</div><ul>${items.map(x => `<li>${x}</li>`).join('')}</ul></div>`
+    + `<div class="g2">${chartBox('予算との差', '店利益の着地−予算・万円', diffChart(rows, 93))}${chartBox('売上 前年比', '棒＝実績・灰色のたて線＝予算', yoyChart(rows, 93))}</div>`;
+}
+
+function render() {
+  if (!SEL) return picker();
+  if (!areas().includes(SEL)) { $('#app').innerHTML = `<div class="err">「${esc(SEL)}」の資料は作れません。</div><div class="pick">${areas().map(s => `<a href="?sc=${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div>`; return done('ERROR｜SCが見つかりません'); }
+  const rows = allRows().filter(r => inSC(r.sc, SEL));
+  if (!rows.length) { $('#app').innerHTML = `<div class="nodata">${esc(SEL)}の店がありません。</div>`; return done('ERROR｜店なし'); }
+  const S = summary(rows), P = prevInfo(rows);
+  const asc = [...new Set(rows.map(r => r.sc).filter(s => s !== SEL))];
+  let h = `<h1>1on1 資料｜${esc(SEL)}｜${todayLab()}｜数字は ${esc(E.CUR_LABEL.month)} ${esc(E.CUR_LABEL.date)}</h1>
+    <p class="sub" style="margin-bottom:2mm">担当の店（${rows.length}店）：${rows.map(r => esc(r.name) + (r.sc !== SEL ? `（${esc(r.sc)}）` : '')).join('・')}<br><span style="font-size:9pt">数字は 店利益ダッシュボードと同じデータ・同じ計算。PL（店利益）は万円、店の指標は売価。</span></p>`;
+  const parts = [
+    () => keySec(rows, S), () => profitSec(rows, S, P), () => kpiSec(rows), () => salesSec(rows, S), () => backSec(rows), () => memoSec(),
+  ];
+  parts.forEach((f, i) => { try { h += f(); } catch (e) { console.error(e); h += `<div class="nodata">この章を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; } });
+
+  $('#app').innerHTML = h;
+  // NaN / undefined が出ていないか（出ていたら タイトルで知らせる）
+  const bad = /NaN|undefined|Infinity/.test($('#app').textContent);
+  done((bad ? 'WARN｜' : 'READY｜') + SEL + (DS.loaded ? '' : '｜DECL_NG'));
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
