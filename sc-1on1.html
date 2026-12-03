@@ -95,6 +95,7 @@ svg.ch { display: block; overflow: visible; }
 .g2 { display: grid; grid-template-columns: 93mm 93mm; gap: 4mm; break-inside: avoid; page-break-inside: avoid; }
 .g32 { display: grid; grid-template-columns: 110mm 77mm; gap: 3mm; break-inside: avoid; page-break-inside: avoid; }
 .keep { break-inside: avoid; page-break-inside: avoid; }
+p.note { break-before: avoid; page-break-before: avoid; }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .pick a { display: inline-block; min-height: 44px; padding: 12px 18px; border: 1.5px solid #111; border-radius: 8px; color: #111; text-decoration: none; font-weight: 700; font-size: 15px; }
 .err { padding: 20px; border: 2px solid #b71c1c; color: #b71c1c; }
@@ -583,7 +584,6 @@ function profitSec(rows, S, P) {
     <table class="st"><colgroup><col style="width:21%"><col style="width:10%"><col style="width:9.5%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:7.5%"></colgroup><thead><tr><th>店<small>担当</small></th><th>日販<small>1日・円</small></th><th>日販の差<small>${P ? esc(P.date.replace('時点', '')) + 'より' : '先週より'}</small></th><th>前年比<small>実績</small></th><th>前年比<small>予算</small></th><th>差<small>pt</small></th><th>荒利益<small>見込み</small></th><th>荒利益<small>予算</small></th><th>差<small>万円</small></th><th>荒利率<small>実績</small></th><th>荒利率<small>予算</small></th></tr></thead><tbody>${sl}
     ${S.n > 1 ? `<tr class="tot"><td>合計（${S.n}店）</td><td class="r">${Math.round(S.N * 1000).toLocaleString()}</td><td class="r">─</td>${yoyCells(YA ? YA.yoy : null, YA ? YA.bud : null)}${GA ? gpCells(GA.gpa, GA.gpb, GA.m, GA.mb) : '<td class="r">─</td>'.repeat(5)}</tr>` : ''}</tbody></table>
     <p class="note" style="margin-bottom:1mm">前年比＝去年の同じ時期とくらべた売上（日販）。100%より上なら 去年より多い。合計は 日販の合計で くらべる${rows.some(r => NEW_STORES.includes(r.name)) ? `（＊${NEW_STORES.join('・')}は 新店で 去年が無いので 合計に入れない）` : ''}。</p>`;
-  try { h += growPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
   return h;
 }
 
@@ -721,7 +721,7 @@ function growPart(rows) {
 // ---------- 2. KPI ----------
 function kpiSec(rows) {
   const K = E.KPI;
-  let h = `<h2>2. KPIの進捗<small>全力チャレンジ実行プラン（本部の集計）</small></h2>`;
+  let h = `<h3>KPIの進捗<small>全力チャレンジ実行プラン（本部の集計）</small></h3>`;
   if (!K || !K.stores) return h + `<div class="nodata">KPIのデータがありません。</div>`;
   const names = rows.map(r => r.name);
   const kr = K.stores.map(s => E.kpRow(s)).filter(r => inSC(r.sc, SEL) || names.includes(r.name)).sort((a, b) => a.rate - b.rate);
@@ -740,7 +740,9 @@ function kpiSec(rows) {
 
 // ---------- 3. 営業面 ----------
 function salesSec(rows, S) {
-  let h = `<div class="keep"><h2>3. 営業面<small>値引・廃棄（売価）</small></h2>
+  let h = `<h2>2. 営業面<small>売上のチャンス・年末催事・値引と廃棄・宣言・厨房・AICO・KPI</small></h2>`;
+  try { h += growPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
+  h += `<div class="keep"><h3>値引・廃棄<small>売変率・売価</small></h3>
     <p class="line">売変率（値引＋廃棄）<b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）・1日 ${man(S.V, 1)}万円。
     上限まで下げると 1日 <b class="${S.O * 1000 >= 50 ? 'bad' : 'good'}">−${yen(S.O)}</b> → 店利益 月 <b class="good">+${man(S.EF)}万円</b>。</p>
     ${(() => { const tr = trendChart(rows, S, 77);
@@ -757,7 +759,7 @@ function salesSec(rows, S) {
       <td><b class="${fd.cut ? 'bad' : 'good'}">${esc(fd.txt)}</b>${fd.sub ? `<div class="do">${esc(fd.sub)}</div>` : ''}</td></tr>`;
   });
   h += `</tbody></table><p class="note">上限＝${E.NW_KEYS.map(k => `${E.NW_LAB[k]} ${pc(k, E.nwCap(k))}`).join('・')}。店の予算の中の店は「今のまま」。</p></div>`;
-  h += baihenDeclPart(rows) + kitchenPart(rows) + aicoPart(rows);
+  h += baihenDeclPart(rows) + kitchenPart(rows) + aicoPart(rows) + kpiSec(rows);
   return h;
 }
 function kitchenPart(rows) {
@@ -809,7 +811,7 @@ function kitchenPart(rows) {
 
 // ---------- 4. 後方面 ----------
 function backSec(rows) {
-  let h = `<div class="keep"><h2>4. 後方面<small>お金・レジ・棚卸</small></h2><h3>ワーニング（入金差額・レジ誤差・返金・中止キー）</h3>`;
+  let h = `<div class="keep"><h2>3. 後方面<small>お金・レジ・棚卸</small></h2><h3>ワーニング（入金差額・レジ誤差・返金・中止キー）</h3>`;
   const Wd = E.WARN, names = rows.map(r => r.name);
   if (!Wd || !Wd.stores || !Array.isArray(Wd.days)) h += `<div class="nodata">ワーニングのデータがありません。</div>`;
   else {
@@ -860,13 +862,13 @@ function backSec(rows) {
   return (big.length ? h : h.replace(/<table><thead><tr><th>店<\/th><th[^>]*>棚卸の日[\s\S]*<\/tbody><\/table>/, '')) + `</div>`;
 }
 
-// ---------- 5. 書きこむ欄 ----------
+// ---------- 4. 書きこむ欄 ----------
 function memoSec() {
   const box = (t, sub, n) => `<div class="memo"><div class="mh">${t}${sub ? `<small>${sub}</small>` : ''}</div><div class="ml">${'<div></div>'.repeat(n)}</div></div>`;
-  return `<div class="keep"><h2>5. 書きこむ欄</h2>
-    ${box('今週 決めたこと', 'だれが・何を・いつまでに', 3)}</div><div class="two">
+  return `<div class="keep"><h2>4. 書きこむ欄</h2>
+    ${box('今週 決めたこと', 'だれが・何を・いつまでに', 3)}<div class="two">
     ${box('先週 決めたことの結果', 'できた／できなかった・なぜ', 3)}
-    ${box('SCからの相談', '', 3)}</div>`;
+    ${box('SCからの相談', '', 3)}</div></div>`;
 }
 
 // ---------- 1ページ目の要点 ----------
@@ -922,7 +924,7 @@ function render() {
   let h = `<h1>1on1 資料｜${esc(SEL)}｜${todayLab()}｜数字は ${esc(E.CUR_LABEL.month)} ${esc(E.CUR_LABEL.date)}</h1>
     <p class="sub" style="margin-bottom:2mm">担当の店（${rows.length}店）：${rows.map(r => esc(r.name) + (r.sc !== SEL ? `（${esc(r.sc)}）` : '')).join('・')}<br><span style="font-size:9pt">数字は 店利益ダッシュボードと同じデータ・同じ計算。PL（店利益）は万円、店の指標は売価。</span></p>`;
   const parts = [
-    () => keySec(rows, S), () => profitSec(rows, S, P), () => kpiSec(rows), () => salesSec(rows, S), () => backSec(rows), () => memoSec(),
+    () => keySec(rows, S), () => profitSec(rows, S, P), () => salesSec(rows, S), () => backSec(rows), () => memoSec(),
   ];
   parts.forEach((f, i) => { try { h += f(); } catch (e) { console.error(e); h += `<div class="nodata">この章を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; } });
 
