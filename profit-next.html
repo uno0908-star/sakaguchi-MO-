@@ -474,6 +474,12 @@ button.kw-r{min-height:44px} button.kw-r:hover{background:rgba(127,127,127,.08)}
   .kw-r{font-size:13px;grid-template-columns:minmax(0,7.4em) minmax(0,1fr) 6em;gap:0 8px;padding:2px}
   .kw-n{font-size:13px}.kw-v{font-size:12.5px}
 }
+/* 催事→FF（saijiFfHtml）：FFの 実績÷目標。線＝100%。線グラフは SVG（viewBox） */
+.sf-svg{display:block;width:100%;max-width:860px;height:auto;margin:6px auto 0}
+.sf-svg text{font-family:inherit;fill:var(--fg2);font-variant-numeric:tabular-nums}
+.sf-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;font-weight:700;margin-top:14px}
+.sf-flow span{background:var(--ghost);border-radius:12px;padding:8px 12px}.sf-flow span small{display:block;font-size:12px;font-weight:500;color:var(--fg2)}
+.sf-flow b{color:var(--fg2);font-weight:700}
 /* 催事（saijiHtml）：店ごとの 進み具合。棒の右はし＝150%・線＝100%。せまい画面は 棒を 名前の下へ */
 .sj-r{grid-template-columns:minmax(0,10em) minmax(0,1fr) 10.5em}
 .sj-b::before{content:"";position:absolute;left:0;right:0;top:7px;height:14px;border-radius:0 4px 4px 0;background:var(--ghost);opacity:.5}
@@ -748,7 +754,7 @@ const VIEWS = [
   ['top', 'ひと目', []],
   ['profit', '店利益', [['profit', '予算との差'], ['stores', '店ごと'], ['trend', '前週対比'], ['path', '6月まで']]],
   ['cut', '値引・廃棄', [['cut', 'へらす額'], ['goal', '12月から'], ['waste', '店×指標'], ['baihen', '売変の宣言']]],
-  ['saiji', '催事・厨房ほか', [['saiji', '催事'], ['kitchen', '厨房'], ['delivery', 'デリバリー'], ['kpi', 'KPI・AICO'], ['tana', '棚卸ロス']]],
+  ['saiji', '催事・厨房ほか', [['saiji', '催事'], ['saijiff', '催事→FF'], ['kitchen', '厨房'], ['delivery', 'デリバリー'], ['kpi', 'KPI・AICO'], ['tana', '棚卸ロス']]],
   ['kouhou', '後方', [['kouhou', '要注意']]],
 ];
 const VIEW_OF = {};   // 章の id → ビューのキー。前の画面の #now・#hero は「ひと目」へ
@@ -792,7 +798,7 @@ function boot() {
         bdPlan, bdNow, bdWeeks, bdDecl, bdWeekActual, bdLoad, bdYen, bdWeekLab, BD, BD_GAS, bdAdd, bdYmd,
         KPI: typeof KPI !== 'undefined' ? KPI : null, kpRow, kpAgg, kpItemStat, kpGo, KP_DO, KP_ACT, kpDept,
         acList, AC, KITCHEN_START, KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, TANPIN: typeof TANPIN !== 'undefined' ? TANPIN : null,
-        KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null, SAIJI: typeof SAIJI !== 'undefined' ? SAIJI : null,
+        KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null, SAIJI: typeof SAIJI !== 'undefined' ? SAIJI : null, SAIJI_FF: typeof SAIJI_FF !== 'undefined' ? SAIJI_FF : null,
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null,
         WARN: typeof WARN !== 'undefined' ? WARN : null})`);
@@ -861,7 +867,7 @@ function renderAll(first) {
     top: [topHtml(rows, S, path)],
     profit: [profitHtml(rows, S), storesHtml(rows), trendHtml(rows), pathHtml(path)],
     cut: [cutHtml(rows, S), goalHtml(rows), wasteHtml(rows, S), baihenWrap()],
-    saiji: [saijiHtml(rows), kitchenHtml(), deliveryHtml(), kpiHtml(rows), tanaHtml()],
+    saiji: [saijiHtml(rows), saijiFfHtml(rows), kitchenHtml(), deliveryHtml(), kpiHtml(rows), tanaHtml()],
     kouhou: [kouhouHtml()],
   };
   if (first) VIEW = VIEW_OF[location.hash.slice(1)] || 'top';
@@ -1235,6 +1241,129 @@ function saijiHtml(rows) {
     <h3 class="h3 rv">3つの催事の まとめ<small>${esc(who())}・押すと その催事に かわります</small></h3>
     <div class="chart vz rv sj-sum" role="group" aria-label="3つの催事の まとめ">${sum3}</div>
     <p class="note rv">数字は 本部の「目標差異」の表（吹田支店）。獲得高＝予約・販売の金額（円）。目標高が 0円の店は「目標なし」。昨年＝昨年の販売数・販売高。${SJ_DUE.cake && SJ_DUE.osechi ? '期限：ケーキの 早期予約は 12/1 まで・おせちの 早期の値引と 宅配は 12/10 まで。' : ''}</p>
+  </div></section>`;
+}
+
+// ---------- 催事の不足を FFで取り返す（2026-12-07・神田さん依頼） ----------
+//   数字は profit.html の SAIJI_FF（build_saiji_ff.py）。計算は そちらだけ（ここは 足し算と 見せ方だけ）。
+//   催事の不足＝去年の販売高 − 今の獲得高 → ×荒利率（rate）＝荒利のマイナス（gross）→ ×（1−チャージ charge）＝店利益への影響（profit）
+//   → ÷（FFの荒利率 ×（1−チャージ））＝FFで足す売上（add・期間の合計）
+//   FFの目標（1日）＝去年の同じ日のFF売上 ＋ add ÷ 期間の日数。実績は ffDays 日分（ffKind: daily＝日ごと／avg＝月の平均）
+function sfCalc(rows) {
+  const F = E.SAIJI_FF; if (!F || !F.stores) return null;
+  const N = F.days.length, k = Math.min(F.ffDays || 0, N);
+  const sum = (a, n) => a.slice(0, n).reduce((x, y) => x + y, 0);
+  const st = rows.filter(r => F.stores[r.name]).map(r => {
+    const x = F.stores[r.name], has = k > 0 && x.ty && x.ty.length >= k;
+    const lyK = sum(x.ly, k), tyK = has ? sum(x.ty, k) : 0, tgK = lyK + x.add * k / N;
+    return {n: r.name, sc: r.sc, x, has, lyK, tyK, tgK, lyAll: sum(x.ly, N), tgAll: sum(x.ly, N) + x.add,
+      p: has && tgK > 0 ? tyK / tgK * 100 : null, gapDay: has ? (tyK - tgK) / k : null};
+  });
+  const T = {short: 0, gross: 0, profit: 0, add: 0, lastY: 0, getY: 0, lyK: 0, tyK: 0, tgK: 0, lyAll: 0, tgAll: 0, nHas: 0};
+  st.forEach(o => { T.short += o.x.short; T.gross += o.x.gross || 0; T.profit += o.x.profit; T.add += o.x.add; T.lastY += o.x.lastY; T.getY += o.x.getY;
+    T.lyAll += o.lyAll; T.tgAll += o.tgAll; if (o.has) { T.lyK += o.lyK; T.tyK += o.tyK; T.tgK += o.tgK; T.nHas++; } });
+  // 日ごとの 積み上げ（全店の足し算）
+  const cum = {ly: [], tg: [], ty: []}; let a = 0, b = 0, c = 0;
+  for (let d = 0; d < N; d++) {
+    st.forEach(o => { if (k && !o.has) return; a += o.x.ly[d] || 0; b += (o.x.ly[d] || 0) + o.x.add / N; if (d < k) c += o.x.ty[d] || 0; });
+    cum.ly.push(a); cum.tg.push(b); if (d < k) cum.ty.push(c);
+  }
+  return {F, N, k, st, T, cum};
+}
+function sfLine(C) {
+  // 日ごと：棒＝今年の FF売上（緑＝目標より上・赤＝下）／点線＝目標／灰色の線＝去年
+  const {F, N, k, cum} = C, nar = matchMedia('(max-width:739px)').matches;
+  const dl = a => a.map((v, d) => v - (d ? a[d - 1] : 0));
+  const ly = dl(cum.ly), tg = dl(cum.tg), ty = dl(cum.ty);
+  const W = nar ? 360 : 860, H = nar ? 250 : 330, fs = nar ? 10.5 : 12.5, L = nar ? 34 : 48, R = nar ? 6 : 12, Tp = 14, B = nar ? 24 : 28;
+  const mx = Math.max(...tg, ...ly, ...ty) * 1.06 || 1, bw = (W - L - R) / N;
+  const X = d => L + bw * (d + .5), Y = v => Tp + (H - Tp - B) * (1 - v / mx);
+  const m = mx / 10000, step = m > 400 ? 100 : m > 160 ? 50 : m > 80 ? 20 : m > 40 ? 10 : m > 16 ? 5 : m > 8 ? 2 : 1;
+  let g = '';
+  for (let v = 0; v <= m; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v * 10000).toFixed(1)}" y2="${Y(v * 10000).toFixed(1)}" stroke="var(--line)"/><text x="${L - 5}" y="${(Y(v * 10000) + fs * .35).toFixed(1)}" text-anchor="end" font-size="${fs}">${v.toLocaleString()}</text>`;
+  const tick = F.days.map((s, d) => (d === 0 || (d + 1) % 5 === 0 || d === N - 1) && d !== N - 2 ? `<text x="${X(d).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="${fs}">${esc(s)}</text>` : '').join('');
+  const bars = ty.map((v, d) => `<rect x="${(X(d) - bw * .34).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${Math.max(0, Y(0) - Y(v)).toFixed(1)}" rx="2" fill="${v >= tg[d] ? 'var(--good)' : 'var(--bad)'}"><title>${esc(`${F.days[d]} 今年 ${sjYen(v)}／目標 ${sjYen(tg[d])}（${v >= tg[d] ? '+' : '−'}${sjYen(Math.abs(v - tg[d]))}）`)}</title></rect>`).join('');
+  const stepLine = a => a.map((v, d) => `${d ? 'L' : 'M'}${(X(d) - bw / 2).toFixed(1)} ${Y(v).toFixed(1)}L${(X(d) + bw / 2).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+  const line = a => a.map((v, d) => `${d ? 'L' : 'M'}${X(d).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+  const lab = `${F.days[0]}〜${F.days[N - 1]} の 日ごとの FF売上（万円）。` + (k ? ty.map((v, d) => `${F.days[d]} 今年 ${sjAmt(v)}・目標 ${sjAmt(tg[d])}`).join('、') : '今年の数字は まだ ありません');
+  return `<svg class="sf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(lab)}">${g}${tick}${bars}
+    <path d="${line(ly)}" fill="none" stroke="var(--fg3)" stroke-width="1.5" opacity=".75"/>
+    <path d="${stepLine(tg)}" fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="5 3"/></svg>`;
+}
+function saijiFfHtml(rows) {
+  const C = sfCalc(rows); if (!C) return '';
+  const {F, N, k, st, T} = C;
+  const sg = v => (v >= 0 ? '+' : '−') + sjAmt(Math.abs(v));
+  const ok = k > 0 && T.nHas > 0 && T.tgK > 0, pT = ok ? T.tyK / T.tgK * 100 : null, gapT = T.tyK - T.tgK, restDays = N - k;
+  const noData = st.length - T.nHas;
+  const needDay = restDays > 0 && !noData ? (T.tgAll - T.tyK) / restDays : null;   // のこりの日に 1日いくら要るか
+  const lyRest = restDays > 0 ? (T.lyAll - T.lyK) / restDays : null;
+  const period = `${F.days[0]}〜${F.days[N - 1]}`, rt = Math.round(F.rate * 100), keep = Math.round((1 - (F.charge || 0)) * 100), ch = 100 - keep;
+  const kindNote = F.ffKind === 'daily' ? `FFは ${F.ffAsof} まで（日ごと）` : F.ffKind === 'avg' ? `FFは ${F.ffAsof} まで（12月の 1日平均。日ごとの数字が 来たら 線が 日ごとに なります）` : 'FFの 今年の数字は まだ ありません';
+  const P = v => (Math.max(0, Math.min(v, SJ_CAP)) / SJ_CAP * 100).toFixed(2);
+  const col = p => p >= 100 ? 'var(--good)' : 'var(--bad)';
+  // 流れ
+  const flow = `<div class="sf-flow rv" role="group" aria-label="計算の流れ">
+    <span>${sjAmt(T.short)}<small>催事の 不足（去年 − 今の獲得）</small></span><b>×荒利率 ${rt}%</b>
+    <span>${sjAmt(T.gross)}<small>荒利の マイナス</small></span><b>チャージ ${ch}%を 引く</b>
+    <span>${sjAmt(T.profit)}<small>店利益への 影響</small></span><b>÷（FFの荒利率 × ${keep}%）</b>
+    <span>${sjAmt(T.add)}<small>FFで 足す売上（${period}）</small></span><b>÷${N}日</b>
+    <span>${sjYen(T.add / N)}<small>1日あたり</small></span></div>`;
+  // カード
+  const cards = `<div class="card rv"><div class="tag ${pT == null ? 'warn' : pT >= 100 ? 'good' : 'bad'}">${pT == null ? 'データ待ち' : pT >= 100 ? '目標より 上' : '目標に 届いていない'}</div>
+      <div class="k">FFの売上 ÷ 目標（${k ? esc(F.ffAsof) + ' まで' : '─'}）</div>
+      <div class="big m ${pT == null ? '' : pT >= 100 ? 'good' : 'bad'}">${pT == null ? '─' : `<span class="cu" data-to="${pT}" data-dec="1">${pT.toFixed(1)}</span><small>%</small>`}</div>
+      ${pT == null ? '' : `<div class="bar1" role="img" aria-label="${esc(`目標に対して ${pT.toFixed(1)}%`)}"><i class="grow" style="width:${Math.min(pT, 100).toFixed(2)}%;background:${col(pT)}"></i></div>`}
+      <div class="s">${ok ? `1日 <b>${sjYen(T.tyK / k)}</b>／目標 ${sjYen(T.tgK / k)}<br>去年の同じ日 ${sjYen(T.lyK / k)}（去年の ${(T.lyK > 0 ? T.tyK / T.lyK * 100 : 0).toFixed(0)}%）` : '今年の FFの数字を 入れると 出ます'}</div></div>
+    <div class="card rv" style="--d:80ms"><div class="k">目標との差（1日あたり）</div>
+      <div class="big m ${ok ? (gapT >= 0 ? 'good' : 'bad') : ''}">${ok ? (gapT >= 0 ? '+' : '−') + sjBig(Math.abs(gapT / k)) : '─'}</div>
+      <div class="s">${ok ? `${k}日の合計で <b class="${gapT >= 0 ? 'good' : 'bad'}">${sg(gapT)}</b>` : ''}${needDay != null && ok ? `<br>のこり ${restDays}日は 1日 <b>${sjYen(needDay)}</b> 要る（去年は ${sjYen(lyRest)}）` : ''}</div></div>
+    <div class="card rv" style="--d:160ms"><div class="k">FFで 足す売上（${period}）</div>
+      <div class="big m">${sjBig(T.add)}</div>
+      <div class="s">1日あたり <b>${sjYen(T.add / N)}</b><br>FFの目標（${N}日の合計） ${sjAmt(T.tgAll)}</div></div>
+    <div class="card rv" style="--d:240ms"><div class="k">催事の 不足（去年 − 今の獲得）</div>
+      <div class="big m ${T.short > 0 ? 'bad' : 'good'}">${sjBig(T.short)}</div>
+      <div class="s">荒利 ${sjAmt(T.gross)}（×${rt}%）→ 店利益への影響 <b>${sjAmt(T.profit)}</b>（チャージ ${ch}%の後）<br>催事は ${esc(F.saijiAsof)} の時点・去年 ${sjAmt(T.lastY)}／今 ${sjAmt(T.getY)}<br>去年より 多い店は 0円で 足しています</div></div>`;
+  // 線グラフ（積み上げ）
+  const line = st.length ? `<div class="chart vz rv"><div class="vz-h">日ごとの FF売上と 目標</div><div class="vz-s">${esc(who())}・${period}・万円。棒が 点線（目標）に 届けば 緑、届かなければ 赤</div>
+      <div class="legend"><span><i style="background:var(--good)"></i>今年（目標より 上）</span><span><i style="background:var(--bad)"></i>今年（目標に 届かない）</span><span><i class="mk" style="background:var(--fg)"></i>目標（去年＋足す売上）</span><span><i style="background:var(--fg3);opacity:.75"></i>去年</span></div>
+      ${sfLine(C)}</div>` : '';
+  // 店ごとの棒
+  const ord = st.filter(o => o.p != null).sort((a, b) => a.p - b.p), non = st.filter(o => o.p == null);
+  const row = o => {
+    const ok = o.p >= 100;
+    const tip = `${o.n}（${o.sc}）\nFFの売上 ÷ 目標 ${o.p.toFixed(1)}%\n1日 ${sjYen(o.tyK / k)}／目標 ${sjYen(o.tgK / k)}\n目標との差 1日 ${sg(o.gapDay)}\n去年の同じ日 1日 ${sjYen(o.lyK / k)}\n催事の不足 ${sjYen(o.x.short)} → 店利益への影響 ${sjYen(o.x.profit)} → FFで足す売上 ${sjYen(o.x.add)}（1日 ${sjYen(o.x.add / N)}）`;
+    return `<button type="button" class="kw-r sj-r" data-store="${esc(o.n)}" data-tip="${esc(tip)}" aria-label="${esc(`${o.n} FFの売上は 目標の ${o.p.toFixed(1)}% 目標との差 1日 ${sg(o.gapDay)}`)}">
+      <span class="kw-n">${esc(o.n)}</span>
+      <span class="kw-b sj-b" aria-hidden="true"><i class="e${o.p > SJ_CAP ? ' cut' : ''}" style="left:0;width:${P(o.p)}%;background:${col(o.p)}"></i><em style="left:${P(100)}%"></em></span>
+      <span class="kw-v" style="color:${ok ? 'var(--good)' : 'var(--bad)'}">${o.p.toFixed(1)}%<small>1日 ${sg(o.gapDay)}</small></span></button>`;
+  };
+  const ax = `<div class="kw-r sj-r sj-ax" aria-hidden="true"><span class="kw-n"></span><span class="kw-b sj-b">${[0, 50, 100, 150].map(g => `<span style="left:${P(g)}%">${g}%</span>`).join('')}</span><span class="kw-v"></span></div>`;
+  const reach = ord.filter(o => o.p >= 100).length;
+  const bars = ord.length ? `<div class="chart vz rv"><div class="vz-h">店ごとの FFの進み具合</div><div class="vz-s">${esc(who())}・FFの売上 ÷ 目標（${esc(F.ffAsof)} まで）。低い順。右＝目標との差（1日あたり）。店を押すと その店のこと</div>
+      <div class="legend"><span><i style="background:var(--bad)"></i>目標に 届いていない</span><span><i style="background:var(--good)"></i>目標より 上</span><span><i class="mk" style="background:var(--fg)"></i>目標（100%）</span></div>
+      <div role="group" aria-label="店ごとの FFの進み具合">${ax}${ord.map(row).join('')}</div></div>` : '';
+  // 表
+  let tb = `<table class="ht sm" style="min-width:1220px"><thead><tr><th scope="col">店</th><th scope="col" style="text-align:left">担当</th><th scope="col">催事<small>去年の販売高</small></th><th scope="col">催事<small>今の獲得高</small></th><th scope="col">催事の不足</th><th scope="col">荒利の<small>マイナス</small></th><th scope="col">店利益<small>への影響</small></th><th scope="col">FFの<small>荒利率</small></th><th scope="col">FFで足す<small>売上・合計</small></th><th scope="col">FFの目標<small>1日</small></th><th scope="col">FFの実績<small>1日</small></th><th scope="col">目標との差<small>1日</small></th><th scope="col">実績÷目標</th></tr></thead><tbody>`;
+  [...ord, ...non].forEach(o => {
+    const x = o.x;
+    tb += `<tr data-store="${esc(o.n)}"><td>${tdBtn(o.n)}</td><td style="text-align:left">${esc(o.sc)}</td><td>${sjYen(x.lastY)}</td><td>${sjYen(x.getY)}</td>
+      <td class="${x.short > 0 ? '' : 'tg'}">${x.short > 0 ? sjYen(x.short) : '✓ 去年より上'}</td><td>${sjYen(x.gross || 0)}</td><td>${sjYen(x.profit)}</td><td>${(x.gm * 100).toFixed(1)}%</td><td>${sjYen(x.add)}</td>
+      ${o.p != null ? `<td>${sjYen(o.tgK / k)}</td><td>${sjYen(o.tyK / k)}</td><td class="${o.gapDay >= 0 ? 'tg' : 'tb'}">${sg(o.gapDay)}</td><td class="${o.p >= 100 ? 'tg' : 'tb'}">${o.p.toFixed(1)}%</td>` : `<td>${sjYen((o.lyAll + x.add) / N)}</td><td class="na">─</td><td class="na">─</td><td class="na">─</td>`}</tr>`;
+  });
+  tb += `<tr class="tot" style="cursor:default"><td>${esc(who())}</td><td></td><td>${sjYen(T.lastY)}</td><td>${sjYen(T.getY)}</td><td>${sjYen(T.short)}</td><td>${sjYen(T.gross)}</td><td>${sjYen(T.profit)}</td><td></td><td>${sjYen(T.add)}</td>
+    ${ok ? `<td>${sjYen(T.tgK / k)}</td><td>${sjYen(T.tyK / k)}</td><td>${sg(gapT / k)}</td><td>${pT.toFixed(1)}%</td>` : '<td></td><td></td><td></td><td></td>'}</tr></tbody></table>`;
+  return `<section class="sec" id="saijiff"><div class="wrap">
+    <div class="eyebrow rv">催事 → FF</div>
+    <h2 class="h2 rv" style="--d:60ms">催事の不足を、FFで取り返す。</h2>
+    <p class="lead rv" style="--d:120ms">${esc(who())}（${st.length}店）・催事は ${esc(F.saijiAsof)} の時点・${esc(kindNote)}</p>
+    ${flow}
+    <div class="bento b4">${cards}</div>
+    ${line ? `<h3 class="h3 rv">目標との 開き<small>FFの売上・${period}・日ごと</small></h3>${line}` : ''}
+    <h3 class="h3 rv">店ごとの FFの進み具合<small>${k ? `目標より 上の店 ${reach}／${ord.length}店${noData ? `・今年の数字が 無い店 ${noData}店（合計に 入れていません）` : ''}` : 'データ待ち'}</small></h3>
+    ${bars || '<div class="okbox" style="background:var(--ghost);color:var(--fg)">今年の FFの数字が 入ると 出ます</div>'}
+    <div class="rv"><div class="vz-tl">くわしい数字</div><div class="tw">${tb}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
+    <p class="note rv">計算：催事の不足＝去年の販売高 − 今の獲得高（ケーキ・おせち・パーティーフーズの合計。去年より多ければ 0円）。荒利のマイナス＝不足 × ${rt}%。店利益への影響＝荒利のマイナス − チャージ ${ch}%。FFで足す売上＝店利益への影響 ÷（その店の FFの荒利率 × ${keep}%）。FFの荒利率は 去年12月・廃棄を引いた後。FFの荒利にも 同じチャージが かかります。FFの目標＝去年の同じ日の FF売上 ＋ 足す売上 ÷ ${N}日。催事の予約が ふえると、FFで足す売上は へります。金額は売価。</p>
   </div></section>`;
 }
 
