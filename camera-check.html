@@ -415,6 +415,28 @@ function ownerLogHtml() {
   return `<div class="card"><b>👑 オーナーが 説明しに 行った 記録</b><div class="sub" style="margin:4px 0 8px">いつ・どの店の・だれに。全店で <b>${list.length}人</b>（いま 在籍している 人）。日付は その人に 最後に つけた日です。（3/5）＝5つの うち 3つ 説明した 人</div>
     ${list.length ? `<button class="btn full" style="margin-bottom:8px" onclick="dlOwnerCsv()">⬇ 人ごとの 説明の 記録（CSV）</button>` + body : '<div class="sub">まだ 記録が ありません</div>'}</div>`;
 }
+// 神田さんの 画面だけ：MOTR・SC・ASC・店長が どこまで チェックしたか（2026-12-08）。期間は 上の ボタン（今週・先週・今月・30日）と 同じ
+function checkerLogHtml(from, to, label) {
+  if (!isKanda()) return '';
+  const whoOf = r => r.by || r.who || '';
+  const all = allRecs(minDate(), today()), rs = all.filter(r => r.date >= from && r.date <= to);
+  const last = {}; all.forEach(r => { const w = whoOf(r); if (w && (!last[w] || r.date > last[w])) last[w] = r.date; });
+  const row = (w, home) => { const L = rs.filter(r => whoOf(r) === w), days = [...new Set(L.map(r => r.date))].sort().reverse();
+    const lastTx = last[w] ? `最後 ${md(last[w])}` : '60日 記録なし';
+    if (!L.length) return `<div class="xrow"><b>${esc(w)}</b>　<span class="ng">まだ</span>　<span class="sub">${lastTx}</span></div>`;
+    const sts = new Set(L.map(r => r.store)).size, x = L.filter(hasX).length;
+    const ppl = home ? `${new Set(L.map(r => r.employeeId)).size}／${staffOf(home).length}人` : `のべ ${L.length}人`;
+    const det = days.map(d => { const D = L.filter(r => r.date === d);
+      return `<div style="margin-top:6px"><b>${dayLabel(d)}</b>　${STORES.filter(st => D.some(r => r.store === st)).map(st => { const Q = D.filter(r => r.store === st), qx = Q.filter(hasX).length; return `${esc(st)} ${Q.length}人${qx ? `<span class="ng">（× ${qx}）</span>` : ''}`; }).join('、')}</div>`; }).join('');
+    return `<details class="xrow"><summary style="padding:8px 0;cursor:pointer"><b>${esc(w)}</b>　<span class="ok">${days.length}日</span>${home ? '' : `・${sts}店`}・${ppl}${x ? `・<span class="ng">× ${x}</span>` : ''}　<span class="sub">${lastTx}</span></summary>${det}</details>`; };
+  const known = new Set(), grp = (title, names, homeOf) => `<div style="margin-top:12px;font-weight:800;color:var(--blue)">${title}</div>` + names.map(w => { known.add(w); return row(w, homeOf ? homeOf(w) : ''); }).join('');
+  const staff = USER_GROUPS.filter(g => g[0] !== 'オーナー・管理');
+  let h = staff.map(g => grp(g[0], g[1])).join('') + grp('店長（自分の 店）', STORES.map(st => st + ' 店長'), w => w.replace(/ 店長$/, '')) + grp('管理', ['神田']);
+  const other = [...new Set(all.map(whoOf))].filter(w => w && !known.has(w));
+  if (other.length) h += grp('そのほか', other);
+  const done = [...known].filter(w => w !== '神田' && rs.some(r => whoOf(r) === w)).length, tot = [...known].filter(w => w !== '神田' && !other.includes(w)).length;
+  return `<div class="card"><b>👥 だれが どこまで チェックしたか</b><div class="sub" style="margin:4px 0 2px">${label}（${dayLabel(from)}〜${dayLabel(to)}）に チェックした 人 <b>${done}／${tot}人</b>。名前を おすと 日ごと・店ごとが 出ます。「最後」＝この 60日で 最後に チェックした日</div>${h}</div>`;
+}
 function dlOwnerCsv() {
   const rows = [['店', '従業員番号', '氏名', '区分'].concat(ITEMS.map(itemName)).concat(['説明した数', '説明した日', 'つけた人'])];
   STORES.forEach(s => GROUPS.forEach(([g, label]) => staffOf(s).filter(p => p.kind === g).forEach(p => { const r = orec(s, p.id), n = oN(r);
@@ -453,6 +475,7 @@ function resultHtml() {
         <label>いつまで<input type="date" id="csvTo" value="${S.csvTo || to}" min="${minDate()}" max="${today()}" onchange="S.csvTo=this.value;csvMsg()"></label></div>
       <div id="csvErr" class="ng" style="min-height:20px;font-size:14px;margin:2px 0 6px"></div>
       <div class="tabs" style="margin:0"><button class="btn" onclick="dlCsv('sum')">⬇ 店ごとの まとめ</button><button class="btn" onclick="dlCsv('det')">⬇ 人ごとの 明細</button></div></div>
+    ${checkerLogHtml(from, to, label)}
     ${ownerLogHtml()}
     <div class="card"><b>× が ついた 人</b>${xs.length ? `<button class="btn full" style="margin:8px 0" onclick="copyX(this)">LINE用に コピー</button>` + xl : '<div class="ok" style="margin-top:6px">✓ × は ありません</div>'}</div>`;
 }
