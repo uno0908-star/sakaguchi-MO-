@@ -27,7 +27,7 @@ button,select,input,textarea{font-family:inherit}
 .btn.sm{min-height:44px;font-size:13px;padding:0 10px}
 .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn:disabled{opacity:.5}
-input[type=number],input[type=password],textarea{font-size:16px;padding:10px;border:1.5px solid var(--border);
+input[type=number],input[type=text],input[type=password],textarea{font-size:16px;padding:10px;border:1.5px solid var(--border);
   border-radius:10px;background:#fff;color:var(--text);width:100%}
 .wrap{padding:12px;max-width:760px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
@@ -115,7 +115,7 @@ details.more>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex
     <h2 style="margin-top:14px">② パスコード</h2>
     <input id="pass" type="password" inputmode="text" autocomplete="off" placeholder="人件費 予実と 同じ">
     <div id="loginErr" class="err"></div>
-    <button class="btn pri big" style="margin-top:12px" onclick="doLogin()">入る</button>
+    <button class="btn pri big" style="margin-top:12px" id="btnLogin" onclick="doLogin()">入る</button>
   </div>
 </div>
 
@@ -163,11 +163,23 @@ let ALLOW = [];      // 入力できる店（ab）
 let PL = {};         // ab → {plan:[7], memo, by, at}
 let CFG = Object.assign({}, UP_DEFAULT);
 let OPEN = {};       // 開いている店
+let DIRTY = {};      // 入力して まだ 保存していない店
+let SAVING = {};     // 保存中の店
+let LOADED = '';     // 最後に 読み込んだ 時刻
+let CFG_GOT = false;
+const nowHm = ()=>{const d=new Date();return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 
 // ---------- 通信 ----------
+async function post(body){
+  const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 40000);   // 40秒 返事が 無ければ 打ち切る
+  try{
+    const r = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac.signal});
+    return await r.json();
+  }catch(e){ throw new Error(e&&e.name==='AbortError'?'通信が 止まりました。もう一度 おしてください':'通信できませんでした。電波を 確かめて もう一度 おしてください'); }
+  finally{ clearTimeout(tm); }
+}
 async function api(body){
-  const r = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
-  const j = await r.json();
+  const j = await post(body);
   if(!j.ok) throw new Error(j.error||'エラー');
   return j;
 }
@@ -191,16 +203,19 @@ function isDone(ab){const p=PL[ab]&&PL[ab].plan;return !!(p&&p.length===7&&p.eve
 // まだの店は「予算どおり」で計算する（浮いたお金 0・特別時給のお金は予算の時間ぶん）
 function calcStore(s){
   const done=isDone(s.ab), use=done?PL[s.ab].plan:s.f;
-  const bud=sum(s.f), plan=sum(use), cut=bud-plan;
-  const upH=sum(use.map((v,i)=>CFG.days[i]?v:0));
-  return {done,use,bud,plan,cut,yen:cut*s.rate,upH};
+  const c=v=>Math.round(v*100);   // 1/100時間の 整数
+  const budC=sum(s.f.map(c)), planC=sum(use.map(c)), cutC=budC-planC;
+  const upC=sum(use.map((v,i)=>CFG.days[i]?c(v):0));
+  return {done,use,bud:budC/100,plan:planC/100,cut:cutC/100,yenC:cutC*s.rate,yen:cutC*s.rate/100,upC,upH:upC/100};
 }
 function calcAll(){
   const rows=STORES.map(s=>Object.assign({s},calcStore(s)));
   const t={n:rows.filter(r=>r.done).length,bud:sum(rows.map(r=>r.bud)),plan:sum(rows.map(r=>r.plan)),
-    cut:sum(rows.map(r=>r.cut)),yen:sum(rows.map(r=>r.yen)),upH:sum(rows.map(r=>r.upH))};
-  t.cost=t.upH*CFG.up; t.left=t.yen-t.cost;
-  t.maxUp=t.upH>0?Math.max(0,Math.floor((t.yen-CFG.keep)/t.upH/10)*10):0;
+    cut:sum(rows.map(r=>Math.round(r.cut*100)))/100};
+  t.yenC=sum(rows.map(r=>r.yenC)); t.upC=sum(rows.map(r=>r.upC));   // どちらも 整数（1/100円・1/100時間）
+  t.yen=t.yenC/100; t.upH=t.upC/100;
+  t.cost=t.upC*CFG.up/100; t.left=(t.yenC-t.upC*CFG.up)/100;
+  t.maxUp=t.upC>0?Math.max(0,Math.floor((t.yenC-Math.round(CFG.keep*100))/(t.upC*10))*10):0;
   return {rows,t};
 }
 
@@ -208,29 +223,32 @@ function calcAll(){
 async function showLogin(){
   $('login').classList.remove('hidden'); $('main').innerHTML='';
   try{
-    const r = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'names'})}).then(x=>x.json());
+    const r = await post({action:'names'});
     const grp=(t,arr)=>arr.length?`<div class="grpn">${t}</div><div class="names">${arr.map(n=>`<button class="btn" data-n="${esc(n)}" onclick="pickName(this)">${esc(n)}</button>`).join('')}</div>`:'';
     $('nameGroups').innerHTML = grp('SC・ASC',r.sc)+grp('管理者',r.admin);
   }catch(e){
-    $('nameGroups').innerHTML='<div class="err">名前を 読み込めませんでした。通信を 確かめてください。</div>';
+    $('nameGroups').innerHTML='<div class="err">名前を 読み込めませんでした。通信を 確かめてください。</div><button class="btn big" style="margin-top:8px" onclick="showLogin()">もう一度 読み込む</button>';
   }
 }
 function pickName(b){PICK=b.dataset.n;document.querySelectorAll('.names .btn').forEach(x=>x.classList.toggle('on',x===b));$('pass').focus()}
+let LOGGING=false;
 async function doLogin(){
+  if(LOGGING) return;   // 返事が 来るまで 二度おし しない
   const err=$('loginErr'); err.textContent='';
   const pass=$('pass').value.trim();
   if(!PICK){err.textContent='名前を えらんでください';return}
   if(!pass){err.textContent='パスコードを 入れてください';return}
-  ME={name:PICK,pass,role:''};
+  ME={name:PICK,pass,role:''}; LOGGING=true; const lb=$('btnLogin'); lb.disabled=true; lb.textContent='読み込み中…';
   try{ await load(); lsSet(LS_KEY,{name:ME.name,pass:ME.pass}); $('login').classList.add('hidden'); }
   catch(e){ ME=null; err.textContent=e.message; }
+  LOGGING=false; lb.disabled=false; lb.textContent='入る';
 }
 function logout(){lsDel(LS_KEY);location.reload()}
 
 async function load(){
   const r = await api(authBody({action:'nmGet'}));
-  ME.role=r.role; ALLOW=r.allow||[]; PL=r.plans||{};
-  if(r.cfg) CFG=Object.assign({},UP_DEFAULT,r.cfg);
+  ME.role=r.role; ALLOW=r.allow||[]; PL=r.plans||{}; LOADED=nowHm();
+  if(r.cfg&&!CFG_GOT){ CFG=Object.assign({},UP_DEFAULT,r.cfg); CFG_GOT=true; }   // 読み直しの 時は 画面で 変えた 設定を 消さない
   const w=$('who'); w.textContent=ME.name+(ME.role==='admin'?'（管理者）':''); w.classList.remove('hidden');
   $('btnOut').classList.remove('hidden');
   render();
@@ -260,17 +278,22 @@ function render(){
     h+=`<details class="more card"><summary>店ごとの 入力を 見る・直す（${my.length}店）</summary><div style="margin-top:8px">${my.map(storeHtml).join('')}</div></details>`;
   }
   h+=`</div>`;
+  // 保存していない 入力は 作り直しの あとに 戻す（ほかの店を 保存しても 消えない）
+  const keep={}; my.forEach(s=>{ if(DIRTY[s.ab]&&$(`in-${s.ab}-0`)) keep[s.ab]={v:DAYS.map((_,i)=>$(`in-${s.ab}-${i}`).value),m:$(`memo-${s.ab}`).value,e:$(`er-${s.ab}`).textContent}; });
   main.innerHTML=h;
-  my.forEach(s=>updCard(s.ab));
+  my.forEach(s=>{ const k=keep[s.ab];
+    if(k){ k.v.forEach((x,i)=>{$(`in-${s.ab}-${i}`).value=x}); $(`memo-${s.ab}`).value=k.m; $(`er-${s.ab}`).textContent=k.e; }
+    if(SAVING[s.ab]){ const b=$(`sv-${s.ab}`); b.disabled=true; b.textContent='保存中…'; }
+    updCard(s.ab); });
 }
 
 function storeHtml(s){
   const done=isDone(s.ab), p=PL[s.ab]||{};
-  const open = OPEN[s.ab]!==undefined ? OPEN[s.ab] : (ME.role!=='admin' && !done);
+  const open = DIRTY[s.ab] || (OPEN[s.ab]!==undefined ? OPEN[s.ab] : (ME.role!=='admin' && !done));
   const rows=DAYS.map((d,i)=>{
     const v=done?p.plan[i]:'';
     return `<tr class="${i===6||i===4?'red':i===5?'sat':''}"><td>${d}<small>（${WD[i]}）</small></td><td>${s.f[i]}</td>
-      <td><input type="number" inputmode="decimal" step="0.5" min="0" max="400" id="in-${s.ab}-${i}" value="${v}" oninput="updCard('${s.ab}')" aria-label="${d}の予定の時間"></td>
+      <td><input type="text" inputmode="decimal" autocomplete="off" maxlength="7" id="in-${s.ab}-${i}" value="${v}" oninput="DIRTY['${s.ab}']=1;updCard('${s.ab}')" aria-label="${d}の予定の時間"></td>
       <td id="df-${s.ab}-${i}"></td></tr>`;
   }).join('');
   return `<details class="st" ${open?'open':''} ontoggle="OPEN['${s.ab}']=this.open">
@@ -279,45 +302,72 @@ function storeHtml(s){
     <div class="in">
       <table class="days"><thead><tr><th>日</th><th>予算(時間)</th><th>予定の時間</th><th>差</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="res" id="res-${s.ab}"></div>
-      <textarea id="memo-${s.ab}" rows="2" maxlength="300" placeholder="メモ（あれば）例：1/1は 店長が 深夜に 入る" style="margin-top:10px">${esc(p.memo||'')}</textarea>
+      <textarea id="memo-${s.ab}" rows="2" maxlength="300" oninput="DIRTY['${s.ab}']=1" placeholder="メモ（あれば）例：1/1は 店長が 深夜に 入る" style="margin-top:10px">${esc(p.memo||'')}</textarea>
       <div id="er-${s.ab}" class="err"></div>
       <button class="btn pri big" style="margin-top:10px" id="sv-${s.ab}" onclick="saveStore('${s.ab}')">保存する</button>
       ${p.at?`<div class="saved">✓ 保存ずみ（${esc(p.by||'')}・${esc(p.at)}）　直す時は 数字を 変えて もう一度「保存する」</div>`:''}
     </div></details>`;
 }
 function readInputs(ab){
-  return DAYS.map((_,i)=>{const e=$(`in-${ab}-${i}`); const t=e?e.value.trim():''; return t===''?null:Number(t)});
+  return DAYS.map((_,i)=>{const e=$(`in-${ab}-${i}`); return numOf(e?e.value:'')});
+}
+// 全角の 数字・「，」「、」「．」も 読む。空＝null、数字で ない＝NaN。1/100時間に 丸める（保存と 同じ）
+function numOf(t){
+  t=String(t).trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[．。，、,]/g,'.');
+  if(t==='') return null;
+  return /^\d+(\.\d+)?$/.test(t)?Math.round(Number(t)*100)/100:NaN;
 }
 function updCard(ab){
   const s=STORES.find(x=>x.ab===ab), v=readInputs(ab);
-  let bud=0,plan=0,n=0;
+  let bud=0,plan=0,n=0,bad=0;
   v.forEach((x,i)=>{
     const c=$(`df-${ab}-${i}`); if(!c) return;
-    if(x===null||!isFinite(x)){c.innerHTML='';return}
+    if(x===null){c.innerHTML='';return}
+    if(!isFinite(x)){c.innerHTML='<span class="pl">数字で</span>';bad++;return}
     n++; bud+=s.f[i]; plan+=x; c.innerHTML=dh(x-s.f[i]);
   });
   const r=$(`res-${ab}`); if(!r) return;
+  if(bad){r.innerHTML='<span class="pl">数字だけ 入れてください（例：34 や 34.5）</span>';return}
   if(n<7){r.innerHTML=`あと <b>${7-n}</b>日ぶん 入れてください`;return}
-  const cut=bud-plan;
+  const cut=Math.round((bud-plan)*100)/100;
   r.innerHTML=`予算 ${h1(bud)}時間 → 予定 <b>${h1(plan)}</b>時間（${dh(plan-bud)}時間）<br>`+
     (cut>0.05?`浮く お金：<b class="mi">約 ${yen(cut*s.rate)}</b>`:cut<-0.05?`予算より <b class="pl">約 ${yen(-cut*s.rate)}</b> 多い`:'予算と 同じ');
 }
 async function saveStore(ab){
+  if(SAVING[ab]) return;
   const er=$(`er-${ab}`); er.textContent='';
   const v=readInputs(ab);
   if(v.some(x=>x===null)){er.textContent='7日ぶん ぜんぶ 入れてください';return}
   if(v.some(x=>!isFinite(x)||x<0||x>400)){er.textContent='数字を 確かめてください（0〜400）';return}
-  const b=$(`sv-${ab}`); b.disabled=true; b.textContent='保存中…';
+  const b=$(`sv-${ab}`); b.disabled=true; b.textContent='保存中…'; SAVING[ab]=1;
   try{
     const r=await api(authBody({action:'nmSave',ab,plan:v,memo:$(`memo-${ab}`).value}));
-    PL[ab]=r.rec; OPEN[ab]=false; render(); toast('保存しました');
-  }catch(e){er.textContent='保存できませんでした：'+e.message; b.disabled=false; b.textContent='保存する'}
+    PL[ab]=r.rec; OPEN[ab]=false; delete DIRTY[ab]; delete SAVING[ab]; render(); toast('保存しました');
+  }catch(e){
+    // 画面が 作り直されて いても 出るように、らんを 取り直す。入力は そのまま 残る
+    delete SAVING[ab]; DIRTY[ab]=1;
+    const e2=$(`er-${ab}`), b2=$(`sv-${ab}`);
+    if(e2) e2.textContent='保存できませんでした：'+e.message+'（入れた 数字は 残っています）';
+    if(b2){b2.disabled=false; b2.textContent='保存する'}
+  }
+}
+// 最新の 入力を 読み直す（神田さんの 画面。開いたままだと SCが あとで 入れた分が 入らない）
+async function reloadAll(btn){
+  if(btn){btn.disabled=true; btn.textContent='読み込み中…'}
+  try{ await load(); toast('最新に しました'); return true }
+  catch(e){ toast('読み込めませんでした：'+e.message); if(btn){btn.disabled=false; btn.textContent='🔄 最新に する'} return false }
+}
+async function printNow(btn){
+  if(await reloadAll(btn)) window.print();
+  else if(confirm('最新の 入力を 読み込めませんでした。'+(LOADED?LOADED+' 時点の':'前の')+' 数字の まま 印刷しますか？')) window.print();
 }
 
 // ---------- 管理者（神田さん）----------
 function adminHtml(){
   return `<div class="cols"><div>
-    <div class="card"><h2>全店の まとめ</h2><div id="sumBox"></div></div>
+    <div class="card"><h2>全店の まとめ</h2><div id="sumBox"></div>
+      <div class="note" style="margin-top:8px">${LOADED} 時点の 入力です。</div>
+      <button class="btn big noprint" style="margin-top:6px" onclick="reloadAll(this)">🔄 最新に する</button></div>
     <div class="card noprint"><h2>特別時給を 決める</h2>
       <div class="cfg">
         <label for="cfUp">時給を 上げる 金額（1時間・円）</label><input id="cfUp" type="number" inputmode="numeric" step="10" min="0" value="${CFG.up}" oninput="cfgChanged()">
@@ -334,7 +384,7 @@ function adminHtml(){
   </div><div>
     <div class="card"><h2>店ごと</h2><div class="scroll" id="tblBox"></div></div>
     <div class="card"><h2>日ごと（全店）</h2><div class="scroll" id="dayBox"></div></div>
-    <div class="card noprint"><button class="btn big" onclick="window.print()">この画面を 印刷する（オーナー報告用）</button>
+    <div class="card noprint"><button class="btn big" onclick="printNow(this)">最新に して 印刷する（オーナー報告用）</button>
       <div class="note" style="margin-top:6px">計算のしかた：浮いた人件費＝（予算の時間 − 予定の時間）× その店の平均時給。特別時給の お金＝上げる日の 予定の時間（社員も 入れる・休憩も 入れる）× 上げる金額。1日は 朝6時〜次の日の 朝6時で 数えます。去年と 同じ 計算です。まだの店は 予算どおりで 計算しています。</div></div>
   </div></div>`;
 }
@@ -358,7 +408,8 @@ function fillAdmin(){
     </table>
     <div class="note" style="margin-top:6px">上げる日：${dtx}</div>
     <div class="answer ${ok?'':'ng'}">${ok
-      ?`会社に ${yen(CFG.keep)} 残すなら<br>出せるのは 最大 <b>＋${t.maxUp}円</b><span class="s">（＋${t.maxUp}円の時：かかる お金 ${yen(t.maxUp*t.upH)}・残る お金 ${yen(t.yen-t.maxUp*t.upH)}）</span>`
+      ?t.upC<=0?`時給を 上げる日を えらんでください<span class="s">上げる日の 時間が 0 なので 計算できません</span>`
+      :`会社に ${yen(CFG.keep)} 残すなら<br>出せるのは 最大 <b>＋${t.maxUp}円</b><span class="s">（＋${t.maxUp}円の時：かかる お金 ${yen(t.maxUp*t.upC/100)}・残る お金 ${yen((t.yenC-t.maxUp*t.upC)/100)}）</span>`
       :`浮いた人件費が 残したい お金より <b>${yen(CFG.keep-t.yen)}</b> 少ない<span class="s">今の 予定では 特別時給の 元手が ありません</span>`}</div>`;
   // まだの店
   const yet={}; rows.filter(r=>!r.done).forEach(r=>{(yet[r.s.sc]=yet[r.s.sc]||[]).push(r.s.name)});
@@ -373,7 +424,7 @@ function fillAdmin(){
     if(r.s.sc!==sc){sc=r.s.sc; tb+=`<tr class="grp"><td colspan="7">${esc(sc)}</td></tr>`}
     const memo=(PL[r.s.ab]||{}).memo;
     tb+=`<tr><td>${esc(r.s.name)}${memo?`<div class="note" style="white-space:normal;max-width:220px">💬 ${esc(memo)}</div>`:''}</td><td>${h1(r.bud)}</td><td>${r.done?h1(r.plan):'—'}</td><td>${r.done?dh(-r.cut):'—'}</td>
-      <td>${r.done?`<span class="${r.yen>=0?'mi':'pl'}">${yen(r.yen)}</span>`:'—'}</td><td>${yen(r.upH*CFG.up)}</td>
+      <td>${r.done?`<span class="${r.yen>=0?'mi':'pl'}">${yen(r.yen)}</span>`:'—'}</td><td>${yen(r.upC*CFG.up/100)}</td>
       <td><span class="tag ${r.done?'ok':'no'}">${r.done?'ずみ':'まだ'}</span></td></tr>`;
   });
   tb+=`<tr class="tot"><td>全店</td><td>${h1(t.bud)}</td><td>${h1(t.plan)}</td><td>${dh(-t.cut)}</td><td>${yen(t.yen)}</td><td>${yen(t.cost)}</td><td>${t.n}／${STORES.length}</td></tr>`;
@@ -391,6 +442,7 @@ function cfgChanged(){
 }
 function togDay(i){CFG.days[i]=CFG.days[i]?0:1;$('dk-'+i).classList.toggle('on',!!CFG.days[i]);fillAdmin()}
 async function saveCfg(){
+  if($('cfUp').value.trim()===''||$('cfKeep').value.trim()===''){toast('金額を 入れてください（0円の 時は 0）');return}
   const b=$('cfSave'); b.disabled=true;
   try{await api(authBody({action:'nmCfg',cfg:CFG}));toast('設定を 保存しました')}
   catch(e){toast('保存できませんでした：'+e.message)}
@@ -401,7 +453,11 @@ function copyYet(){
   const t='【年末年始シフト】まだ 入力が ない店です\n'+Object.keys(yet).map(k=>k+'：'+yet[k].join('・')).join('\n')+
     '\nしめきり：'+DEADLINE_TXT+'\n'+location.origin+location.pathname;
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('コピーしました')).catch(()=>{
-    const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('コピーしました')});
+    const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
+    let ok=false; try{ok=document.execCommand('copy')}catch(e){}
+    a.remove();
+    if(ok) toast('コピーしました');
+    else $('yetBox').insertAdjacentHTML('beforeend','<div class="note" style="margin-top:8px">コピーできませんでした。下の 文を 長おしして コピーしてください。</div><textarea rows="6" readonly style="width:100%;margin-top:4px">'+esc(t)+'</textarea>'); });
 }
 const _render=render; render=function(){_render();fillAdmin()};
 
@@ -411,7 +467,7 @@ const _render=render; render=function(){_render();fillAdmin()};
   if(s&&s.name&&s.pass){
     ME={name:s.name,pass:s.pass,role:''};
     $('main').innerHTML='<div class="card">読み込み中…</div>';
-    try{await load();return}catch(e){ME=null;lsDel(LS_KEY)}
+    try{await load();return}catch(e){ME=null; if(!/通信/.test(e.message)) lsDel(LS_KEY)}
   }
   showLogin();
 })();
