@@ -131,7 +131,7 @@ const DAYS = ['12/28','12/29','12/30','12/31','1/1','1/2','1/3'];
 const WD = ['月','火','水','木','金','土','日'];
 const DEADLINE = new Date('2026-12-12T00:00:00+09:00');   // 12/11(金) 24時
 const DEADLINE_TXT = '12/11(金) 24時';
-const UP_DEFAULT = {up:100, days:[0,0,0,1,1,1,1], keep:0};  // 去年は 12/31〜1/3 が ＋100円
+const UP_DEFAULT = {up:100, days:[0,0,0,1,1,1,1], keep:0};  // 2026-12-08 神田さん：上げるのは 12/31 朝6時〜1/4 朝6時（＝枠の 12/31〜1/3 の4日）
 // 予算＝人件費計算シート「PT給与計算27年1月」の 曜日ごとの枠（社員も入れる・休憩も入れる）と 平均時給
 const STORES = [
  {ab:'五月東',name:'五月ケ丘東',sc:'髙橋',f:[37,34,33,34,34,35,34],rate:1294},
@@ -252,7 +252,7 @@ function render(){
       <li>店を ひらく</li>
       <li>1日ごとに「予定の時間」を 入れる</li>
       <li>「保存する」を おす</li></ol>
-      <div class="note" style="margin-top:6px">予定の時間＝その日の シフト表の <b>全員の時間を 足した数</b>（社員も 入れる・休憩の時間も 入れる）。予算と 同じ 数え方です。</div>
+      <div class="note" style="margin-top:6px">予定の時間＝その日の シフト表の <b>全員の時間を 足した数</b>（社員も 入れる・休憩の時間も 入れる）。予算と 同じ 数え方です。<br><b>1日＝朝6時〜次の日の 朝6時</b>（例：12/31の 22時〜1/1の 朝6時の 夜勤は「12/31」に 入れる）。</div>
     </div>`;
     if(!my.length) h+=`<div class="card">入力する店が ありません。神田さんに 聞いてください。</div>`;
     h+=my.map(storeHtml).join('');
@@ -324,6 +324,7 @@ function adminHtml(){
         <label for="cfKeep">会社に 残す お金（円）</label><input id="cfKeep" type="number" inputmode="numeric" step="10000" min="0" value="${CFG.keep}" oninput="cfgChanged()">
       </div>
       <h3>時給を 上げる日（おして えらぶ）</h3>
+      <div class="note">今年は 12/31 朝6時〜1/4 朝6時（1日＝朝6時〜次の日の 朝6時 なので、12/31・1/1・1/2・1/3 の4日）</div>
       <div class="dayck">${DAYS.map((d,i)=>`<button class="btn ${CFG.days[i]?'on':''}" id="dk-${i}" onclick="togDay(${i})">${d}<br>${WD[i]}</button>`).join('')}</div>
       <button class="btn pri big" style="margin-top:10px" id="cfSave" onclick="saveCfg()">この設定を 保存する</button>
       <div class="note" style="margin-top:6px">保存すると 次に 開いた時も 同じ設定で 出ます。SCの画面には 出ません。</div>
@@ -334,7 +335,7 @@ function adminHtml(){
     <div class="card"><h2>店ごと</h2><div class="scroll" id="tblBox"></div></div>
     <div class="card"><h2>日ごと（全店）</h2><div class="scroll" id="dayBox"></div></div>
     <div class="card noprint"><button class="btn big" onclick="window.print()">この画面を 印刷する（オーナー報告用）</button>
-      <div class="note" style="margin-top:6px">計算のしかた：浮いた人件費＝（予算の時間 − 予定の時間）× その店の平均時給。特別時給の お金＝上げる日の 予定の時間（社員も 入れる・休憩も 入れる）× 上げる金額。去年と 同じ 計算です。まだの店は 予算どおりで 計算しています。</div></div>
+      <div class="note" style="margin-top:6px">計算のしかた：浮いた人件費＝（予算の時間 − 予定の時間）× その店の平均時給。特別時給の お金＝上げる日の 予定の時間（社員も 入れる・休憩も 入れる）× 上げる金額。1日は 朝6時〜次の日の 朝6時で 数えます。去年と 同じ 計算です。まだの店は 予算どおりで 計算しています。</div></div>
   </div></div>`;
 }
 function fillAdmin(){
@@ -346,7 +347,9 @@ function fillAdmin(){
       <div><div class="l">浮いた人件費</div><div class="v ${t.yen>=0?'mi':'pl'}">${yen(t.yen)}</div></div>
     </div>
     <div class="note" style="margin-top:8px">12/28(月)〜1/3(日)の7日間。予算 ${h1(t.bud)}時間 → 予定 ${h1(t.plan)}時間。${t.n<STORES.length?'まだの店は 予算どおり（浮いたお金 0円）で 計算。':''}</div>`;
-  const dtx=DAYS.filter((_,i)=>CFG.days[i]).join('・')||'（日を えらんでください）';
+  const on=DAYS.map((_,i)=>i).filter(i=>CFG.days[i]);
+  const nextDay=i=>i<6?DAYS[i+1]:'1/4';
+  const dtx=on.length?DAYS.filter((_,i)=>CFG.days[i]).join('・')+(on.every((v,k)=>k===0||v===on[k-1]+1)?`（${DAYS[on[0]]} 朝6時〜${nextDay(on[on.length-1])} 朝6時）`:'（どの日も 朝6時〜次の日の 朝6時）'):'（日を えらんでください）';
   const ok=t.yen-CFG.keep>=0;
   $('upBox').innerHTML=`<table>
       <tr><td>① 浮いた人件費</td><td><b>${yen(t.yen)}</b></td></tr>
