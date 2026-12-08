@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<script src="ls-guard.js?v=20261024"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年末年始シフト | 阪口商店</title>
+<style>
+:root{
+  --blue:#005BAC;--green:#047857;--red:#B91C1C;--amber:#92400E;
+  --bg:#F3F4F6;--card:#fff;--border:#E5E7EB;--text:#1F2937;--sub:#6B7280;--radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;padding-bottom:60px}
+button,select,input,textarea{font-family:inherit}
+.hidden{display:none!important}
+.hdr{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--border);
+  padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.hdr-ttl{font-size:16px;font-weight:800;flex:1;min-width:0}
+.hdr-ttl small{display:block;font-size:11px;font-weight:600;color:var(--sub)}
+.who{font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px;background:#EEF4FB;color:var(--blue);white-space:nowrap}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--border);background:#fff;
+  font-size:14px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.big{width:100%;min-height:52px;font-size:16px}
+.btn.sm{min-height:44px;font-size:13px;padding:0 10px}
+.btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.5}
+input[type=number],input[type=password],textarea{font-size:16px;padding:10px;border:1.5px solid var(--border);
+  border-radius:10px;background:#fff;color:var(--text);width:100%}
+.wrap{padding:12px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+h2{font-size:16px;font-weight:800;margin-bottom:8px}
+h3{font-size:13px;font-weight:800;color:var(--sub);margin:14px 0 6px}
+.note{font-size:12px;color:var(--sub)}
+.err{color:var(--red);font-weight:700;font-size:13px;margin-top:6px}
+.dl{background:#FFFBEB;border:1.5px solid #FCD34D;color:var(--amber);font-weight:800;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.dl.late{background:#FEF2F2;border-color:#FCA5A5;color:var(--red)}
+.how{background:#EEF4FB;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.how b{color:var(--blue)}
+.how ol{margin-left:20px}
+.big3{display:flex;gap:8px;text-align:center;flex-wrap:wrap}
+.big3>div{flex:1;min-width:96px;background:var(--bg);border-radius:10px;padding:10px 4px}
+.big3 .l{font-size:12px;font-weight:700;color:var(--sub)}
+.big3 .v{font-size:22px;font-weight:800;line-height:1.3}
+.big3 .v small{font-size:12px;font-weight:700}
+.pl{color:var(--red);font-weight:800}.mi{color:var(--green);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11px;color:var(--sub);font-weight:700}
+tr.tot td{font-weight:800;border-top:2px solid var(--text);border-bottom:none}
+tr.grp td{background:var(--bg);font-weight:800;font-size:12px;text-align:left}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.st{border:1px solid var(--border);border-radius:var(--radius);background:#fff;margin-bottom:12px;overflow:hidden}
+.st>summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+.st>summary::-webkit-details-marker{display:none}
+.st>summary .nm{flex:1;min-width:0}
+.st>summary .nm small{display:block;font-size:12px;font-weight:600;color:var(--sub)}
+.st .in{padding:0 14px 14px}
+.tag{font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.tag.ok{background:#ECFDF5;color:var(--green)}
+.tag.no{background:#FEF2F2;color:var(--red)}
+.days td,.days th{padding:6px 3px;font-size:14px}
+.days td:first-child{font-weight:800}
+.days td small{font-weight:600;color:var(--sub)}
+.days input{width:86px;text-align:right;padding:9px 8px;min-height:44px;font-weight:800}
+.days .red td:first-child{color:var(--red)}
+.days .sat td:first-child{color:var(--blue)}
+.res{margin-top:10px;padding:10px;border-radius:10px;background:var(--bg);font-size:14px}
+.res b{font-size:17px}
+.saved{font-size:12px;color:var(--green);font-weight:700;margin-top:6px}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.grpn{font-size:12px;font-weight:800;color:var(--sub);margin:8px 0 4px}
+.cfg{display:grid;grid-template-columns:1fr 130px;gap:10px 8px;align-items:center;font-size:14px;font-weight:700}
+.cfg input{text-align:right;font-weight:800}
+.dayck{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.dayck .btn{min-width:62px;padding:0 6px;line-height:1.2}
+.answer{margin-top:12px;padding:14px;border-radius:10px;background:#ECFDF5;border:1.5px solid #6EE7B7;font-weight:800;font-size:16px;text-align:center}
+.answer.ng{background:#FEF2F2;border-color:#FCA5A5;color:var(--red)}
+.answer b{font-size:24px;color:var(--green)}
+.answer.ng b{color:var(--red)}
+.answer .s{display:block;font-size:13px;font-weight:700;margin-top:2px;color:var(--text)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;font-weight:700;
+  padding:12px 20px;border-radius:24px;z-index:99;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+details.more>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;color:var(--blue)}
+@media(min-width:1100px){
+  body{font-size:16px}
+  .wrap.wide{max-width:1280px}
+  .wrap.wide .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  table{font-size:14px}
+}
+@media print{
+  body{background:#fff;padding:0;font-size:12px}
+  .noprint,.hdr .btn,.toast{display:none!important}
+  .hdr{position:static;box-shadow:none}
+  .card{border:1px solid #999;break-inside:avoid}
+  .wrap,.wrap.wide{max-width:none;padding:0}
+  .wrap.wide .cols{display:block}
+}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-ttl">年末年始シフト<small>12/28(月)〜1/3(日)の 予定の時間</small></div>
+  <span id="who" class="who hidden"></span>
+  <button id="btnOut" class="btn sm hidden noprint" onclick="logout()">出る</button>
+</div>
+
+<div id="login" class="wrap hidden">
+  <div class="card">
+    <h2>① 名前を えらぶ</h2>
+    <div id="nameGroups"><div class="note">読み込み中…</div></div>
+    <h2 style="margin-top:14px">② パスコード</h2>
+    <input id="pass" type="password" inputmode="text" autocomplete="off" placeholder="人件費 予実と 同じ">
+    <div id="loginErr" class="err"></div>
+    <button class="btn pri big" style="margin-top:12px" onclick="doLogin()">入る</button>
+  </div>
+</div>
+
+<div id="main" class="wrap"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+// ====== 設定 ======
+// 通信先は「人件費 予実」と同じGAS（シート nenmatsu に保存）
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwvfreulUH0kdpV2H4PXUZ1xEYGNX3ckePiFipI10_hSi2Jou3GCkjaV2NvKcws6334/exec';
+const YR = '2026';                                  // 保存のキー（来年は 2027 にして 日付と予算を入れ替える）
+const DAYS = ['12/28','12/29','12/30','12/31','1/1','1/2','1/3'];
+const WD = ['月','火','水','木','金','土','日'];
+const DEADLINE = new Date('2026-12-12T00:00:00+09:00');   // 12/11(金) 24時
+const DEADLINE_TXT = '12/11(金) 24時';
+const UP_DEFAULT = {up:100, days:[0,0,0,1,1,1,1], keep:0};  // 去年は 12/31〜1/3 が ＋100円
+// 予算＝人件費計算シート「PT給与計算27年1月」の 曜日ごとの枠（社員も入れる・休憩も入れる）と 平均時給
+const STORES = [
+ {ab:'五月東',name:'五月ケ丘東',sc:'髙橋',f:[37,34,33,34,34,35,34],rate:1294},
+ {ab:'池田市',name:'池田市役所前',sc:'五島',f:[37,36,35,36,36,33,30],rate:1316},
+ {ab:'大道南',name:'大道南一丁目',sc:'ダハル',f:[42,36,36,36,36,36,36],rate:1365},
+ {ab:'吹警察',name:'吹田警察署前',sc:'ダハル',f:[38,38,37,38,38,33,32],rate:1383},
+ {ab:'江坂東',name:'江坂東',sc:'ダハル',f:[43,42,41,42,42,38,37],rate:1400},
+ {ab:'豊里五',name:'東淀川豊里五丁目',sc:'ダハル',f:[47,44,40,44,44,40,44],rate:1359},
+ {ab:'上新田',name:'新御堂筋上新田',sc:'ビスワス',f:[52,48,46,52,48,46,51],rate:1360},
+ {ab:'青山台',name:'吹田青山台三丁目',sc:'ビスワス',f:[46,45,43,45,45,43,44],rate:1327},
+ {ab:'元町一',name:'豊中服部元町一丁目',sc:'ビスワス',f:[46,46,38,46,46,38,46],rate:1388},
+ {ab:'豊津中',name:'吹田豊津中学校前',sc:'ビスワス',f:[42,41,39,41,41,35,36],rate:1357},
+ {ab:'垂水三',name:'吹田垂水三丁目',sc:'フィ',f:[31,30,29,31,30,28,27],rate:1342},
+ {ab:'東淀川',name:'東淀川大道南',sc:'フィ',f:[41,39,39,39,39,39,39],rate:1357},
+ {ab:'豊里六',name:'豊里六丁目',sc:'フィ',f:[34,33,33,33,33,33,33],rate:1350},
+ {ab:'服部三',name:'豊中服部西町三丁目',sc:'フィ',f:[37,33,33,37,38,34,37],rate:1334},
+ {ab:'白島二',name:'箕面白島二丁目',sc:'スラズ',f:[47,44,37,42,42,42,45],rate:1386},
+ {ab:'利倉東',name:'豊中利倉東一丁目',sc:'スラズ',f:[44,43,40,43,43,40,40],rate:1334},
+ {ab:'南金田',name:'南金田二丁目',sc:'スラズ',f:[54,53,49,53,53,49,52],rate:1364},
+ {ab:'原田南',name:'豊中原田南一丁目',sc:'スラズ',f:[39,37,36,37,37,35,32],rate:1365},
+ {ab:'江坂南',name:'江坂駅南口',sc:'トゥアン',f:[77,71,71,76,74,71,64],rate:1356},
+ {ab:'朝日町',name:'吹田朝日町',sc:'レサム',f:[43,42,40,42,42,39,41],rate:1390},
+];
+const LS_KEY = 'nenmatsu_login';
+
+let ME = null;       // {name, pass, role}
+let PICK = '';
+let ALLOW = [];      // 入力できる店（ab）
+let PL = {};         // ab → {plan:[7], memo, by, at}
+let CFG = Object.assign({}, UP_DEFAULT);
+let OPEN = {};       // 開いている店
+
+// ---------- 通信 ----------
+async function api(body){
+  const r = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error||'エラー');
+  return j;
+}
+const authBody = o=>Object.assign({name:ME.name,pass:ME.pass,yr:YR},o);
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+
+// ---------- 表示用 ----------
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const h1 = v=>(Math.round(v*10)/10).toLocaleString();
+const yen = v=>Math.round(v).toLocaleString()+'円';
+const sum = a=>a.reduce((x,y)=>x+y,0);
+// 予算との差（へった＝緑の▲、ふえた＝赤の＋）
+function dh(v){ if(Math.abs(v)<0.05) return '±0'; return v<0?`<span class="mi">▲${h1(-v)}</span>`:`<span class="pl">+${h1(v)}</span>` }
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2500)}
+
+// ---------- 計算 ----------
+function isDone(ab){const p=PL[ab]&&PL[ab].plan;return !!(p&&p.length===7&&p.every(v=>typeof v==='number'&&isFinite(v)))}
+// まだの店は「予算どおり」で計算する（浮いたお金 0・特別時給のお金は予算の時間ぶん）
+function calcStore(s){
+  const done=isDone(s.ab), use=done?PL[s.ab].plan:s.f;
+  const bud=sum(s.f), plan=sum(use), cut=bud-plan;
+  const upH=sum(use.map((v,i)=>CFG.days[i]?v:0));
+  return {done,use,bud,plan,cut,yen:cut*s.rate,upH};
+}
+function calcAll(){
+  const rows=STORES.map(s=>Object.assign({s},calcStore(s)));
+  const t={n:rows.filter(r=>r.done).length,bud:sum(rows.map(r=>r.bud)),plan:sum(rows.map(r=>r.plan)),
+    cut:sum(rows.map(r=>r.cut)),yen:sum(rows.map(r=>r.yen)),upH:sum(rows.map(r=>r.upH))};
+  t.cost=t.upH*CFG.up; t.left=t.yen-t.cost;
+  t.maxUp=t.upH>0?Math.max(0,Math.floor((t.yen-CFG.keep)/t.upH/10)*10):0;
+  return {rows,t};
+}
+
+// ---------- ログイン ----------
+async function showLogin(){
+  $('login').classList.remove('hidden'); $('main').innerHTML='';
+  try{
+    const r = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'names'})}).then(x=>x.json());
+    const grp=(t,arr)=>arr.length?`<div class="grpn">${t}</div><div class="names">${arr.map(n=>`<button class="btn" data-n="${esc(n)}" onclick="pickName(this)">${esc(n)}</button>`).join('')}</div>`:'';
+    $('nameGroups').innerHTML = grp('SC・ASC',r.sc)+grp('管理者',r.admin);
+  }catch(e){
+    $('nameGroups').innerHTML='<div class="err">名前を 読み込めませんでした。通信を 確かめてください。</div>';
+  }
+}
+function pickName(b){PICK=b.dataset.n;document.querySelectorAll('.names .btn').forEach(x=>x.classList.toggle('on',x===b));$('pass').focus()}
+async function doLogin(){
+  const err=$('loginErr'); err.textContent='';
+  const pass=$('pass').value.trim();
+  if(!PICK){err.textContent='名前を えらんでください';return}
+  if(!pass){err.textContent='パスコードを 入れてください';return}
+  ME={name:PICK,pass,role:''};
+  try{ await load(); lsSet(LS_KEY,{name:ME.name,pass:ME.pass}); $('login').classList.add('hidden'); }
+  catch(e){ ME=null; err.textContent=e.message; }
+}
+function logout(){lsDel(LS_KEY);location.reload()}
+
+async function load(){
+  const r = await api(authBody({action:'nmGet'}));
+  ME.role=r.role; ALLOW=r.allow||[]; PL=r.plans||{};
+  if(r.cfg) CFG=Object.assign({},UP_DEFAULT,r.cfg);
+  const w=$('who'); w.textContent=ME.name+(ME.role==='admin'?'（管理者）':''); w.classList.remove('hidden');
+  $('btnOut').classList.remove('hidden');
+  render();
+}
+
+// ---------- 画面 ----------
+function render(){
+  const my=STORES.filter(s=>ALLOW.includes(s.ab));
+  const late=Date.now()>DEADLINE.getTime();
+  const nDone=my.filter(s=>isDone(s.ab)).length;
+  const main=$('main');
+  main.classList.toggle('wide',ME.role==='admin');
+  let h='';
+  if(ME.role==='admin') h+=adminHtml();
+  h+=`<div class="noprint">`;
+  if(ME.role!=='admin'){
+    h+=`<div class="dl ${late&&nDone<my.length?'late':''}">しめきり：${DEADLINE_TXT}　／　入力ずみ ${nDone}／${my.length}店</div>
+    <div class="how"><b>やること</b><ol>
+      <li>店を ひらく</li>
+      <li>1日ごとに「予定の時間」を 入れる</li>
+      <li>「保存する」を おす</li></ol>
+      <div class="note" style="margin-top:6px">予定の時間＝その日の シフト表の <b>全員の時間を 足した数</b>（社員も 入れる・休憩の時間も 入れる）。予算と 同じ 数え方です。</div>
+    </div>`;
+    if(!my.length) h+=`<div class="card">入力する店が ありません。神田さんに 聞いてください。</div>`;
+    h+=my.map(storeHtml).join('');
+  }else{
+    h+=`<details class="more card"><summary>店ごとの 入力を 見る・直す（${my.length}店）</summary><div style="margin-top:8px">${my.map(storeHtml).join('')}</div></details>`;
+  }
+  h+=`</div>`;
+  main.innerHTML=h;
+  my.forEach(s=>updCard(s.ab));
+}
+
+function storeHtml(s){
+  const done=isDone(s.ab), p=PL[s.ab]||{};
+  const open = OPEN[s.ab]!==undefined ? OPEN[s.ab] : (ME.role!=='admin' && !done);
+  const rows=DAYS.map((d,i)=>{
+    const v=done?p.plan[i]:'';
+    return `<tr class="${i===6||i===4?'red':i===5?'sat':''}"><td>${d}<small>（${WD[i]}）</small></td><td>${s.f[i]}</td>
+      <td><input type="number" inputmode="decimal" step="0.5" min="0" max="400" id="in-${s.ab}-${i}" value="${v}" oninput="updCard('${s.ab}')" aria-label="${d}の予定の時間"></td>
+      <td id="df-${s.ab}-${i}"></td></tr>`;
+  }).join('');
+  return `<details class="st" ${open?'open':''} ontoggle="OPEN['${s.ab}']=this.open">
+    <summary><span class="nm">${esc(s.name)}<small>担当：${esc(s.sc)}</small></span>
+      <span class="tag ${done?'ok':'no'}">${done?'✓ 入力ずみ':'まだ'}</span></summary>
+    <div class="in">
+      <table class="days"><thead><tr><th>日</th><th>予算(時間)</th><th>予定の時間</th><th>差</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="res" id="res-${s.ab}"></div>
+      <textarea id="memo-${s.ab}" rows="2" maxlength="300" placeholder="メモ（あれば）例：1/1は 店長が 深夜に 入る" style="margin-top:10px">${esc(p.memo||'')}</textarea>
+      <div id="er-${s.ab}" class="err"></div>
+      <button class="btn pri big" style="margin-top:10px" id="sv-${s.ab}" onclick="saveStore('${s.ab}')">保存する</button>
+      ${p.at?`<div class="saved">✓ 保存ずみ（${esc(p.by||'')}・${esc(p.at)}）　直す時は 数字を 変えて もう一度「保存する」</div>`:''}
+    </div></details>`;
+}
+function readInputs(ab){
+  return DAYS.map((_,i)=>{const e=$(`in-${ab}-${i}`); const t=e?e.value.trim():''; return t===''?null:Number(t)});
+}
+function updCard(ab){
+  const s=STORES.find(x=>x.ab===ab), v=readInputs(ab);
+  let bud=0,plan=0,n=0;
+  v.forEach((x,i)=>{
+    const c=$(`df-${ab}-${i}`); if(!c) return;
+    if(x===null||!isFinite(x)){c.innerHTML='';return}
+    n++; bud+=s.f[i]; plan+=x; c.innerHTML=dh(x-s.f[i]);
+  });
+  const r=$(`res-${ab}`); if(!r) return;
+  if(n<7){r.innerHTML=`あと <b>${7-n}</b>日ぶん 入れてください`;return}
+  const cut=bud-plan;
+  r.innerHTML=`予算 ${h1(bud)}時間 → 予定 <b>${h1(plan)}</b>時間（${dh(plan-bud)}時間）<br>`+
+    (cut>0.05?`浮く お金：<b class="mi">約 ${yen(cut*s.rate)}</b>`:cut<-0.05?`予算より <b class="pl">約 ${yen(-cut*s.rate)}</b> 多い`:'予算と 同じ');
+}
+async function saveStore(ab){
+  const er=$(`er-${ab}`); er.textContent='';
+  const v=readInputs(ab);
+  if(v.some(x=>x===null)){er.textContent='7日ぶん ぜんぶ 入れてください';return}
+  if(v.some(x=>!isFinite(x)||x<0||x>400)){er.textContent='数字を 確かめてください（0〜400）';return}
+  const b=$(`sv-${ab}`); b.disabled=true; b.textContent='保存中…';
+  try{
+    const r=await api(authBody({action:'nmSave',ab,plan:v,memo:$(`memo-${ab}`).value}));
+    PL[ab]=r.rec; OPEN[ab]=false; render(); toast('保存しました');
+  }catch(e){er.textContent='保存できませんでした：'+e.message; b.disabled=false; b.textContent='保存する'}
+}
+
+// ---------- 管理者（神田さん）----------
+function adminHtml(){
+  return `<div class="cols"><div>
+    <div class="card"><h2>全店の まとめ</h2><div id="sumBox"></div></div>
+    <div class="card noprint"><h2>特別時給を 決める</h2>
+      <div class="cfg">
+        <label for="cfUp">時給を 上げる 金額（1時間・円）</label><input id="cfUp" type="number" inputmode="numeric" step="10" min="0" value="${CFG.up}" oninput="cfgChanged()">
+        <label for="cfKeep">会社に 残す お金（円）</label><input id="cfKeep" type="number" inputmode="numeric" step="10000" min="0" value="${CFG.keep}" oninput="cfgChanged()">
+      </div>
+      <h3>時給を 上げる日（おして えらぶ）</h3>
+      <div class="dayck">${DAYS.map((d,i)=>`<button class="btn ${CFG.days[i]?'on':''}" id="dk-${i}" onclick="togDay(${i})">${d}<br>${WD[i]}</button>`).join('')}</div>
+      <button class="btn pri big" style="margin-top:10px" id="cfSave" onclick="saveCfg()">この設定を 保存する</button>
+      <div class="note" style="margin-top:6px">保存すると 次に 開いた時も 同じ設定で 出ます。SCの画面には 出ません。</div>
+    </div>
+    <div class="card"><h2>特別時給の 計算</h2><div id="upBox"></div></div>
+    <div class="card noprint"><h2>まだの店</h2><div id="yetBox"></div></div>
+  </div><div>
+    <div class="card"><h2>店ごと</h2><div class="scroll" id="tblBox"></div></div>
+    <div class="card"><h2>日ごと（全店）</h2><div class="scroll" id="dayBox"></div></div>
+    <div class="card noprint"><button class="btn big" onclick="window.print()">この画面を 印刷する（オーナー報告用）</button>
+      <div class="note" style="margin-top:6px">計算のしかた：浮いた人件費＝（予算の時間 − 予定の時間）× その店の平均時給。特別時給の お金＝上げる日の 予定の時間（社員も 入れる・休憩も 入れる）× 上げる金額。去年と 同じ 計算です。まだの店は 予算どおりで 計算しています。</div></div>
+  </div></div>`;
+}
+function fillAdmin(){
+  if(ME.role!=='admin'||!$('sumBox')) return;
+  const {rows,t}=calcAll();
+  $('sumBox').innerHTML=`<div class="big3">
+      <div><div class="l">入力ずみ</div><div class="v">${t.n}<small>／${STORES.length}店</small></div></div>
+      <div><div class="l">へらした時間</div><div class="v">${h1(t.cut)}<small>時間</small></div></div>
+      <div><div class="l">浮いた人件費</div><div class="v ${t.yen>=0?'mi':'pl'}">${yen(t.yen)}</div></div>
+    </div>
+    <div class="note" style="margin-top:8px">12/28(月)〜1/3(日)の7日間。予算 ${h1(t.bud)}時間 → 予定 ${h1(t.plan)}時間。${t.n<STORES.length?'まだの店は 予算どおり（浮いたお金 0円）で 計算。':''}</div>`;
+  const dtx=DAYS.filter((_,i)=>CFG.days[i]).join('・')||'（日を えらんでください）';
+  const ok=t.yen-CFG.keep>=0;
+  $('upBox').innerHTML=`<table>
+      <tr><td>① 浮いた人件費</td><td><b>${yen(t.yen)}</b></td></tr>
+      <tr><td>② 特別時給の お金（＋${CFG.up}円 × ${h1(t.upH)}時間）</td><td><b>${yen(t.cost)}</b></td></tr>
+      <tr class="tot"><td>①−② 会社に 残る お金</td><td class="${t.left>=0?'mi':'pl'}">${yen(t.left)}</td></tr>
+    </table>
+    <div class="note" style="margin-top:6px">上げる日：${dtx}</div>
+    <div class="answer ${ok?'':'ng'}">${ok
+      ?`会社に ${yen(CFG.keep)} 残すなら<br>出せるのは 最大 <b>＋${t.maxUp}円</b><span class="s">（＋${t.maxUp}円の時：かかる お金 ${yen(t.maxUp*t.upH)}・残る お金 ${yen(t.yen-t.maxUp*t.upH)}）</span>`
+      :`浮いた人件費が 残したい お金より <b>${yen(CFG.keep-t.yen)}</b> 少ない<span class="s">今の 予定では 特別時給の 元手が ありません</span>`}</div>`;
+  // まだの店
+  const yet={}; rows.filter(r=>!r.done).forEach(r=>{(yet[r.s.sc]=yet[r.s.sc]||[]).push(r.s.name)});
+  const ks=Object.keys(yet);
+  $('yetBox').innerHTML = ks.length
+    ? ks.map(k=>`<div><b>${esc(k)}</b>：${yet[k].map(esc).join('・')}</div>`).join('')+
+      `<button class="btn big" style="margin-top:10px" onclick="copyYet()">LINE用の 文を コピー</button>`
+    : '<div class="mi">全店 入力ずみです。</div>';
+  // 店ごと
+  let sc='', tb='';
+  rows.forEach(r=>{
+    if(r.s.sc!==sc){sc=r.s.sc; tb+=`<tr class="grp"><td colspan="7">${esc(sc)}</td></tr>`}
+    const memo=(PL[r.s.ab]||{}).memo;
+    tb+=`<tr><td>${esc(r.s.name)}${memo?`<div class="note" style="white-space:normal;max-width:220px">💬 ${esc(memo)}</div>`:''}</td><td>${h1(r.bud)}</td><td>${r.done?h1(r.plan):'—'}</td><td>${r.done?dh(-r.cut):'—'}</td>
+      <td>${r.done?`<span class="${r.yen>=0?'mi':'pl'}">${yen(r.yen)}</span>`:'—'}</td><td>${yen(r.upH*CFG.up)}</td>
+      <td><span class="tag ${r.done?'ok':'no'}">${r.done?'ずみ':'まだ'}</span></td></tr>`;
+  });
+  tb+=`<tr class="tot"><td>全店</td><td>${h1(t.bud)}</td><td>${h1(t.plan)}</td><td>${dh(-t.cut)}</td><td>${yen(t.yen)}</td><td>${yen(t.cost)}</td><td>${t.n}／${STORES.length}</td></tr>`;
+  $('tblBox').innerHTML=`<table><thead><tr><th>店</th><th>予算h</th><th>予定h</th><th>差h</th><th>浮いた お金</th><th>特別時給</th><th></th></tr></thead><tbody>${tb}</tbody></table>`;
+  // 日ごと
+  const db=DAYS.map((_,i)=>sum(STORES.map(s=>s.f[i]))), dp=DAYS.map((_,i)=>sum(rows.map(r=>r.use[i])));
+  $('dayBox').innerHTML=`<table><thead><tr><th>日</th><th>予算h</th><th>予定h</th><th>差h</th><th>時給UP</th></tr></thead><tbody>${
+    DAYS.map((d,i)=>`<tr><td>${d}（${WD[i]}）</td><td>${h1(db[i])}</td><td>${h1(dp[i])}</td><td>${dh(dp[i]-db[i])}</td><td>${CFG.days[i]?'＋'+CFG.up+'円':''}</td></tr>`).join('')
+  }<tr class="tot"><td>合計</td><td>${h1(sum(db))}</td><td>${h1(sum(dp))}</td><td>${dh(sum(dp)-sum(db))}</td><td></td></tr></tbody></table>`;
+}
+function cfgChanged(){
+  CFG.up=Math.max(0,Number($('cfUp').value)||0);
+  CFG.keep=Math.max(0,Number($('cfKeep').value)||0);
+  fillAdmin();
+}
+function togDay(i){CFG.days[i]=CFG.days[i]?0:1;$('dk-'+i).classList.toggle('on',!!CFG.days[i]);fillAdmin()}
+async function saveCfg(){
+  const b=$('cfSave'); b.disabled=true;
+  try{await api(authBody({action:'nmCfg',cfg:CFG}));toast('設定を 保存しました')}
+  catch(e){toast('保存できませんでした：'+e.message)}
+  b.disabled=false;
+}
+function copyYet(){
+  const yet={}; STORES.filter(s=>!isDone(s.ab)).forEach(s=>{(yet[s.sc]=yet[s.sc]||[]).push(s.name)});
+  const t='【年末年始シフト】まだ 入力が ない店です\n'+Object.keys(yet).map(k=>k+'：'+yet[k].join('・')).join('\n')+
+    '\nしめきり：'+DEADLINE_TXT+'\n'+location.origin+location.pathname;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('コピーしました')).catch(()=>{
+    const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('コピーしました')});
+}
+const _render=render; render=function(){_render();fillAdmin()};
+
+// ---------- はじめ ----------
+(async function(){
+  const s=lsGet(LS_KEY);
+  if(s&&s.name&&s.pass){
+    ME={name:s.name,pass:s.pass,role:''};
+    $('main').innerHTML='<div class="card">読み込み中…</div>';
+    try{await load();return}catch(e){ME=null;lsDel(LS_KEY)}
+  }
+  showLogin();
+})();
+</script>
+</body>
+</html>
