@@ -401,6 +401,20 @@ function ownerResultHtml() {
     <div class="card"><b>CSVで ダウンロード</b><div class="sub" style="margin:4px 0 8px">全店・人ごと（まだの 人も 入ります）。Excelで 開けます</div>
       <button class="btn full" onclick="dlOwnerCsv()">⬇ 人ごとの 説明の 記録</button></div>`;
 }
+// 神田さんの 画面だけ：オーナーが いつ・だれに 説明しに 行ったか（2026-12-08）。日付の 新しい順 → 店ごと
+// 記録は 1人1行なので、日付は「最後に つけた日」
+const isKanda = () => !isMgr() && S.user === '神田';
+function ownerLogHtml() {
+  if (!isKanda()) return '';
+  const list = [];
+  STORES.forEach(s => staffOf(s).forEach(p => { const r = orec(s, p.id), n = oN(r); if (n) list.push({d: /^\d{4}-\d{2}-\d{2}/.test(r.date || '') ? r.date.slice(0, 10) : '', s, name: p.name, n, by: r.by || r.who || ''}); }));
+  const days = [...new Set(list.map(x => x.d))].sort().reverse();
+  const body = days.map(d => { const L = list.filter(x => x.d === d), sts = STORES.filter(s => L.some(x => x.s === s));
+    return `<div class="xrow"><b>${d ? dayLabel(d) : '日付なし'}</b>　${L.length}人　<span class="sub">${esc([...new Set(L.map(x => x.by).filter(Boolean))].join('・'))}</span>` +
+      sts.map(s => { const P = L.filter(x => x.s === s); return `<div style="margin-top:6px"><b>${esc(s)}</b>（${P.length}人）<br>${P.map(x => esc(x.name) + (x.n < ITEMS.length ? `<span class="sub">（${x.n}/${ITEMS.length}）</span>` : '')).join('、')}</div>`; }).join('') + '</div>'; }).join('');
+  return `<div class="card"><b>👑 オーナーが 説明しに 行った 記録</b><div class="sub" style="margin:4px 0 8px">いつ・どの店の・だれに。全店で <b>${list.length}人</b>（いま 在籍している 人）。日付は その人に 最後に つけた日です。（3/5）＝5つの うち 3つ 説明した 人</div>
+    ${list.length ? `<button class="btn full" style="margin-bottom:8px" onclick="dlOwnerCsv()">⬇ 人ごとの 説明の 記録（CSV）</button>` + body : '<div class="sub">まだ 記録が ありません</div>'}</div>`;
+}
 function dlOwnerCsv() {
   const rows = [['店', '従業員番号', '氏名', '区分'].concat(ITEMS.map(itemName)).concat(['説明した数', '説明した日', 'つけた人'])];
   STORES.forEach(s => GROUPS.forEach(([g, label]) => staffOf(s).filter(p => p.kind === g).forEach(p => { const r = orec(s, p.id), n = oN(r);
@@ -439,6 +453,7 @@ function resultHtml() {
         <label>いつまで<input type="date" id="csvTo" value="${S.csvTo || to}" min="${minDate()}" max="${today()}" onchange="S.csvTo=this.value;csvMsg()"></label></div>
       <div id="csvErr" class="ng" style="min-height:20px;font-size:14px;margin:2px 0 6px"></div>
       <div class="tabs" style="margin:0"><button class="btn" onclick="dlCsv('sum')">⬇ 店ごとの まとめ</button><button class="btn" onclick="dlCsv('det')">⬇ 人ごとの 明細</button></div></div>
+    ${ownerLogHtml()}
     <div class="card"><b>× が ついた 人</b>${xs.length ? `<button class="btn full" style="margin:8px 0" onclick="copyX(this)">LINE用に コピー</button>` + xl : '<div class="ok" style="margin-top:6px">✓ × は ありません</div>'}</div>`;
 }
 // CSV：店ごとの まとめ（見た日・見た人・項目ごとの ○×の数と ○の割合）／人ごとの 明細（日付・店・氏名・区分・項目・メモ・チェックした人）
