@@ -70,6 +70,14 @@ th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center;whit
 th{background:#eef2f7;color:var(--blue);font-size:12.5px}
 td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#fff;font-weight:700}
 th:first-child{background:#eef2f7}
+.dash{display:grid;gap:14px}@media(min-width:860px){.dash{grid-template-columns:1fr 1fr}}
+.dtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.dtile{background:#f6f8fb;border-radius:12px;padding:10px 6px;text-align:center}.dtile .l{font-size:12.5px;color:var(--ink2);font-weight:700}.dtile .v{font-size:24px;font-weight:900;line-height:1.2}.dtile .s{font-size:12.5px;color:var(--ink2)}
+.brow{display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef2f7;font-size:13.5px}
+.brow .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{display:grid;grid-template-columns:1fr 58px;gap:6px;align-items:center;font-size:12.5px}.bar i{display:block;height:10px;border-radius:5px;background:#e6ebf1;overflow:hidden}.bar i b{display:block;height:100%;border-radius:5px}
+.bar span{text-align:right;font-weight:700;white-space:nowrap}
+.lg{display:inline-block;width:12px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:baseline}
 .xrow{border-bottom:1px solid var(--line);padding:9px 2px;font-size:15px}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .seg button{min-height:44px;font-size:14px;padding:0 4px}
@@ -415,6 +423,39 @@ function ownerLogHtml() {
   return `<div class="card"><b>👑 オーナーが 説明しに 行った 記録</b><div class="sub" style="margin:4px 0 8px">いつ・どの店の・だれに。全店で <b>${list.length}人</b>（いま 在籍している 人）。日付は その人に 最後に つけた日です。（3/5）＝5つの うち 3つ 説明した 人</div>
     ${list.length ? `<button class="btn full" style="margin-bottom:8px" onclick="dlOwnerCsv()">⬇ 人ごとの 説明の 記録（CSV）</button>` + body : '<div class="sub">まだ 記録が ありません</div>'}</div>`;
 }
+// 神田さんの 画面だけ：1枚で 進み具合を 見る グラフ（2026-12-08）。青＝オーナーの 説明（これまで ぜんぶ）／緑＝カメラチェック（上で えらんだ 期間）
+function kandaDashHtml(from, to, label) {
+  if (!isKanda()) return '';
+  const whoOf = r => r.by || r.who || '', rs = allRecs(from, to);
+  const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+  const bar = (n, t, col, tx) => `<div class="bar"><i><b style="width:${t ? Math.min(100, n / t * 100) : 0}%;background:${col}"></b></i><span${n ? '' : ' class="ng"'}>${tx}</span></div>`;
+  const B = 'var(--blue2)', G = 'var(--green)';
+  let oN_ = 0, cN = 0, tot = 0;
+  const srow = STORES.map(s => { const st = staffOf(s), t = st.length, ids = new Set(st.map(p => p.id));
+    const on = ownerStat(s).n, cn = new Set(rs.filter(r => r.store === s && ids.has(String(r.employeeId))).map(r => String(r.employeeId))).size;
+    oN_ += on; cN += cn; tot += t;
+    return `<div class="brow"><div class="n">${esc(s)}</div><div>${bar(on, t, B, on + '／' + t)}${bar(cn, t, G, cn + '／' + t)}</div></div>`; }).join('');
+  const nDays = Math.round((fromYmd(to) - fromYmd(from)) / 86400000) + 1;
+  const staff = USER_GROUPS.filter(g => g[0] !== 'オーナー・管理').flatMap(g => g[1]), mgrs = STORES.map(s => s + ' 店長');
+  const dOf = w => new Set(rs.filter(r => whoOf(r) === w).map(r => r.date)).size;
+  const prow = w => { const d = dOf(w); return `<div class="brow"><div class="n">${esc(w.replace(/ 店長$/, ''))}</div>${bar(d, nDays, G, d ? d + '日' : 'まだ')}</div>`; };
+  const done = staff.concat(mgrs).filter(w => dOf(w)).length, all = staff.length + mgrs.length;
+  return `<div class="card"><b>📊 進み具合（1枚で 見る）</b>
+    <div class="dtiles">
+      <div class="dtile"><div class="l">👑 オーナーの 説明</div><div class="v" style="color:var(--blue2)">${pct(oN_, tot)}%</div><div class="s">${oN_}／${tot}人</div></div>
+      <div class="dtile"><div class="l">📹 チェックした クルー</div><div class="v" style="color:var(--green)">${pct(cN, tot)}%</div><div class="s">${cN}／${tot}人（${label}）</div></div>
+      <div class="dtile"><div class="l">👥 チェックした 担当</div><div class="v ${done ? '' : 'ng'}">${done}<span style="font-size:15px">／${all}人</span></div><div class="s">${label}</div></div>
+    </div>
+    <div class="dash"><div>
+      <div style="font-weight:800;color:var(--blue)">店ごと</div>
+      <div class="sub" style="margin:2px 0 6px"><span class="lg" style="background:${B};margin-left:0"></span>オーナーが 説明した人（これまで）<span class="lg" style="background:${G}"></span>カメラチェックした人（${label}）　数字＝人数／在籍</div>${srow}
+    </div><div>
+      <div style="font-weight:800;color:var(--blue)">チェックする人ごと</div>
+      <div class="sub" style="margin:2px 0 6px">${dayLabel(from)}〜${dayLabel(to)}（${nDays}日間）の うち チェックした 日数</div>
+      <div class="sub" style="font-weight:800;margin-top:4px">MOTR・SC・ASC</div>${staff.map(prow).join('')}
+      <div class="sub" style="font-weight:800;margin-top:10px">店長</div>${mgrs.map(prow).join('')}
+    </div></div></div>`;
+}
 // 神田さんの 画面だけ：MOTR・SC・ASC・店長が どこまで チェックしたか（2026-12-08）。期間は 上の ボタン（今週・先週・今月・30日）と 同じ
 function checkerLogHtml(from, to, label) {
   if (!isKanda()) return '';
@@ -434,7 +475,7 @@ function checkerLogHtml(from, to, label) {
   let h = staff.map(g => grp(g[0], g[1])).join('') + grp('店長（自分の 店）', STORES.map(st => st + ' 店長'), w => w.replace(/ 店長$/, '')) + grp('管理', ['神田']);
   const other = [...new Set(all.map(whoOf))].filter(w => w && !known.has(w));
   if (other.length) h += grp('そのほか', other);
-  const done = [...known].filter(w => w !== '神田' && rs.some(r => whoOf(r) === w)).length, tot = [...known].filter(w => w !== '神田' && !other.includes(w)).length;
+  const done = [...known].filter(w => w !== '神田' && !other.includes(w) && rs.some(r => whoOf(r) === w)).length, tot = [...known].filter(w => w !== '神田' && !other.includes(w)).length;
   return `<div class="card"><b>👥 だれが どこまで チェックしたか</b><div class="sub" style="margin:4px 0 2px">${label}（${dayLabel(from)}〜${dayLabel(to)}）に チェックした 人 <b>${done}／${tot}人</b>。名前を おすと 日ごと・店ごとが 出ます。「最後」＝この 60日で 最後に チェックした日</div>${h}</div>`;
 }
 function dlOwnerCsv() {
@@ -469,6 +510,7 @@ function resultHtml() {
   const xl = xs.map(r => `<div class="xrow"><b>${dayLabel(r.date)}　${esc(r.store)}</b><br>${esc(r.name || r.employeeId)}　<span class="ng">${ITEMS.filter(([k]) => r[k] === 'x').map(([, a, b]) => a.replace(/^[①②③④] /, '') + (b ? '(' + b.replace('までに', '') + ')' : '')).join('・')}</span>${r.memo ? `<br><span class="sub">メモ：${esc(r.memo)}</span>` : ''}${r.by ? `<span class="sub">　（${esc(r.by)}）</span>` : ''}</div>`).join('');
   const seenStores = new Set(rs.map(r => r.store)).size;
   return `<div class="card">${seg}<div class="sub">${label}（${dayLabel(from)}〜${dayLabel(to)}）　${isMgr() ? '' : `見た店 <b>${seenStores}／${STORES.length}</b>　`}× が ついた のべ人数 <b class="${xs.length ? 'ng' : 'ok'}">${xs.length}</b></div></div>
+    ${kandaDashHtml(from, to, label)}
     <div class="card"><b>店ごと</b><div class="sub" style="margin-bottom:6px">％＝○の 割合。横に 動かせます</div><div class="tw"><table><thead><tr><th>店</th><th>見た日</th><th>見た人</th><th>原材料<br>15時</th><th>原材料<br>24時</th><th>指差し</th><th>声出し</th><th>パッケージ</th><th>オーナー<br>説明済み</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>
     <div class="card"><b>CSVで ダウンロード</b><div class="sub" style="margin:4px 0 8px">期間を えらんで ダウンロード（60日前まで）。Excelで 開けます</div>
       <div class="csvr"><label>いつから<input type="date" id="csvFrom" value="${S.csvFrom || from}" min="${minDate()}" max="${today()}" onchange="S.csvFrom=this.value;csvMsg()"></label>
