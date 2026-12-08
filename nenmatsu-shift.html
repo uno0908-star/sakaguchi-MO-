@@ -167,6 +167,7 @@ let DIRTY = {};      // 入力して まだ 保存していない店
 let SAVING = {};     // 保存中の店
 let LOADED = '';     // 最後に 読み込んだ 時刻
 let CFG_GOT = false;
+let BAD = [];        // シートの 行が 壊れていて 読めなかった店（ab。設定は _cfg）
 const nowHm = ()=>{const d=new Date();return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 
 // ---------- 通信 ----------
@@ -247,7 +248,7 @@ function logout(){lsDel(LS_KEY);location.reload()}
 
 async function load(){
   const r = await api(authBody({action:'nmGet'}));
-  ME.role=r.role; ALLOW=r.allow||[]; PL=r.plans||{}; LOADED=nowHm();
+  ME.role=r.role; ALLOW=r.allow||[]; PL=r.plans||{}; BAD=r.bad||[]; LOADED=nowHm();
   if(r.cfg&&!CFG_GOT){ CFG=Object.assign({},UP_DEFAULT,r.cfg); CFG_GOT=true; }   // 読み直しの 時は 画面で 変えた 設定を 消さない
   const w=$('who'); w.textContent=ME.name+(ME.role==='admin'?'（管理者）':''); w.classList.remove('hidden');
   $('btnOut').classList.remove('hidden');
@@ -262,6 +263,7 @@ function render(){
   const main=$('main');
   main.classList.toggle('wide',ME.role==='admin');
   let h='';
+  if(BAD.length) h+=`<div class="dl late noprint">⚠ 保存した データが 読めない所が あります：${BAD.map(b=>esc(b==='_cfg'?'特別時給の 設定':((STORES.find(x=>x.ab===b)||{}).name||b))).join('・')}。もう一度 入れて 保存してください。</div>`;
   if(ME.role==='admin') h+=adminHtml();
   h+=`<div class="noprint">`;
   if(ME.role!=='admin'){
