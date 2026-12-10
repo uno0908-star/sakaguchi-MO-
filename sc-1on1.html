@@ -91,6 +91,13 @@ table.ch td small { font-size: 7.5pt; }
 /* グラフ（インラインSVG・2026-12-03〜）。SVG は mm の実寸で描く */
 .chb { break-inside: avoid; page-break-inside: avoid; margin: 0 0 2mm; }
 .cht { font-weight: 700; font-size: 10pt; margin: 0 0 .6mm; }
+.catb { break-inside: avoid; page-break-inside: avoid; margin: 0 0 2.5mm; border-top: .3mm solid #bbb; padding-top: 1.2mm; }
+.catb .cst { font-weight: 700; font-size: 10pt; } .catb .csm { font-size: 8.5pt; margin: .3mm 0 1mm; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+.g3 .ct { font-weight: 700; font-size: 8.5pt; border-bottom: .2mm solid #999; margin-bottom: .6mm; } .g3 .ct small { font-weight: 400; color: #555; }
+.cr { display: grid; grid-template-columns: 22mm 1fr 24mm; align-items: center; gap: 1mm; font-size: 8pt; margin: .45mm 0; white-space: nowrap; }
+.cr > span:first-child { overflow: hidden; text-overflow: ellipsis; } .cr > span:last-child { text-align: right; }
+.cb { display: block; height: 3.2mm; background: #f0f0f0; } .cb i { display: block; height: 100%; }
 .cht small { font-weight: 400; font-size: 8.5pt; color: #444; margin-left: 1.5mm; }
 .chf { font-size: 8.5pt; color: #333; margin-top: .4mm; line-height: 1.35; }
 svg.ch { display: block; overflow: visible; }
@@ -688,6 +695,27 @@ function yoyTrendPart(rows) {
 
 // ---------- 部門ごとの検証（2026-12-10〜）：担当店の合計で、部門ごとの前年比を 終わった3か月＋今月の途中まで。データは profit.html の DEPTT（build_dept_trend.py・LDP 部門別） ----------
 //   去年の数字が無い行（新店・新しい部門）は 入れない。差＝今年−去年（1日・売価・円）。
+// カテゴリ別・店ごと：売上（去年との差）・荒利（大きい部門）・廃棄（多い部門）を 棒で見せる
+function catPart(rows) {
+  const C = E.DEPTT && E.DEPTT.cat; if (!C) return '';
+  const mo = +C.ym.split('/')[1], G = '#2e7d32', R = '#c62828', K = '#555';
+  const row = (n, v, max, col, txt) => `<div class="cr"><span>${esc(n)}</span><span class="cb"><i style="width:${Math.max(2, Math.min(100, Math.abs(v) / (max || 1) * 100)).toFixed(0)}%;background:${col}"></i></span><span>${txt}</span></div>`;
+  const sg = v => (v > 0 ? '＋' : v < 0 ? '−' : '±') + yenN(Math.abs(v));
+  const blocks = rows.map(r => { const st = C.stores[r.name]; if (!st) return '';
+    const it = Object.entries(st).map(([n, a]) => ({n, s: a[0], sy: a[1], g: a[2], gy: a[3], w: a[4] || 0}));
+    const dv = it.filter(x => x.sy != null).map(x => ({...x, d: x.s - x.sy}));
+    const up = dv.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 3), dn = dv.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 3);
+    const gp = it.filter(x => x.g > 0).sort((a, b) => b.g - a.g).slice(0, 5), ws = it.filter(x => x.w > 0).sort((a, b) => b.w - a.w).slice(0, 5);
+    const mS = Math.max(1, ...up.concat(dn).map(x => Math.abs(x.d))), mG = Math.max(1, ...gp.map(x => x.g)), mW = Math.max(1, ...ws.map(x => x.w));
+    const gy = x => { if (!x.gy) return ''; const p = Math.round(x.g / x.gy * 100); return ` <b class="${p > 100 ? 'good' : p < 100 ? 'bad' : ''}">${p > 100 ? '↑' : p < 100 ? '↓' : '→'}${p}%</b>`; };
+    return `<div class="catb"><div class="cst">${esc(r.name)}</div>
+      <div class="csm">売上が のびた：<b class="good">${up.slice(0, 2).map(x => esc(x.n)).join('・') || 'なし'}</b>／落ちた：<b class="bad">${dn.slice(0, 2).map(x => esc(x.n)).join('・') || 'なし'}</b>／荒利が 大きい：<b>${gp.slice(0, 2).map(x => esc(x.n)).join('・')}</b>／廃棄が 多い：<b class="bad">${ws.slice(0, 2).map(x => esc(x.n)).join('・') || 'なし'}</b></div>
+      <div class="g3"><div><div class="ct">売上 <small>去年との差・右＝前年比</small></div>${up.map(x => row(x.n, x.d, mS, G, `<b class="good">${sg(x.d)}円</b> ${(x.s / x.sy * 100).toFixed(0)}%`)).join('')}${dn.map(x => row(x.n, x.d, mS, R, `<b class="bad">${sg(x.d)}円</b> ${(x.s / x.sy * 100).toFixed(0)}%`)).join('')}</div>
+      <div><div class="ct">荒利が 大きい部門 <small>荒利の額・右＝去年くらべ</small></div>${gp.map(x => row(x.n, x.g, mG, K, `${yenN(x.g)}円${gy(x)}`)).join('')}</div>
+      <div><div class="ct">廃棄が 多い部門 <small>廃棄の額・右＝売上の何%</small></div>${ws.map(x => row(x.n, x.w, mW, R, `<b class="bad">${yenN(x.w)}円</b> ${x.s > 0 ? (x.w / x.s * 100).toFixed(1) + '%' : '—'}`)).join('')}</div></div></div>`; }).filter(Boolean);
+  if (!blocks.length) return '';
+  return `<div class="cht">カテゴリ別・店ごと <span class="asof">${mo}月の1か月分</span> <small style="font-weight:400">1日あたり・円。売上と荒利は 去年の${mo}月とくらべる。廃棄に 値引は入っていない。たばこ・サービスは のぞく</small></div>` + blocks.join('');
+}
 function deptPart(rows) {
   const D = E.DEPTT; if (!D || !D.months || D.months.length < 2) return '';
   const nm = D.months.length, fin = D.part ? nm - 1 : nm, li = fin - 1;   // li＝終わった いちばん新しい月
@@ -787,6 +815,7 @@ function slideNote(title, cont, rows, S) {
     return `売上と荒利です。${Y ? `担当店の売上の前年比は ${Y.yoy.toFixed(1)}%${Y.bud != null ? `、予算は ${Y.bud.toFixed(1)}%` : ''}です。` : ''}${lo.length ? `去年を下回っているのは ${lo.join('、')}です。お客さんの数なのか、買う点数なのか、店で感じていることを 教えてください。` : `去年を下回っている店は ありません。`}`; }
   if (has('前年比のうごき')) { const A = yoyTrendOf(rows), n = A ? A.M.length : 0;
     return `去年の11月から 今月までの流れです。黒が売上、灰色が荒利です。${A && A.s[n - 1] != null ? `先月は 売上が ${A.s[n - 1].toFixed(1)}%${A.g[n - 1] != null ? `、荒利が ${A.g[n - 1].toFixed(1)}%` : ''}でした。` : ''}右はしの白い点が ${date}の数字です。ここだけ 数字の元が ちがいます。荒利の今月の点は、月の初めは 低く出やすいので、参考として見てください。`; }
+  if (has('カテゴリ別')) return `ここは 店ごとの カテゴリです。左が 売上で、緑が 去年よりのびた部門、赤が 落ちた部門です。まん中が 荒利の大きい部門、右が 廃棄の多い部門です。荒利が大きいのに 売上が落ちている部門は ありますか。そこが いちばん もったいない所です。廃棄が多い部門は、発注の数を いっしょに見直しましょう。`;
   if (has('売上のチャンス・店ごと')) return `店ごとに、先月 去年より落ちた部門を 3つ出しています。ただ、先月の数字です。今月も 落ちているかは、あとの「部門ごとの検証」で見ます。店で 売場が弱いと感じる部門は どれですか。`;
   if (has('売上のチャンス')) return `ここから 営業面です。左は、先月 去年より落ちた部門と、のびた部門です。右は クリスマスケーキの予約です。`;
   if (has('年末催事')) return `年末催事の予約です。目標との差を 出しています。足りない店は、今週 だれに声をかけるかを 決めましょう。`;
@@ -988,6 +1017,7 @@ function kpiSec(rows) {
 function salesSec(rows, S) {
   let h = `<h2>2. 営業面<small>売上のチャンス・年末催事・値引と廃棄・宣言・厨房・AICO・KPI</small></h2>`;
   try { h += growPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
+  try { h += catPart(rows); } catch (e) { console.error(e); }
   try { h += deptPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">部門ごとの検証を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
   h += `<div class="keep"><h3>値引・廃棄${AS(curAs())}<small>売変率・売価</small></h3>
     <p class="line">売変率（値引＋廃棄）<b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）・1日 ${man(S.V, 1)}万円。
