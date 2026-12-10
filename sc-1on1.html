@@ -390,11 +390,11 @@ const LN = (x1, y1, x2, y2, c, sw = .3, dash) => `<line x1="${f2(x1)}" y1="${f2(
 const tw = (s, fs = FS, bold) => [...String(s)].reduce((a, ch) => a + (/[\x20-\x7e]/.test(ch) ? .6 : 1) * fs, 0) * (bold ? 1.06 : 1);
 const sName = s => { s = String(s); while (tw(s) > NW - .5 && s.length > 2) s = s.slice(0, -2) + '…'; return s; };
 // 目もり：大事な順に置き、前に置いた字と重なるものは出さない（items: [{x, s, a:'start'|'middle'|'end'}]）
-function ticks(items, y) {
+function ticks(items, y, pad = 1.5) {
   const used = []; let out = '';
   items.forEach(it => {
     const w = tw(it.s), l = it.a === 'end' ? it.x - w : it.a === 'middle' ? it.x - w / 2 : it.x, r = l + w;
-    if (used.some(u => l < u[1] + 1.5 && r > u[0] - 1.5)) return;
+    if (used.some(u => l < u[1] + pad && r > u[0] - pad)) return;
     used.push([l, r]); out += T(it.x, y, it.s, {a: it.a, c: GC.sub});
   });
   return out;
@@ -448,7 +448,7 @@ function yoyChart(rows, W) {
   });
   const yb = top + it.length * R2;
   if (100 > lo && 100 < hi) b += LN(X(100), top, X(100), yb + .8, GC.ref2, .3, '1 .8');
-  b += ticks([...(100 > lo && 100 < hi ? [{x: X(100), s: '100%', a: 'middle'}] : []), {x: x0, s: lo + '%', a: 'start'}, {x: x1, s: hi + '%', a: 'end'}], yb + 3.9);
+  b += ticks([...(100 > lo && 100 < hi ? [{x: X(100), s: '100%', a: 'middle'}] : []), {x: x0, s: lo + '%', a: 'start'}, {x: x1, s: hi + '%', a: 'end'}], yb + 3.9, 4);
   return svg(W, H, b);
 }
 // ③ 売変率（今の率の棒＝濃い色 値引＋うすい色 廃棄。灰色のたて線＝店の予算。予算をこえた店は赤）
