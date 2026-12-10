@@ -95,7 +95,7 @@ table.ch td small { font-size: 7.5pt; }
 .catb .cst { font-weight: 700; font-size: 10pt; } .catb .csm { font-size: 8.5pt; margin: .3mm 0 1mm; }
 .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
 .g3 .ct { font-weight: 700; font-size: 8.5pt; border-bottom: .2mm solid #999; margin-bottom: .6mm; } .g3 .ct small { font-weight: 400; color: #555; }
-.cr { display: grid; grid-template-columns: 22mm 1fr 24mm; align-items: center; gap: 1mm; font-size: 8pt; margin: .45mm 0; white-space: nowrap; }
+.cr { display: grid; grid-template-columns: 20mm 1fr 25mm; align-items: center; gap: 1mm; font-size: 8pt; margin: .45mm 0; white-space: nowrap; }
 .cr > span:first-child { overflow: hidden; text-overflow: ellipsis; } .cr > span:last-child { text-align: right; }
 .cb { display: block; height: 3.2mm; background: #f0f0f0; } .cb i { display: block; height: 100%; }
 .cht small { font-weight: 400; font-size: 8.5pt; color: #444; margin-left: 1.5mm; }
@@ -698,23 +698,34 @@ function yoyTrendPart(rows) {
 // カテゴリ別・店ごと：売上（去年との差）・荒利（大きい部門）・廃棄（多い部門）を 棒で見せる
 function catPart(rows) {
   const C = E.DEPTT && E.DEPTT.cat; if (!C) return '';
-  const mo = +C.ym.split('/')[1], G = '#2e7d32', R = '#c62828', K = '#555';
+  const U = C.cur && C.cur.ym > C.ym ? C.cur : null;   // 今月の途中（部門×日ごとのCSV）があれば 今月・先月くらべ。無ければ 終わった月・去年くらべ
+  const mo = +C.ym.split('/')[1], G = '#2e7d32', R = '#c62828', K = '#555', cmp = U ? `${mo}月` : '去年';
+  // 大きな5つのくくり（ダッシュボードの6つの指標と同じ分け方）
+  const GR = ['AICO', 'オープンケース', 'FF', '店内厨房', 'ドライ'];
+  const A = ['米飯', '調理パン', '調理麺', 'デリカ', 'デザート', 'ベーカリー', '生鮮品'], O = ['チルド飲料', '常温和洋菓子', '日配食品'];
+  const grp = n => A.includes(n) ? 'AICO' : O.includes(n) ? 'オープンケース' : n === 'ファストフーズ' ? 'FF' : n === '店内厨房' ? '店内厨房' : 'ドライ';
   const row = (n, v, max, col, txt) => `<div class="cr"><span>${esc(n)}</span><span class="cb"><i style="width:${Math.max(2, Math.min(100, Math.abs(v) / (max || 1) * 100)).toFixed(0)}%;background:${col}"></i></span><span>${txt}</span></div>`;
   const sg = v => (v > 0 ? '＋' : v < 0 ? '−' : '±') + yenN(Math.abs(v));
-  const blocks = rows.map(r => { const st = C.stores[r.name]; if (!st) return '';
-    const it = Object.entries(st).map(([n, a]) => ({n, s: a[0], sy: a[1], g: a[2], gy: a[3], w: a[4] || 0}));
-    const dv = it.filter(x => x.sy != null).map(x => ({...x, d: x.s - x.sy}));
-    const up = dv.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 3), dn = dv.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 3);
-    const gp = it.filter(x => x.g > 0).sort((a, b) => b.g - a.g).slice(0, 5), ws = it.filter(x => x.w > 0).sort((a, b) => b.w - a.w).slice(0, 5);
-    const mS = Math.max(1, ...up.concat(dn).map(x => Math.abs(x.d))), mG = Math.max(1, ...gp.map(x => x.g)), mW = Math.max(1, ...ws.map(x => x.w));
-    const gy = x => { if (!x.gy) return ''; const p = Math.round(x.g / x.gy * 100); return ` <b class="${p > 100 ? 'good' : p < 100 ? 'bad' : ''}">${p > 100 ? '↑' : p < 100 ? '↓' : '→'}${p}%</b>`; };
-    return `<div class="catb"><div class="cst">${esc(r.name)}</div>
-      <div class="csm">売上が のびた：<b class="good">${up.slice(0, 2).map(x => esc(x.n)).join('・') || 'なし'}</b>／落ちた：<b class="bad">${dn.slice(0, 2).map(x => esc(x.n)).join('・') || 'なし'}</b>／荒利が 大きい：<b>${gp.slice(0, 2).map(x => esc(x.n)).join('・')}</b>／廃棄が 多い：<b class="bad">${ws.slice(0, 2).map(x => esc(x.n)).join('・') || 'なし'}</b></div>
-      <div class="g3"><div><div class="ct">売上 <small>去年との差・右＝前年比</small></div>${up.map(x => row(x.n, x.d, mS, G, `<b class="good">${sg(x.d)}円</b> ${(x.s / x.sy * 100).toFixed(0)}%`)).join('')}${dn.map(x => row(x.n, x.d, mS, R, `<b class="bad">${sg(x.d)}円</b> ${(x.s / x.sy * 100).toFixed(0)}%`)).join('')}</div>
-      <div><div class="ct">荒利が 大きい部門 <small>荒利の額・右＝去年くらべ</small></div>${gp.map(x => row(x.n, x.g, mG, K, `${yenN(x.g)}円${gy(x)}`)).join('')}</div>
-      <div><div class="ct">廃棄が 多い部門 <small>廃棄の額・右＝売上の何%</small></div>${ws.map(x => row(x.n, x.w, mW, R, `<b class="bad">${yenN(x.w)}円</b> ${x.s > 0 ? (x.w / x.s * 100).toFixed(1) + '%' : '—'}`)).join('')}</div></div></div>`; }).filter(Boolean);
-  if (!blocks.length) return '';
-  return `<div class="cht">カテゴリ別・店ごと <span class="asof">${mo}月の1か月分</span> <small style="font-weight:400">1日あたり・円。売上と荒利は 去年の${mo}月とくらべる。廃棄に 値引は入っていない。たばこ・サービスは のぞく</small></div>` + blocks.join('');
+  const items = name => { const st = C.stores[name] || {}, cu = U ? U.stores[name] : null; if (U ? !cu : !C.stores[name]) return null;
+    return U ? Object.entries(cu).map(([n, a]) => { const o = st[n] || []; return {n, s: a[0], sy: o[0] > 0 ? o[0] : null, g: a[1], w: a[2] || 0}; })
+             : Object.entries(st).map(([n, a]) => ({n, s: a[0], sy: a[1], g: a[2], w: a[4] || 0})); };
+  const block = (title, it, sub) => {
+    const gs = GR.map(k => { const xs = it.filter(x => grp(x.n) === k), t = {k, s: 0, sy: 0, g: 0, w: 0}; xs.forEach(x => { t.s += x.s; t.g += x.g || 0; t.w += x.w; if (x.sy != null) t.sy += x.sy; }); return t; }).filter(t => t.s > 0);
+    const mS = Math.max(1, ...gs.map(t => t.s)), mG = Math.max(1, ...gs.map(t => t.g)), mW = Math.max(1, ...gs.map(t => t.w));
+    const yy = t => { if (!t.sy) return ''; const p = Math.round(t.s / t.sy * 100); return ` <b class="${p > 100 ? 'good' : p < 100 ? 'bad' : ''}">${p > 100 ? '↑' : p < 100 ? '↓' : '→'}${p}%</b>`; };
+    const dv = it.filter(x => x.sy != null).map(x => ({...x, d: x.s - x.sy})), dn = dv.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 2), ws = it.filter(x => x.w > 0).sort((a, b) => b.w - a.w).slice(0, 3);
+    const wk = gs.slice().sort((a, b) => b.w / b.s - a.w / a.s)[0];
+    return `<div class="catb"><div class="cst">${esc(title)}${sub ? ` <small style="font-weight:400">${sub}</small>` : ''}</div>
+      <div class="g3"><div><div class="ct">売上 <small>右＝${cmp}くらべ</small></div>${gs.map(t => row(t.k, t.s, mS, K, `${yenN(t.s)}${yy(t)}`)).join('')}</div>
+      <div><div class="ct">荒利 <small>右＝荒利率</small></div>${gs.map(t => row(t.k, t.g, mG, G, `${yenN(t.g)} ${(t.g / t.s * 100).toFixed(1)}%`)).join('')}</div>
+      <div><div class="ct">廃棄 <small>右＝売上の何%</small></div>${gs.map(t => row(t.k, t.w, mW, R, `<b class="bad">${yenN(t.w)}</b> ${(t.w / t.s * 100).toFixed(1)}%`)).join('')}</div></div>
+      <div class="csm">くわしく：廃棄の割合が 高いのは <b class="bad">${wk ? esc(wk.k) : '—'}</b>。廃棄が 多い部門＝${ws.map(x => `${esc(x.n)} ${yenN(x.w)}円`).join('・') || 'なし'}／${cmp}より 売上が 落ちた部門＝${dn.map(x => `${esc(x.n)} ${sg(x.d)}円`).join('・') || 'なし'}</div></div>`; };
+  const per = rows.map(r => ({r, it: items(r.name)})).filter(x => x.it);
+  if (!per.length) return '';
+  const tot = {}; per.forEach(x => x.it.forEach(i => { const t = tot[i.n] = tot[i.n] || {n: i.n, s: 0, sy: 0, g: 0, w: 0, ok: true}; t.s += i.s; t.g += i.g || 0; t.w += i.w; if (i.sy != null) t.sy += i.sy; else t.ok = false; }));
+  const totIt = Object.values(tot).map(t => ({...t, sy: t.ok && t.sy > 0 ? t.sy : null}));
+  return `<div class="cht">カテゴリ別 <span class="asof">${U ? `${U.from}〜${U.to}（${U.days}日分）` : `${mo}月の1か月分`}</span> <small style="font-weight:400">5つのくくり・1日あたり・円。売上は ${U ? `先月（${mo}月の1か月分）` : `去年の${mo}月`}とくらべる。廃棄に 値引は入っていない。たばこ・サービスは のぞく。AICO＝米飯・調理パン・調理麺・デリカ・デザート・ベーカリー・生鮮品／オープンケース＝チルド飲料・常温和洋菓子・日配食品／ドライ＝そのほか</small></div>`
+    + (per.length > 1 ? block(`担当店の合計（${per.length}店）`, totIt, '') : '') + per.map(x => block(x.r.name, x.it, '')).join('');
 }
 function deptPart(rows) {
   const D = E.DEPTT; if (!D || !D.months || D.months.length < 2) return '';
@@ -815,7 +826,7 @@ function slideNote(title, cont, rows, S) {
     return `売上と荒利です。${Y ? `担当店の売上の前年比は ${Y.yoy.toFixed(1)}%${Y.bud != null ? `、予算は ${Y.bud.toFixed(1)}%` : ''}です。` : ''}${lo.length ? `去年を下回っているのは ${lo.join('、')}です。お客さんの数なのか、買う点数なのか、店で感じていることを 教えてください。` : `去年を下回っている店は ありません。`}`; }
   if (has('前年比のうごき')) { const A = yoyTrendOf(rows), n = A ? A.M.length : 0;
     return `去年の11月から 今月までの流れです。黒が売上、灰色が荒利です。${A && A.s[n - 1] != null ? `先月は 売上が ${A.s[n - 1].toFixed(1)}%${A.g[n - 1] != null ? `、荒利が ${A.g[n - 1].toFixed(1)}%` : ''}でした。` : ''}右はしの白い点が ${date}の数字です。ここだけ 数字の元が ちがいます。荒利の今月の点は、月の初めは 低く出やすいので、参考として見てください。`; }
-  if (has('カテゴリ別')) return `ここは 店ごとの カテゴリです。左が 売上で、緑が 去年よりのびた部門、赤が 落ちた部門です。まん中が 荒利の大きい部門、右が 廃棄の多い部門です。荒利が大きいのに 売上が落ちている部門は ありますか。そこが いちばん もったいない所です。廃棄が多い部門は、発注の数を いっしょに見直しましょう。`;
+  if (has('カテゴリ別')) return `カテゴリを 大きく5つに分けて 見ます。AICO、オープンケース、FF、店内厨房、ドライです。今月の ${date.replace('時点','')}までの数字です。左が 売上、まん中が 荒利、右の赤い棒が 廃棄です。右の赤い棒が 長いくくりが、廃棄の多い所です。下の「くわしく」に、その中で 廃棄が多い部門を 書いています。この中で、今週 どのくくりから 手を付けますか。`;
   if (has('売上のチャンス・店ごと')) return `店ごとに、先月 去年より落ちた部門を 3つ出しています。ただ、先月の数字です。今月も 落ちているかは、あとの「部門ごとの検証」で見ます。店で 売場が弱いと感じる部門は どれですか。`;
   if (has('売上のチャンス')) return `ここから 営業面です。左は、先月 去年より落ちた部門と、のびた部門です。右は クリスマスケーキの予約です。`;
   if (has('年末催事')) return `年末催事の予約です。目標との差を 出しています。足りない店は、今週 だれに声をかけるかを 決めましょう。`;
