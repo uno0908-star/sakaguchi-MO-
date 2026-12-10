@@ -752,7 +752,7 @@ if (SHOT) ROOT.classList.add('shot');
 //   [ビューのキー（＝URLの #）, タブの名前, [[章のid, チップの名前], …]]。キーは その タブの 先頭の章の id と同じ（「ひと目」だけ top）
 const VIEWS = [
   ['top', 'ひと目', []],
-  ['profit', '店利益', [['profit', '予算との差'], ['stores', '店ごと'], ['trend', '前週対比'], ['path', '6月まで']]],
+  ['profit', '店利益', [['profit', '予算との差'], ['stores', '店ごと'], ['trend', '前週対比'], ['yoy', '前年比'], ['path', '6月まで']]],
   ['cut', '値引・廃棄', [['cut', 'へらす額'], ['goal', '12月から'], ['waste', '店×指標'], ['baihen', '売変の宣言']]],
   ['saiji', '催事・厨房ほか', [['saiji', '催事'], ['saijiff', '催事→FF'], ['kitchen', '厨房'], ['delivery', 'デリバリー'], ['kpi', 'KPI・AICO'], ['tana', '棚卸ロス']]],
   ['kouhou', '後方', [['kouhou', '要注意']]],
@@ -801,7 +801,7 @@ function boot() {
         KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null, SAIJI: typeof SAIJI !== 'undefined' ? SAIJI : null, SAIJI_FF: typeof SAIJI_FF !== 'undefined' ? SAIJI_FF : null,
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null,
-        WARN: typeof WARN !== 'undefined' ? WARN : null})`);
+        WARN: typeof WARN !== 'undefined' ? WARN : null, YOYT: typeof YOYT !== 'undefined' ? YOYT : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
       if (!E.SC_LIST.includes(SC)) SC = 'all';
       kdSeps();   // KPIの宣言の区切り記号（項目名に入っていない記号をえらぶ）
@@ -865,7 +865,7 @@ function renderAll(first) {
   const rows = rowsSC(), S = summary(rows), path = E.nwPath();
   const parts = {
     top: [topHtml(rows, S, path)],
-    profit: [profitHtml(rows, S), storesHtml(rows), trendHtml(rows), pathHtml(path)],
+    profit: [profitHtml(rows, S), storesHtml(rows), trendHtml(rows), yoyHtml(rows), pathHtml(path)],
     cut: [cutHtml(rows, S), goalHtml(rows), wasteHtml(rows, S), baihenWrap()],
     saiji: [saijiHtml(rows), saijiFfHtml(rows), kitchenHtml(), deliveryHtml(), kpiHtml(rows), tanaHtml()],
     kouhou: [kouhouHtml()],
@@ -1801,6 +1801,78 @@ function trendHtml(rows) {
   });
   return h + `</tbody></table></div><div class="scroll-hint">← よこに動かせます →</div></div>
     <a class="more" href="profit.html#trend">週ごとのグラフは今の画面で</a></div></section>`;
+}
+
+// ---------- ⑦-2 売上・荒利の前年比（月ごとのトレンド・2026-12-10〜） ----------
+//   元＝profit.html の YOYT（build_yoy_trend.py・LDPの部門月別CSV）。たばこ・サービスをのぞく商品の 売上と荒利を 去年の同じ月とくらべる。
+//   前年比＝Σ今年（sc/gc）÷ Σ去年（sl/gl）。去年が無い部門・店（新店の最初の1年）は入れない。今月は 月の途中まで（part）。
+function yoyHtml(rows) {
+  const Y = E.YOYT;
+  const head = `<section class="sec alt" id="yoy"><div class="wrap">
+    <div class="eyebrow rv">前年比のトレンド</div><h2 class="h2 rv" style="--d:60ms">売上と荒利、去年とくらべて。</h2>`;
+  if (!Y || !Y.months || !Y.months.length) return head + `<p class="lead">前年比のデータがありません。</p></div></section>`;
+  const M = Y.months, n = M.length, names = rows.map(r => r.name).filter(nm => Y.stores[nm]);
+  if (!names.length) return head + `<p class="lead">この担当の店のデータがありません。</p></div></section>`;
+  const rat = (nms, i, c, l) => { let a = 0, b = 0; for (const nm of nms) { const d = Y.stores[nm]; if (d[c][i] == null || d[l][i] == null) return null; a += d[c][i]; b += d[l][i]; } return b > 0 ? a / b * 100 : null; };
+  const S = M.map((_, i) => rat(names, i, 'sc', 'sl')), G = M.map((_, i) => rat(names, i, 'gc', 'gl')), A = M.map((_, i) => rat(names, i, 'ac', 'al'));
+  const mo = i => +M[i].slice(5) + '月', pc = v => v == null ? '─' : v.toFixed(1) + '%';
+  const li = Y.part ? n - 2 : n - 1;   // いちばん新しい「まる1か月」の月
+  const cls = v => v == null ? '' : v >= 100 ? 'good' : 'bad';
+  // 今月の売上 前年比（営業速報・たばこも こみ）：ひと目・1on1資料と同じ 日販の合計でくらべる
+  const yr = rows.filter(r => r.p.yoy > 0 && r.p.nisshu > 0), cur = yr.length ? yr.reduce((a, r) => a + r.p.nisshu, 0) / yr.reduce((a, r) => a + r.p.nisshu / (r.p.yoy / 100), 0) * 100 : null;
+  const card = (k, v, tag, d) => `<div class="card rv" style="--d:${d}ms"><div class="tag ${cls(v)}">${tag}</div><div class="k">${k}</div><div class="big m ${cls(v)}">${v == null ? '─' : v.toFixed(1)}<small>%</small></div></div>`;
+  const up = v => v == null ? 'データなし' : v >= 100 ? '去年より多い' : '去年より少ない';
+  // グラフ（線2本・100%の線）。今月（途中）は 白ぬきの点＋点線
+  const Wd = Math.max(320, Math.min(960, (window.innerWidth || 800) - 48)), H = Wd < 500 ? 230 : 270, L = 44, R = 58, T = 18, B = 44;
+  const vs = [...S, ...G].filter(v => v != null), lo = Math.min(95, Math.floor((Math.min(...vs) - 1) / 5) * 5), hi = Math.max(105, Math.ceil((Math.max(...vs) + 1) / 5) * 5);
+  const x = i => L + (Wd - L - R) * (n > 1 ? i / (n - 1) : .5), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let g = `<svg viewBox="0 0 ${Wd} ${H}" width="100%" style="max-width:${Wd}px;height:auto;display:block" role="img" aria-label="${esc('売上と荒利の前年比：' + M.map((_, i) => `${mo(i)} 売上${pc(S[i])} 荒利${pc(G[i])}`).join('、'))}">`;
+  const st = hi - lo > 30 ? 10 : 5;
+  for (let v = lo; v <= hi + 1e-9; v += st) g += `<line x1="${L}" x2="${Wd - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 100 ? 'var(--fg3)' : 'var(--line)'}"${v === 100 ? ' stroke-width="1.5"' : ''}/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--fg2)">${v}%</text>`;
+  const every = Wd < 500 ? 2 : 1;
+  M.forEach((m, i) => {
+    const last = i === n - 1;
+    if (!last && (n - 1 - i) % every) return;
+    g += `<text x="${x(i)}" y="${H - 24}" text-anchor="middle" font-size="12" font-weight="${last ? 800 : 500}" style="fill:var(--fg)">${mo(i)}</text>`;
+    if (i === 0 || m.slice(5) === '01' || (last && Y.part)) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--fg2)">${last && Y.part ? esc(Y.part) + 'まで' : m.slice(0, 4) + '年'}</text>`;
+  });
+  const ser = [[S, 'var(--accent)', '売上'], [G, 'var(--fg)', '荒利']];
+  let ly = ser.map(([a]) => a[n - 1] == null ? null : y(a[n - 1]) + 4);
+  if (ly[0] != null && ly[1] != null && Math.abs(ly[0] - ly[1]) < 15) { const m = (ly[0] + ly[1]) / 2, u = ly[0] < ly[1] ? 0 : 1; ly[u] = m - 8; ly[1 - u] = m + 8; }
+  ser.forEach(([a, c, nm], k) => {
+    const pts = a.map((v, i) => v == null ? null : [x(i), y(v)]);
+    const full = pts.slice(0, li + 1).filter(Boolean);
+    g += `<polyline points="${full.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (Y.part && pts[n - 1] && pts[li]) g += `<line x1="${pts[li][0]}" y1="${pts[li][1]}" x2="${pts[n - 1][0]}" y2="${pts[n - 1][1]}" stroke="${c}" stroke-width="2" stroke-dasharray="4 4"/>`;
+    pts.forEach((q, i) => { if (!q) return; const part = Y.part && i === n - 1;
+      g += `<circle cx="${q[0]}" cy="${q[1]}" r="${i >= li ? 4.5 : 3}" fill="${part ? 'var(--card)' : c}" stroke="${part ? c : 'var(--card)'}" stroke-width="${part ? 2.5 : 1.5}"><title>${esc(`${M[i]} ${nm} ${pc(a[i])}`)}</title></circle>`; });
+    if (ly[k] != null) g += `<text x="${x(n - 1) + 9}" y="${ly[k]}" font-size="12.5" font-weight="700" style="fill:${c}">${a[n - 1].toFixed(1)}%</text>`;
+  });
+  g += `</svg>`;
+  // 表：店ごと。新しい月を4つ（今月の途中をふくむ）
+  const cols = M.map((_, i) => i).slice(-4);
+  const td = v => `<td class="${v == null ? '' : v >= 100 ? 'tg' : 'tb'}">${pc(v)}</td>`;
+  const hd = i => `${mo(i)}${Y.part && i === n - 1 ? `<small>${esc(Y.part)}まで</small>` : ''}`;
+  const one = (nm, c, l) => cols.map(i => td(rat([nm], i, c, l))).join('');
+  const list = names.slice().sort((a, b) => (rat([a], li, 'sc', 'sl') ?? 999) - (rat([b], li, 'sc', 'sl') ?? 999));
+  let t = `<table class="ht"><thead><tr><th>店</th>${cols.map(i => `<th>売上<small>${hd(i).replace(/<\/?small>/g, ' ')}</small></th>`).join('')}${cols.map(i => `<th>荒利<small>${hd(i).replace(/<\/?small>/g, ' ')}</small></th>`).join('')}</tr></thead><tbody>`;
+  list.forEach(nm => { t += `<tr data-store="${esc(nm)}"><td>${tdBtn(nm)}</td>${one(nm, 'sc', 'sl')}${one(nm, 'gc', 'gl')}</tr>`; });
+  if (names.length > 1) t += `<tr style="cursor:default"><td><b>合計（${names.length}店）</b></td>${cols.map(i => td(S[i])).join('')}${cols.map(i => td(G[i])).join('')}</tr>`;
+  t += `</tbody></table>`;
+  const noYoy = names.filter(nm => Y.stores[nm].sl[li] === 0);
+  return head + `<p class="lead">去年の同じ月を 100% として、売上と荒利が 多いか 少ないか。${esc(who())}・${names.length}店。</p>
+    <div class="bento b3">
+      ${card(`今月の売上<br><small>${esc(E.CUR_LABEL.date)}・営業速報（たばこも こみ）</small>`, cur, up(cur), 0)}
+      ${card(`${mo(li)}の売上<br><small>たばこ・サービスを のぞく${A[li] != null ? `（こみだと ${A[li].toFixed(1)}%）` : ''}</small>`, S[li], up(S[li]), 80)}
+      ${card(`${mo(li)}の荒利<br><small>たばこ・サービスを のぞく</small>`, G[li], up(G[li]), 160)}
+    </div>
+    <div class="chart vz rv" style="margin-top:22px"><div class="vz-h">月ごとの前年比（${M[0].slice(0, 4)}年${mo(0)}〜${M[n - 1].slice(0, 4)}年${mo(n - 1)}）</div>
+      <div class="vz-s">${esc(who())}・たばこ・サービスを のぞく商品。100%の線より上＝去年より多い。${Y.part ? `白い点＝今月（${esc(Y.part)}まで・月の途中）` : ''}</div>
+      <div class="legend"><span><i class="ln" style="background:var(--accent)"></i>売上の前年比</span><span><i class="ln" style="background:var(--fg)"></i>荒利の前年比</span></div>${g}</div>
+    <h3 class="h3 rv">店ごと<small>前年比。${mo(li)}の売上が 低い順。赤＝去年より少ない</small></h3>
+    <div class="rv"><div class="tw">${t}</div><div class="scroll-hint">← よこに動かすと 全部見えます →</div></div>
+    <p class="note">元のデータ＝本部の 商品販売動向データ（部門ごと・月ごと）。たばこ・サービスを のぞく商品の 売上と荒利（売価−原価。チャージを引く前）。去年が無い部門・店は 入れていません${noYoy.length ? `（${esc(noYoy.join('・'))}は ${mo(li)}の去年なし）` : ''}。${Y.part ? `今月は ${esc(Y.part)}までの 途中の数字で、営業速報の前年比（たばこ こみ・${esc(E.CUR_LABEL.date)}）とは 元も期間も ちがいます。` : ''}</p>
+    </div></section>`;
 }
 
 // ---------- ⑧ 売変の予算と宣言（この画面で入れる・2026-11-20〜） ----------
