@@ -164,7 +164,7 @@ function boot() {
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null,
         WARN: typeof WARN !== 'undefined' ? WARN : null,
-        CHANCE: typeof CHANCE !== 'undefined' ? CHANCE : null, BDD: typeof BDD !== 'undefined' ? BDD : null, YOYT: typeof YOYT !== 'undefined' ? YOYT : null, NENMATSU: typeof NENMATSU !== 'undefined' ? NENMATSU : null})`);
+        CHANCE: typeof CHANCE !== 'undefined' ? CHANCE : null, BDD: typeof BDD !== 'undefined' ? BDD : null, YOYT: typeof YOYT !== 'undefined' ? YOYT : null, DEPTT: typeof DEPTT !== 'undefined' ? DEPTT : null, NENMATSU: typeof NENMATSU !== 'undefined' ? NENMATSU : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
       kdSeps();
       if (!SEL) return render();
@@ -569,14 +569,14 @@ function kpiChart(kr, T80, W) {
 function bddOf(r) {
   const D = E.BDD, st = D && D.stores[r.name]; if (!st) return null;
   const n = E.bdNow(), bud = E.bdPlan(r.p).bgtDay * 1000, ym = D.dates[D.dates.length - 1].slice(0, 7);
-  const days = D.dates.map((d, i) => ({d, v: st.b[i]})).filter(x => x.d.slice(0, 7) === ym && x.v != null).map(x => {
+  const days = D.dates.map((d, i) => ({d, v: st.b[i], s: st.s[i]})).filter(x => x.d.slice(0, 7) === ym && x.v != null).map(x => {
     const dt = new Date(+x.d.slice(0, 4), +x.d.slice(5, 7) - 1, +x.d.slice(8)), mon = E.bdAdd(x.d, -((dt.getDay() + 6) % 7));
     const dc = DS.loaded ? bdDecl(r.name, mon) : null, ref = dc ? dc.amount : bud;
-    return {d: x.d, day: dt.getDate(), dow: dt.getDay(), v: x.v, mon, decl: dc ? dc.amount : null, ref, over: x.v > ref};
+    return {d: x.d, day: dt.getDate(), dow: dt.getDay(), v: x.v, s: x.s || 0, mon, decl: dc ? dc.amount : null, ref, over: x.v > ref};
   });
   if (!days.length) return null;
-  const sum = days.reduce((a, x) => a + x.v, 0);
-  return {days, bud, mdays: n.mdays, sum, avg: sum / days.length, over: days.filter(x => x.over).length, pace: bud * days.length};
+  const sum = days.reduce((a, x) => a + x.v, 0), sal = days.reduce((a, x) => a + x.s, 0);
+  return {days, bud, mdays: n.mdays, sum, rate: sal ? sum / sal * 100 : null, avg: sum / days.length, over: days.filter(x => x.over).length, pace: bud * days.length};
 }
 const yenN = v => Math.round(v).toLocaleString();
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
@@ -607,22 +607,22 @@ function dailyPart(rows) {
   it.forEach(({r, B}) => {
     const df = B.sum - B.pace;
     h += chartBox(`${esc(r.name)}`, `こえた日 <b class="${B.over ? 'bad' : 'good'}">${B.over}日</b>／${B.days.length}日`, dailyChart(B, 93),
-      `1日の平均 <b class="${B.avg > B.bud ? 'bad' : 'good'}">${yenN(B.avg)}円</b>（予算 ${yenN(B.bud)}円）・月の合計 ${yenN(B.sum)}円＝予算のペースより <b class="${df > 0 ? 'bad' : 'good'}">${sg(df)}</b>`);
+      `1日の平均 <b class="${B.avg > B.bud ? 'bad' : 'good'}">${yenN(B.avg)}円</b>（予算 ${yenN(B.bud)}円）${B.rate != null ? `・売変率 <b>${B.rate.toFixed(1)}%</b>` : ''}・月の合計 ${yenN(B.sum)}円＝予算のペースより <b class="${df > 0 ? 'bad' : 'good'}">${sg(df)}</b>`);
   });
   h += `</div></div>`;
   // 表：直近7日の額（円）。こえた日は赤
   const last = it[0].B.days.slice(-7);
   h += `<div class="keep"><table class="st"><thead><tr><th style="width:19%">店<small>担当</small></th><th>予算<small>1日</small></th><th>今週の宣言</th>${last.map(x => `<th>${x.d.slice(5).replace(/^0/, '').replace('-0', '/').replace('-', '/')}<small>${DOW[x.dow]}</small></th>`).join('')}<th>こえた日<small>今月</small></th></tr></thead><tbody>`;
-  const Wk = E.bdWeeks(), tot = last.map(() => ({v: 0, ref: 0})); let tb = 0, td = 0, tdn = 0, tov = 0;
+  const Wk = E.bdWeeks(), tot = last.map(() => ({v: 0, ref: 0, s: 0})), rt = (v, s) => s ? `<small>${(v / s * 100).toFixed(1)}%</small>` : ''; let tb = 0, td = 0, tdn = 0, tov = 0;
   it.forEach(({r, B}) => {
     const d = DS.loaded ? bdDecl(r.name, Wk.thisMon) : null, by = {}; B.days.forEach(x => by[x.d] = x);
     tb += B.bud; if (d) { td += d.amount; tdn++; } tov += B.over;
     h += `<tr class="${B.over ? 'ng' : ''}"><td>${nameCell(r)}</td><td class="r">${yenN(B.bud)}</td><td class="r">${d ? `<b>${yenN(d.amount)}</b>` : DS.loaded ? '<b class="bad">まだ</b>' : '<span class="na">─</span>'}</td>`
-      + last.map((x, i) => { const c = by[x.d]; if (!c) return '<td class="r"><span class="na">─</span></td>'; tot[i].v += c.v; tot[i].ref += c.ref; return `<td class="r ${c.over ? 'bad' : 'good'}">${c.over ? '<b>' : ''}${yenN(c.v)}${c.over ? '</b>' : ''}</td>`; }).join('')
+      + last.map((x, i) => { const c = by[x.d]; if (!c) return '<td class="r"><span class="na">─</span></td>'; tot[i].v += c.v; tot[i].ref += c.ref; tot[i].s += c.s; return `<td class="r ${c.over ? 'bad' : 'good'}">${c.over ? '<b>' : ''}${yenN(c.v)}${c.over ? '</b>' : ''}${rt(c.v, c.s)}</td>`; }).join('')
       + `<td class="c"><b class="${B.over ? 'bad' : 'good'}">${B.over}</b>／${B.days.length}日</td></tr>`;
   });
-  if (it.length > 1) h += `<tr class="tot"><td>合計（${it.length}店）</td><td class="r">${yenN(tb)}</td><td class="r">${tdn === it.length ? yenN(td) : '─'}</td>${tot.map(x => `<td class="r ${x.v > x.ref ? 'bad' : 'good'}">${yenN(x.v)}</td>`).join('')}<td class="c" style="white-space:nowrap">${tov}日</td></tr>`;
-  h += `</tbody></table><p class="note">数字は 円（その日の 値引＋廃棄・売価）。赤＝その日の線（宣言の週は宣言・無い週は予算）をこえた日。合計の赤＝店の線の合計をこえた日。毎週 この表で「こえた日」を0に近づける。</p></div>`;
+  if (it.length > 1) h += `<tr class="tot"><td>合計（${it.length}店）</td><td class="r">${yenN(tb)}</td><td class="r">${tdn === it.length ? yenN(td) : '─'}</td>${tot.map(x => `<td class="r ${x.v > x.ref ? 'bad' : 'good'}">${yenN(x.v)}${rt(x.v, x.s)}</td>`).join('')}<td class="c" style="white-space:nowrap">${tov}日</td></tr>`;
+  h += `</tbody></table><p class="note">数字は 円（その日の 値引＋廃棄・売価）。下の小さい字＝その日の売変率（÷その日の売上）。赤＝その日の線（宣言の週は宣言・無い週は予算）をこえた日。合計の赤＝店の線の合計をこえた日。毎週 この表で「こえた日」を0に近づける。</p></div>`;
   return h;
 }
 
@@ -633,12 +633,16 @@ function yoyTrendOf(rows) {
   const sts = rows.map(r => Y.stores[r.name]).filter(Boolean); if (!sts.length) return null;
   const M = Y.part ? Y.months.slice(0, -1) : Y.months; if (M.length < 2) return null;
   const ag = (a, b) => M.map((_, i) => { let c = 0, l = 0; sts.forEach(s => { if (s[a][i] != null && s[b][i] > 0) { c += s[a][i]; l += s[b][i]; } }); return l ? c / l * 100 : null; });
-  return {Y, M, s: ag('sc', 'sl'), g: ag('gc', 'gl')};
+  // 今月（営業速報・たばこも こみ）：売上＝上の表と同じ yoyAgg、荒利＝日ごとの荒利益高の平均 ÷（月の初めからの前年比）で去年を出して 合計
+  const cur = {s: (yoyAgg(rows) || {}).yoy, g: null, lab: String(E.CUR_LABEL.date)};
+  if (E.BDD) { let c = 0, l = 0; rows.forEach(r => { const b = E.BDD.stores[r.name]; if (!b || !b.gy || NEW_STORES.includes(r.name)) return;
+    const g = b.g.filter(v => v != null); if (!g.length) return; const a = g.reduce((x, y) => x + y, 0) / g.length; c += a; l += a / (b.gy / 100); }); if (l) cur.g = c / l * 100; }
+  return {Y, M, s: ag('sc', 'sl'), g: ag('gc', 'gl'), cur: cur.s != null || cur.g != null ? cur : null};
 }
 function yoyTrendChart(A, W) {
-  const M = A.M, n = M.length, H = 44, pl = 9.5, pr = 15, top = 3, bot = 8.5;
-  const vs = A.s.concat(A.g).filter(v => v != null), lo = Math.floor((Math.min(100, ...vs) - 1) / 5) * 5, hi = Math.ceil((Math.max(100, ...vs) + 1) / 5) * 5;
-  const X = i => pl + i / (n - 1) * (W - pl - pr), Yv = v => top + (hi - v) / (hi - lo) * (H - top - bot);
+  const M = A.M, n = M.length, C = A.cur, H = 44, pl = 9.5, pr = 15, top = 3, bot = 8.5;
+  const vs = A.s.concat(A.g, C ? [C.s, C.g] : []).filter(v => v != null), lo = Math.floor((Math.min(100, ...vs) - 1) / 5) * 5, hi = Math.ceil((Math.max(100, ...vs) + 1) / 5) * 5;
+  const X = i => pl + i / (n - 1 + (C ? 1 : 0)) * (W - pl - pr), Yv = v => top + (hi - v) / (hi - lo) * (H - top - bot);
   let b = '';
   for (let v = lo; v <= hi; v += 5) b += LN(pl, Yv(v), W - pr, Yv(v), v === 100 ? GC.ref : '#ddd', v === 100 ? .4 : .2) + T(pl - 1, Yv(v) + 1.05, v + '%', {a: 'end', c: GC.sub, fs: 2.7, b: v === 100});
   const line = (arr, col, sw) => {
@@ -648,11 +652,16 @@ function yoyTrendChart(A, W) {
     return o;
   };
   b += line(A.g, GC.ref2, .55) + line(A.s, GC.ink, .55);
+  // 今月の点（営業速報）：点線でつなぐ・白い点
+  const curPt = (arr, v, col) => v == null ? '' : (arr[n - 1] != null ? LN(X(n - 1), Yv(arr[n - 1]), X(n), Yv(v), col, .5, '1 .8') : '') + `<circle cx="${f2(X(n))}" cy="${f2(Yv(v))}" r="1.1" fill="#fff" stroke="${col}" stroke-width=".45"/>`;
+  if (C) b += curPt(A.g, C.g, GC.ref2) + curPt(A.s, C.s, GC.ink);
   // 線の右はしの名前（重なる時は 上下に はなす）
-  const e = [{k: '売上', v: A.s[n - 1], c: GC.ink}, {k: '荒利', v: A.g[n - 1], c: GC.ref}].filter(x => x.v != null).map(x => Object.assign(x, {y: Yv(x.v) + 1.1}));
+  const xe = C ? n : n - 1;
+  const e = [{k: '売上', v: C ? C.s : A.s[n - 1], c: GC.ink}, {k: '荒利', v: C ? C.g : A.g[n - 1], c: GC.ref}].filter(x => x.v != null).map(x => Object.assign(x, {y: Yv(x.v) + 1.1}));
   if (e.length === 2 && Math.abs(e[0].y - e[1].y) < 3.4) { const up = e[0].y <= e[1].y ? 0 : 1, mid = (e[0].y + e[1].y) / 2; e[up].y = mid - 1.7; e[1 - up].y = mid + 1.7; }
-  e.forEach(x => { b += T(X(n - 1) + 1.8, x.y, x.k + ' ' + x.v.toFixed(1), {b: 1, c: x.c, fs: 2.8}); });
-  M.forEach((m, i) => { const mo = +m.slice(5); b += T(X(i), H - 4.6, mo + '月', {a: 'middle', c: GC.sub, fs: 2.7}); if (i === 0 || mo === 1) b += T(X(i), H - 1.3, m.slice(0, 4) + '年', {a: 'middle', c: GC.sub, fs: 2.5}); });
+  e.forEach(x => { b += T(X(xe) + 1.8, x.y, x.k + ' ' + x.v.toFixed(1), {b: 1, c: x.c, fs: 2.8}); });
+  M.forEach((m, i) => { const mo = +m.slice(5); if ((n - 1 - i) % 2 === 0) b += T(X(i), H - 4.6, mo + '月', {a: 'middle', c: GC.sub, fs: 2.7}); if (i === 0 || mo === 1) b += T(X(i), H - 1.3, m.slice(2, 4) + '年', {a: 'middle', c: GC.sub, fs: 2.5}); });
+  if (C) b += T(X(n), H - 4.6, '今月', {a: 'middle', c: GC.ink, fs: 2.7, b: 1}) + T(X(n), H - 1.3, C.lab.replace('時点', ''), {a: 'middle', c: GC.sub, fs: 2.5});
   return svg(W, H, b);
 }
 function yoyTrendPart(rows) {
@@ -660,15 +669,41 @@ function yoyTrendPart(rows) {
   const Y = A.Y, M = A.M, n = M.length, mo = i => +M[i].slice(5) + '月';
   const cell = v => v == null ? '<td class="r"><span class="na">─</span></td>' : `<td class="r ${v < 100 ? 'bad' : 'good'}">${v < 100 ? '<b>' : ''}${v.toFixed(1)}${v < 100 ? '</b>' : ''}</td>`;
   const one = (st, a, b, i) => st && st[a][i] != null && st[b][i] > 0 ? st[a][i] / st[b][i] * 100 : null;
-  const idx = [n - 3, n - 2, n - 1].filter(i => i >= 0), gi = idx.slice(-2);
-  let t = `<table class="st" style="font-size:8pt"><thead><tr><th style="width:30%">店<small>数字は %</small></th>${idx.map(i => `<th>売上<small>${mo(i)}</small></th>`).join('')}${gi.map(i => `<th>荒利<small>${mo(i)}</small></th>`).join('')}</tr></thead><tbody>`;
-  rows.forEach(r => { const st = Y.stores[r.name], v = one(st, 'sc', 'sl', n - 1);
-    t += `<tr class="${v != null && v < 100 ? 'ng' : ''}"><td>${esc(r.name)}</td>${idx.map(i => cell(one(st, 'sc', 'sl', i))).join('')}${gi.map(i => cell(one(st, 'gc', 'gl', i))).join('')}</tr>`; });
-  if (rows.length > 1) t += `<tr class="tot"><td>合計</td>${idx.map(i => cell(A.s[i])).join('')}${gi.map(i => cell(A.g[i])).join('')}</tr>`;
+  const idx = [n - 2, n - 1].filter(i => i >= 0), C = A.cur, cl = C ? C.lab.replace('時点', '') : '';
+  const hd = k => idx.map(i => `<th>${k}<small>${mo(i)}</small></th>`).join('') + (C ? `<th>${k}<small>${esc(cl)}</small></th>` : '');
+  let t = `<table class="st" style="font-size:8pt"><thead><tr><th style="width:25%">店<small>数字は %</small></th>${hd('売上')}${hd('荒利')}</tr></thead><tbody>`;
+  rows.forEach(r => { const st = Y.stores[r.name], bd = E.BDD && E.BDD.stores[r.name], cs = r.p.yoy > 0 ? r.p.yoy : null;
+    t += `<tr class="${cs != null && cs < 100 ? 'ng' : ''}"><td>${esc(r.name)}</td>${idx.map(i => cell(one(st, 'sc', 'sl', i))).join('')}${C ? cell(cs) : ''}${idx.map(i => cell(one(st, 'gc', 'gl', i))).join('')}${C ? cell(bd && bd.gy ? bd.gy : null) : ''}</tr>`; });
+  if (rows.length > 1) t += `<tr class="tot"><td>合計</td>${idx.map(i => cell(A.s[i])).join('')}${C ? cell(C.s) : ''}${idx.map(i => cell(A.g[i])).join('')}${C ? cell(C.g) : ''}</tr>`;
   t += `</tbody></table>`;
-  return `<div class="keep"><h3 style="margin-top:1.5mm">前年比のうごき${AS(`${M[0].slice(0, 4)}年${mo(0)}〜${M[n - 1].slice(0, 4)}年${mo(n - 1)}・終わった月`)}<small>月ごと・たばこ・サービスを のぞく商品</small></h3>
-    <div class="g32">${chartBox('売上と荒利の前年比', `${rows.length > 1 ? '担当店の合計・' : ''}去年の同じ月＝100%`, yoyTrendChart(A, 110), `黒＝売上・灰色＝荒利（売価−原価・チャージを引く前）。100%の線より上＝去年より多い。`)}<div>${t}</div></div>
-    <p class="note" style="margin-bottom:1mm">赤＝去年より少ない。今月の前年比は 上の表（営業速報・${esc(E.CUR_LABEL.date)}・たばこも こみ）で見る。</p></div>`;
+  return `<div class="keep"><h3 style="margin-top:1.5mm">前年比のうごき${AS(`${mo(n - 1)}までは 月の全部${A.cur ? `・今月は ${esc(E.CUR_LABEL.date)}` : ''}`)}<small>月ごと・たばこ・サービスを のぞく商品</small></h3>
+    <div class="g32" style="grid-template-columns:92mm 95mm">${chartBox('売上と荒利の前年比', `${rows.length > 1 ? '担当店の合計・' : ''}去年の同じ月＝100%`, yoyTrendChart(A, 92), `黒＝売上・灰色＝荒利（売価−原価・チャージを引く前）。100%の線より上＝去年より多い。${A.cur ? '白い点＝今月（営業速報）。' : ''}`)}<div>${t}</div></div>
+    <p class="note" style="margin-bottom:1mm">赤＝去年より少ない。${mo(n - 1)}までは たばこ・サービスを のぞく商品（部門のデータ）。今月（${esc(E.CUR_LABEL.date)}）は 営業速報の数字で たばこも こみ（元がちがうので、つながりは めやす）。営業速報の荒利の前年比は 月の初めは 低く出やすい（全店では 11月も 8日時点 95% → 月末 104%）。${rows.some(r => NEW_STORES.includes(r.name)) ? `今月の合計に ${NEW_STORES.join('・')}は 入れない。` : ''}</p></div>`;
+}
+
+// ---------- 部門ごとの検証（2026-12-10〜）：担当店の合計で、部門ごとの前年比を 終わった3か月＋今月の途中まで。データは profit.html の DEPTT（build_dept_trend.py・LDP 部門別） ----------
+//   去年の数字が無い行（新店・新しい部門）は 入れない。差＝今年−去年（1日・売価・円）。
+function deptPart(rows) {
+  const D = E.DEPTT; if (!D || !D.months || D.months.length < 2) return '';
+  const nm = D.months.length, fin = D.part ? nm - 1 : nm, li = fin - 1;   // li＝終わった いちばん新しい月
+  const agg = {};
+  rows.forEach(r => { const st = D.stores[r.name]; if (!st) return;
+    Object.entries(st).forEach(([d, a]) => { const x = agg[d] = agg[d] || D.months.map(() => [0, 0]); a.forEach((c, i) => { if (c && c[1] > 0) { x[i][0] += c[0]; x[i][1] += c[1]; } }); }); });
+  const it = Object.entries(agg).map(([d, x]) => ({d, y: x.map(c => c[1] ? c[0] / c[1] * 100 : null), df: x.map(c => c[1] ? c[0] - c[1] : null)})).filter(x => x.df[li] != null);
+  if (!it.length) return '';
+  const dn = it.filter(x => x.df[li] < 0).sort((a, b) => a.df[li] - b.df[li]).slice(0, 8), up = it.filter(x => x.df[li] > 0).sort((a, b) => b.df[li] - a.df[li]).slice(0, 4);
+  const mo = i => +D.months[i].slice(5) + '月', pc = v => v == null ? '<td class="r"><span class="na">─</span></td>' : `<td class="r ${v < 100 ? 'bad' : 'good'}">${v.toFixed(0)}%</td>`;
+  const yd = v => v == null ? '<td class="r"><span class="na">─</span></td>' : `<td class="r ${v < 0 ? 'bad' : 'good'}"><b>${(v > 0 ? '+' : v < 0 ? '−' : '±') + (Math.round(Math.abs(v) / 100) * 100).toLocaleString()}</b></td>`;
+  const fm = []; for (let i = Math.max(0, fin - 3); i < fin; i++) fm.push(i);
+  const see = x => { const ys = fm.map(i => x.y[i]).filter(v => v != null), lo = ys.filter(v => v < 100).length, c = D.part ? x.y[nm - 1] : null;
+    let s = lo === ys.length && ys.length > 1 ? `<b class="bad">${ys.length}か月 つづけて 去年より少ない</b>` : x.y[li] < 100 ? (lo === 1 ? `${mo(li)}だけ 少ない` : `<span class="bad">${lo}か月 少ない</span>`) : lo === 0 ? `<b class="good">${ys.length}か月 つづけて 多い</b>` : `<span class="good">${mo(li)}は 多い</span>`;
+    if (c != null) s += x.y[li] < 100 ? (c >= 100 ? `<small class="good">今月は もどっている</small>` : `<small>今月も 少ない</small>`) : (c < 100 ? `<small class="bad">今月は 少ない</small>` : '');
+    return s; };
+  const tr = x => `<tr class="${x.df[li] < 0 ? 'ng' : ''}"><td>${esc(x.d)}</td>${fm.map(i => pc(x.y[i])).join('')}${yd(x.df[li])}${D.part ? pc(x.y[nm - 1]) + yd(x.df[nm - 1]) : ''}<td>${see(x)}</td></tr>`;
+  return `<div class="keep"><h3>部門ごとの検証${AS(`${mo(fm[0])}〜${mo(li)}は 月の全部${D.part ? `・${mo(nm - 1)}は ${esc(D.part)}まで` : ''}`)}<small>${rows.length > 1 ? '担当店の合計・' : ''}去年の同じ月とくらべる・1日あたり・売価</small></h3>
+    <table class="st"><thead><tr><th style="width:16%">部門</th>${fm.map(i => `<th style="width:8%">前年比<small>${mo(i)}</small></th>`).join('')}<th style="width:12%">去年との差<small>${mo(li)}・1日・円</small></th>${D.part ? `<th style="width:10%">前年比<small>${esc(D.part)}まで</small></th><th style="width:12%">去年との差<small>${esc(D.part)}まで・1日・円</small></th>` : ''}<th>見立て</th></tr></thead><tbody>
+    ${dn.map(tr).join('')}${up.map(tr).join('')}</tbody></table>
+    <p class="note">${mo(li)}に 去年より落ちた額が 大きい部門を 上から${dn.length}つ、のびた部門を ${up.length}つ。たばこ・サービスは入れていない。${D.part ? `${mo(nm - 1)}は まだ ${esc(D.part)}までの ${+D.part.split('/')[1]}日分なので、動きやすい。` : ''}</p></div>`;
 }
 
 // ---------- 1. 利益 ----------
@@ -858,6 +893,7 @@ function kpiSec(rows) {
 function salesSec(rows, S) {
   let h = `<h2>2. 営業面<small>売上のチャンス・年末催事・値引と廃棄・宣言・厨房・AICO・KPI</small></h2>`;
   try { h += growPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
+  try { h += deptPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">部門ごとの検証を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
   h += `<div class="keep"><h3>値引・廃棄${AS(curAs())}<small>売変率・売価</small></h3>
     <p class="line">売変率（値引＋廃棄）<b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）・1日 ${man(S.V, 1)}万円。
     上限まで下げると 1日 <b class="${S.O * 1000 >= 50 ? 'bad' : 'good'}">−${yen(S.O)}</b> → 店利益 月 <b class="good">+${man(S.EF)}万円</b>。</p>
