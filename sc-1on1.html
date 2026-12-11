@@ -983,7 +983,9 @@ function nenPart(rows) {
   const names = rows.map(r => r.name), its = N.items, cake = its.find(x => x.key === 'cake');
   const rs = rows.filter(r => its.some(it => it.stores[r.name])); if (!rs.length) return '';
   const rv = String(N.recv).match(/\d+-(\d+)-(\d+)/), rl = rv ? `${+rv[1]}/${+rv[2]}` : esc(N.recv);
-  const head = `<h3 style="margin-top:1.5mm">年末催事（予約）${AS(`${rl}時点`)}<small>本部の集計。目標は 去年の実績とほぼ同じ数</small></h3>`;
+  const md = d => { const m = String(d || '').match(/\d+-(\d+)-(\d+)/); return m ? `${+m[1]}/${+m[2]}` : ''; };
+  const old = its.filter(it => it.recv && it.recv !== N.recv).map(it => `${esc(NEN_LAB[it.key] || it.name)}は ${md(it.recv)}`).join('・');
+  const head = `<h3 style="margin-top:1.5mm">年末催事（予約）${AS(`${rl}時点${old ? `（${old}時点）` : ''}`)}<small>本部の集計。目標は 去年の実績とほぼ同じ数</small></h3>`;
   const chart = W => cake ? chartBox('クリスマスケーキ', '棒＝金額の達成率・灰色のたて線＝目標（100%）・右＝獲得／目標 と 達成率', nenChart(cake, rs, W)) : '';
   let h = `<table class="nen"><thead><tr><th>店<small>担当</small></th>${its.map(it => `<th>${esc(NEN_LAB[it.key] || it.name)}<small>獲得／目標</small></th><th>${esc(NEN_LAB[it.key] || it.name)}<small>目標まで</small></th>`).join('')}</tr></thead><tbody>`;
   const row = (lab, get, cls) => `<tr class="${cls}"><td>${lab}</td>${its.map(it => { const s = get(it); return `<td class="r">${nenQ(s)}</td><td class="r">${nenGap(s)}</td>`; }).join('')}</tr>`;
