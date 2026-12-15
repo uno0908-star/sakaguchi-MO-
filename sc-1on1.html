@@ -176,7 +176,7 @@ function boot() {
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
         tnDo: typeof tnDo === 'function' ? tnDo : null, TN_RULE: typeof TN_RULE !== 'undefined' ? TN_RULE : null,
         WARN: typeof WARN !== 'undefined' ? WARN : null,
-        CHANCE: typeof CHANCE !== 'undefined' ? CHANCE : null, BDD: typeof BDD !== 'undefined' ? BDD : null, YOYT: typeof YOYT !== 'undefined' ? YOYT : null, DEPTT: typeof DEPTT !== 'undefined' ? DEPTT : null, NENMATSU: typeof NENMATSU !== 'undefined' ? NENMATSU : null})`);
+        CHANCE: typeof CHANCE !== 'undefined' ? CHANCE : null, BDD: typeof BDD !== 'undefined' ? BDD : null, YOYT: typeof YOYT !== 'undefined' ? YOYT : null, DEPTT: typeof DEPTT !== 'undefined' ? DEPTT : null, NENMATSU: typeof NENMATSU !== 'undefined' ? NENMATSU : null, SAIJI_FF: typeof SAIJI_FF !== 'undefined' ? SAIJI_FF : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
       kdSeps();
       if (!SEL) return render();
@@ -860,13 +860,15 @@ function slideLayout(rows, S) {
     if (t.includes('あしたから') || t.includes('今日 決めたこと') || t.includes('まず やること') || t.includes('売変の宣言')) return true;
     if (t.includes('日ごとの売変')) return hasTbl(g);
     if (t.includes('年末催事')) return !g.cont && !t.includes('店ごと');
+    if (t.includes('FFで取り返す')) return true;
     if (t.includes('利益の進捗') || t.includes('後方面') || t.includes('ワーニング')) return !g.cont;
+    if (t.includes('KPIの進捗')) return true;
     return false; };
   const mainS = out.filter(isMain), apx = out.filter(g => !isMain(g));
   if (apx.length) { const dv = document.createElement('div');
     dv.innerHTML = `<h2>資料編<small>聞かれた時だけ 開く</small></h2><p class="line">ここまでが 今日の話です。ここから先は、くわしく見たい時だけ 開きます。</p><p class="note">${[...new Set(apx.map(g => g.title.includes('1on1 資料') ? '予算との差・売上 前年比' : g.title))].map(esc).join('／')}</p>`;
     apx.forEach(g => g.apx = true); out.length = 0; out.push(...mainS, {els: [...dv.children], title: '資料編', cont: false, h: 30, apx: true}, ...apx); }
-  const TIME = [['1on1 資料', '話す1分'], ['あしたから', '話す2分・聞く4分'], ['日ごとの売変', '話す1分・聞く2分'], ['利益の進捗', '話す1分・聞く1分'], ['年末催事', '話す1分・聞く2分'], ['まず やること', '話す1分・聞く2分'], ['売変の宣言', '話す1分・聞く1分'], ['後方面', '話す1分・聞く1分'], ['ワーニング', '話す1分・聞く1分'], ['今日 決めたこと', '話す1分・聞く4分']];
+  const TIME = [['1on1 資料', '話す1分'], ['あしたから', '話す2分・聞く4分'], ['日ごとの売変', '話す1分・聞く2分'], ['利益の進捗', '話す1分・聞く1分'], ['FFで取り返す', '話す2分・聞く2分'], ['年末催事', '話す1分・聞く1分'], ['KPIの進捗', '話す2分・聞く2分'], ['まず やること', '話す1分・聞く2分'], ['売変の宣言', '話す1分・聞く1分'], ['後方面', '話す1分・聞く1分'], ['ワーニング', '話す1分・聞く1分'], ['今日 決めたこと', '話す1分・聞く4分']];
   const timeOf = g => { if (g.apx) return g.title === '資料編' ? '' : '【資料編・聞かれた時だけ】'; if (g.cont) return ''; const x = TIME.find(t => g.title.includes(t[0])); return x ? `【${x[1]}】` : ''; };
   app.style.width = '';
   app.innerHTML = '';
@@ -918,6 +920,10 @@ function slideNote(title, cont, rows, S) {
   if (has('カテゴリ別')) return `カテゴリを 大きく5つに分けて 見ます。AICO、オープンケース、FF、店内厨房、ドライです。今月の ${date.replace('時点','')}までの数字です。左が 売上、まん中が 荒利、右の赤い棒が 廃棄です。右の赤い棒が 長いくくりが、廃棄の多い所です。下の「くわしく」に、その中で 廃棄が多い部門を 書いています。この中で、今週 どのくくりから 手を付けますか。`;
   if (has('売上のチャンス・店ごと')) return `店ごとに、先月 去年より落ちた部門を 3つ出しています。ただ、先月の数字です。今月も 落ちているかは、あとの「部門ごとの検証」で見ます。店で 売場が弱いと感じる部門は どれですか。`;
   if (has('売上のチャンス')) return `ここからは 参考です。先月の検証なので、時間が無ければ とばします。先月 去年より落ちた部門と、のびた部門です。`;
+  if (has('FFで取り返す')) { const it = rows.map(sjOf).filter(Boolean); if (!it.length) return `催事の不足を FFで取り返す話です。`;
+    const T = f => it.reduce((a, x) => a + (f(x) || 0), 0), sh = T(x => x.short), w = it.slice().sort((a, b) => b.short - a.short)[0], yn = v => (Math.round(v / 100) * 100).toLocaleString();
+    if (!(sh > 0)) return `催事は 去年の額に 届いています。このまま 最後まで 声かけを 続けましょう。`;
+    return `催事の不足を、お金で見ます。去年より ${(sh / 10000).toFixed(1)}万円 足りません。このままだと 店利益は ${(T(x => x.profit) / 10000).toFixed(1)}万円の マイナスです。これを FFで取り返すと、担当の合計で 1日 ${yn(T(x => x.day))}円、1個 ${FF_TANKA}円で計算すると 1日 ${T(x => x.pcs).toLocaleString()}個の プラスです。いちばん大きいのは ${w.r.name}で、1日 ${yn(w.day)}円、${w.pcs}個の プラスです。${w.yoy != null ? `今のFFは 前年比 ${w.yoy.toFixed(0)}%です。` : ''}あしたから、どの時間帯に、何を、何個 多く作りますか。催事の予約を あと何件 取れるかも いっしょに 決めましょう。`; }
   if (has('年末催事')) return `ここから 営業面です。年末催事の予約です。目標との差を 出しています。足りない店は、今週 だれに声をかけるかを 決めましょう。`;
   if (has('部門ごとの検証・店ごと')) return `さっきの表の、店ごとの内わけです。店ごとに、先月 去年より落ちた部門を 4つ、のびた部門を 2つ 出しています。右の12月は まだ 月の途中です。合計では 見えなかった、その店だけ 落ちている部門は ありますか。店ごとに 1つずつ 決めましょう。`;
   if (has('売変率のうごき')) return `売変率の流れを、店ごとに 並べました。右はしが 今の数字で、赤い字は 今月の予算より 高い店です。下がってきている店と、上がってきている店を 分けて見ます。上がっている店は、何が ふえていますか。`;
@@ -927,7 +933,7 @@ function slideNote(title, cont, rows, S) {
     return `値引と廃棄の 宣言です。棒が 今月の実績、黒い線が 今週の宣言です。${!DS.loaded ? '' : m.length ? `来週分の宣言が まだの店が あります。${m.join('、')}です。今日 入れてください。` : '来週分の宣言は 全部 入っています。ありがとうございます。'}`; }
   if (has('厨房')) return `厨房です。12月は、決められた9品を 1週間 毎日そろえた週だけ、支援が出ます。1品でも欠けると 0円です。欠けている品を、今週 そろえられますか。`;
   if (has('AICO')) return `AICOの廃棄率です。上限は 3.5%です。こえている店は、右の「下げる」のカテゴリから、ドライバを下げてください。どのカテゴリから 始めますか。`;
-  if (has('KPI')) return `KPIです。データは 少し前の週のものです。80%で クリアです。あと いくつで クリアかを 見てください。`;
+  if (has('KPI')) return `KPIです。ここは いっしょに 目線を 合わせたい所です。データは 少し前の週のものです。80%で クリアです。あと いくつで クリアかを 見てください。今週 ○にする項目を、店ごとに 1つ 決めましょう。`;
   if (has('後方面') || has('ワーニング')) return `ここから 後方です。入金差額、レジ誤差、返金、中止キーの ワーニングです。同じ金額で プラスとマイナスが 並んでいる日は、次の日に 戻っているかを 確かめてください。理由が分からない日は ありますか。`;
   if (has('棚卸ロス')) return `棚卸ロスです。対策書の線を こえた店は、次の月の20日までに 支店へ出します。出したかどうか、ここで 確かめさせてください。`;
   return `${title}です。`;
@@ -1118,9 +1124,35 @@ function kpiSec(rows) {
 }
 
 // ---------- 3. 営業面 ----------
+// ---------- 催事の不足を FFで取り返す（2026-12-15〜）：データは profit.html の SAIJI_FF（build_saiji_ff.py）。不足＝去年の販売高−今の獲得高／荒利30%／店利益はチャージを引いたあと／FFの荒利率で割る
+const FF_TANKA = 300;   // FF 1個の値段（計算用の めやす・円）
+function sjOf(r) {
+  const F = E.SAIJI_FF, st = F && F.stores && F.stores[r.name]; if (!st || !st.ty || !st.ty.length) return null;
+  const n = st.ty.length, rest = F.days.length - n; if (!(rest > 0)) return null;
+  const sum = a => a.reduce((x, y) => x + (y || 0), 0), now = sum(st.ty) / n, lyS = sum(st.ly.slice(0, n)) / n, lyR = sum(st.ly.slice(n)) / rest;
+  const day = st.add / rest;
+  return {r, rest, n, short: st.short, profit: st.profit, add: st.add, now, yoy: lyS > 0 ? now / lyS * 100 : null, lyR, day, pcs: Math.ceil(day / FF_TANKA), goal: now + day};
+}
+function saijiFfPart(rows) {
+  const F = E.SAIJI_FF; if (!F) return '';
+  const it = rows.map(sjOf).filter(Boolean); if (!it.length) return '';
+  const T = f => it.reduce((a, x) => a + (f(x) || 0), 0), y = v => Math.round(v / 100) * 100, yn = v => y(v).toLocaleString(), m1 = v => (v / 10000).toFixed(1);
+  const A = {short: T(x => x.short), profit: T(x => x.profit), add: T(x => x.add), now: T(x => x.now), day: T(x => x.day), pcs: T(x => x.pcs), goal: T(x => x.goal), lyR: T(x => x.lyR), rest: it[0].rest, n: it[0].n};
+  const lyS = T(x => x.yoy ? x.now / x.yoy * 100 : 0); A.yoy = lyS > 0 ? A.now / lyS * 100 : null;
+  const last = F.days[F.days.length - 1], yy = v => v == null ? '' : `<small>前年比 <span class="${v < 100 ? 'bad' : 'good'}">${v.toFixed(0)}%</span></small>`;
+  const tr = (x, nm, cls) => `<tr class="${cls}"><td>${nm}</td><td class="r">${x.short > 0 ? `<b class="bad">−${m1(x.short)}万円</b>` : '<span class="good">✓ 不足なし</span>'}</td><td class="r">${x.profit > 0 ? `<b class="bad">−${m1(x.profit)}万円</b>` : '<span class="na">─</span>'}</td>
+    <td class="r">${yn(x.now)}円${yy(x.yoy)}</td><td class="r">${x.add > 0 ? `＋${m1(x.add)}万円` : '<span class="na">─</span>'}</td><td class="r">${x.add > 0 ? `<b class="bad">＋${yn(x.day)}円</b>` : '<span class="good">✓</span>'}</td>
+    <td class="r">${x.add > 0 ? `<b class="bad">＋${x.pcs.toLocaleString()}個</b>` : '<span class="good">✓</span>'}</td><td class="r">${x.add > 0 ? `${yn(x.goal)}円<small>去年 ${yn(x.lyR)}円</small>` : '<span class="na">─</span>'}</td></tr>`;
+  return `<div class="keep"><h3>催事の不足を FFで取り返す${AS(`催事 ${esc(F.saijiAsof)}時点・FF ${esc(F.ffAsof)}まで（${A.n}日分）`)}<small>${esc(last)}まで・のこり${A.rest}日</small></h3>
+    <p class="line">年末催事は 去年より <b class="${A.short > 0 ? 'bad' : 'good'}">${A.short > 0 ? '−' + m1(A.short) + '万円' : '不足なし'}</b>。${A.short > 0 ? `このままだと 店利益は <b class="bad">−${m1(A.profit)}万円</b>。FFで取り返すには、${esc(last)}までに FFの売上を あと ${m1(A.add)}万円＝<b class="bad">1日 ＋${yn(A.day)}円＝1日 ＋${A.pcs.toLocaleString()}個</b>（1個 ${FF_TANKA}円で計算）。` : '催事は 去年の額に 届いています。'}</p>
+    <table class="st" style="font-size:.9em"><thead><tr><th style="width:17%">店<small>担当</small></th><th style="width:11%">催事の不足<small>去年−今</small></th><th style="width:11%">店利益<small>チャージの後</small></th><th style="width:13%">FFの今<small>${A.n}日分・1日</small></th><th style="width:11%">FFで足す<small>${esc(last)}まで</small></th><th style="width:12%">1日あたり<small>のこり${A.rest}日</small></th><th style="width:9%">個数<small>1日</small></th><th style="width:16%">FFの目標<small>1日の売上</small></th></tr></thead><tbody>
+    ${it.slice().sort((a, b) => b.short - a.short).map(x => tr(x, nameCell(x.r), x.short > 0 ? 'ng' : '')).join('')}${it.length > 1 ? tr(A, `合計（${it.length}店）`, 'tot') : ''}</tbody></table>
+    <p class="note">不足＝去年の催事の販売高−今の獲得高（ケーキ・おせち・パーティーフーズ）。店利益への影響＝不足×荒利${Math.round(F.rate * 100)}%から チャージを引いたあと。FFで足す売上＝同じ荒利を FFで出すのに要る売上（店のFFの荒利率で計算）。個数は 1個 ${FF_TANKA}円としての めやす。FFの目標の下＝去年の 同じ時期（のこりの日）の 1日の売上。</p></div>`;
+}
 function salesSec(rows, S) {
   let h = `<h2>2. 営業面<small>年末催事・カテゴリ別・値引と廃棄・宣言・厨房・AICO・KPI</small></h2>`;
   try { const b = nenPart(rows); if (b) h += `<div class="keep">${b.head}${b.chart(190)}</div><div class="keep"><div class="cht">年末催事（予約）・店ごと</div>${b.body}</div>`; } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
+  try { h += saijiFfPart(rows); } catch (e) { console.error(e); }
   try { h += catPart(rows); } catch (e) { console.error(e); }
   h += `<div class="keep"><h3>値引・廃棄${AS(curAs())}<small>売変率・売価</small></h3>
     <p class="line">売変率（値引＋廃棄）<b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）・1日 ${man(S.V, 1)}万円。
