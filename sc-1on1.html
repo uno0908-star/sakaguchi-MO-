@@ -594,7 +594,7 @@ function bddOf(r) {
   const n = E.bdNow(), bud = E.bdPlan(r.p).bgtDay * 1000, ym = D.dates[D.dates.length - 1].slice(0, 7);
   const days = D.dates.map((d, i) => ({d, v: st.b[i], s: st.s[i]})).filter(x => x.d.slice(0, 7) === ym && x.v != null).map(x => {
     const dt = new Date(+x.d.slice(0, 4), +x.d.slice(5, 7) - 1, +x.d.slice(8)), mon = E.bdAdd(x.d, -((dt.getDay() + 6) % 7));
-    const dc = DS.loaded ? bdDecl(r.name, mon) : null, ref = dc ? dc.amount : bud;
+    const dc = DS.loaded ? bdDecl(r.name, mon) : null, ref = bud;   // 2026-12-15：赤・緑は 宣言ではなく 店の売変予算（1日）とくらべる
     return {d: x.d, day: dt.getDate(), dow: dt.getDay(), v: x.v, s: x.s || 0, mon, decl: dc ? dc.amount : null, ref, over: x.v > ref};
   });
   if (!days.length) return null;
@@ -670,7 +670,7 @@ function dailyPart(rows) {
   const it = rows.map(r => ({r, B: bddOf(r)})).filter(x => x.B); if (!it.length) return '';
   const D = E.BDD, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + yenN(Math.abs(v)) + '円';
   let h = `<div class="keep"><h3>日ごとの売変${AS(`実績 ${esc(D.asof)}まで（${it[0].B.days.length}日分）${DS.loaded ? `・宣言 ${declAs()}` : ''}`)}<small>値引＋廃棄・その日の額・売価</small></h3>
-    <p class="line">棒＝その日の 値引＋廃棄。<b class="bad">赤＝目標の額を こえた日</b>・<b class="good">緑＝目標の額の中</b>。線＝宣言した週は 宣言の額（黒い線）、宣言が無い週は 予算（灰色の点線）。右の空いている所が のこりの日。</p><div class="g2">`;
+    <p class="line">棒＝その日の 値引＋廃棄。<b class="bad">赤＝店の売変予算（1日）を こえた日</b>・<b class="good">緑＝予算の中</b>。灰色の点線＝予算、黒い線＝宣言の額。右の空いている所が のこりの日。</p><div class="g2">`;
   it.forEach(({r, B}) => {
     const df = B.sum - B.pace;
     h += chartBox(`${esc(r.name)}`, `こえた日 <b class="${B.over ? 'bad' : 'good'}">${B.over}日</b>／${B.days.length}日`, dailyChart(B, 93),
@@ -693,7 +693,7 @@ function dailyPart(rows) {
       + `<td class="c"><b class="${B.over ? 'bad' : 'good'}">${B.over}</b>／${B.days.length}日</td></tr>`;
   });
   if (it.length > 1) h += `<tr class="tot"${pv.length ? ' style="font-size:.86em"' : ''}><td>合計（${it.length}店）</td><td class="r">${yenN(tb)}</td><td class="r">${tdn === it.length ? yenN(td) : '─'}</td>${pv.length ? `<td class="r ${pvT.v > pvT.ref ? 'bad' : 'good'}">${yenN(pvT.v)}${rt(pvT.v, pvT.s)}</td>` : ''}${tot.map(x => `<td class="r ${x.v > x.ref ? 'bad' : 'good'}">${yenN(x.v)}${rt(x.v, x.s)}</td>`).join('')}<td class="c" style="white-space:nowrap"><small>のべ</small>${tov}日</td></tr>`;
-  h += `</tbody></table><p class="note">数字は 円（その日の 値引＋廃棄・売価）。「前の週」は 1日の平均。下の小さい字＝その日の売変率（÷その日の売上）。赤＝その日の線（宣言の週は宣言・無い週は予算）をこえた日。合計の赤＝店の線の合計をこえた日。毎週 この表で「こえた日」を0に近づける。</p></div>`;
+  h += `</tbody></table><p class="note">数字は 円（その日の 値引＋廃棄・売価）。「前の週」は 1日の平均。下の小さい字＝その日の売変率（÷その日の売上）。赤＝店の売変予算（1日）をこえた日。合計の赤＝予算の合計をこえた日。毎週 この表で「こえた日」を0に近づける。</p></div>`;
   return h;
 }
 
@@ -909,7 +909,7 @@ function slideNote(title, cont, rows, S) {
     const w = R.it.slice().sort((a, b) => a.diffT - b.diffT)[0];
     return `今日 いちばん見てほしいページです。先月の話ではなく、今月の のこり${R.rest}日の話です。${R.lab}の ${R.n}日分の 日販と売変のまま 月末まで行くと、担当の店の店利益は、予算との差が ${sgMan(R.diffT)}万円です。${R.two ? `2週間に分けると、売変率は 前の週が ${pc1(R.b1, R.s1)}%、先週が ${pc1(R.b2, R.s2)}%で、${R.b2 / R.s2 > R.b1 / R.s1 ? '先週のほうが 上がっています' : '先週のほうが 下がっています'}。` : ''}${R.short ? `予算を守るには、売変を 1日 ${yen(R.need)}、率で ${pc1(R.need, R.ws)}%までに おさえる計算です。今は 1日 ${yen(R.wb)}です。${w.diffT < 0 ? `いちばん差が大きいのは ${w.r.name}です。${w.need != null && w.need <= 0 ? '売変を 0円にしても 足りないので、売上も いっしょに上げる必要があります。' : `1日 ${yen(w.need)}まで という計算です。`}` : ''}3.3%で管理しても 届かない店が あります。実際に ここまで下げるかは 別として、それくらいの差がある、という気持ちで 見てください。あしたから、どの店で、何を へらしますか。` : `このペースなら 予算に届きます。この形を 月末まで 続けましょう。`}`; }
   if (has('日ごとの売変')) { const w = worstB();
-    return `次に、1日ごとの 値引と廃棄です。1日ごとの 値引と廃棄です。赤い棒が、目標の額を こえた日です。目標は、宣言した週は 宣言の額、宣言が無い週は 予算です。${w ? `${w.r.name}は ${w.B.days.length}日のうち ${w.B.over}日 こえています。` : ''}月の平均ではなく、毎日 目標の額の中に おさめる。来週の1on1では、来週 こえた日が 何日あったかを いっしょに見ます。`; }
+    return `次に、1日ごとの 値引と廃棄です。赤い棒が、店の売変予算（1日の額）を こえた日、緑が 予算の中の日です。灰色の点線が 予算、黒い線が 宣言の額です。${w ? `${w.r.name}は ${w.B.days.length}日のうち ${w.B.over}日 こえています。` : ''}月の平均ではなく、毎日 予算の中に おさめる。来週の1on1では、来週 こえた日が 何日あったかを いっしょに見ます。`; }
   if (has('利益の進捗')) return `利益の表です。赤い線の店が、予算に届いていない店です。右はしの「いちばん大きい原因」を見てください。売上と粗利なのか、見切と廃棄なのかで、打つ手が変わります。まだ月の初めなので、着地は これから動きます。`;
   if (has('売上・荒利')) { const Y = yoyAgg(rows), lo = rows.filter(r => r.p.yoy > 0 && r.p.yoy < 100).map(r => r.name);
     return `売上と荒利です。${Y ? `担当店の売上の前年比は ${Y.yoy.toFixed(1)}%${Y.bud != null ? `、予算は ${Y.bud.toFixed(1)}%` : ''}です。` : ''}${lo.length ? `去年を下回っているのは ${lo.join('、')}です。お客さんの数なのか、買う点数なのか、店で感じていることを 教えてください。` : `去年を下回っている店は ありません。`}`; }
