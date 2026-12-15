@@ -866,7 +866,7 @@ function slideLayout(rows, S) {
     return false; };
   const mainS = out.filter(isMain), apx = out.filter(g => !isMain(g));
   if (apx.length) { const dv = document.createElement('div');
-    dv.innerHTML = `<h2>資料編<small>聞かれた時だけ 開く</small></h2><p class="line">ここまでが 今日の話です。ここから先は、くわしく見たい時だけ 開きます。</p><p class="note">${[...new Set(apx.map(g => g.title.includes('1on1 資料') ? '予算との差・売上 前年比' : g.title))].map(esc).join('／')}</p>`;
+    dv.innerHTML = `<h2>資料編<small>くわしい数字</small></h2><p class="line">ここから先は、くわしい数字です。気になる所を 見てください。</p><p class="note">${[...new Set(apx.map(g => g.title.includes('1on1 資料') ? '予算との差・売上 前年比' : g.title))].map(esc).join('／')}</p>`;
     apx.forEach(g => g.apx = true); out.length = 0; out.push(...mainS, {els: [...dv.children], title: '資料編', cont: false, h: 30, apx: true}, ...apx); }
   const TIME = [['1on1 資料', '話す1分'], ['あしたから', '話す2分・聞く4分'], ['日ごとの売変', '話す1分・聞く2分'], ['利益の進捗', '話す1分・聞く1分'], ['FFで取り返す', '話す2分・聞く2分'], ['年末催事', '話す1分・聞く1分'], ['KPIの進捗', '話す2分・聞く2分'], ['まず やること', '話す1分・聞く2分'], ['売変の宣言', '話す1分・聞く1分'], ['後方面', '話す1分・聞く1分'], ['ワーニング', '話す1分・聞く1分'], ['今日 決めたこと', '話す1分・聞く4分']];
   const timeOf = g => { if (g.apx) return g.title === '資料編' ? '' : '【資料編・聞かれた時だけ】'; if (g.cont) return ''; const x = TIME.find(t => g.title.includes(t[0])); return x ? `【${x[1]}】` : ''; };
