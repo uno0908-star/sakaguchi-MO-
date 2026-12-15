@@ -621,6 +621,41 @@ function dailyChart(B, W) {
   b += ticks(tk, H - 1.2, .6);
   return svg(W, H, b);
 }
+// ---------- あしたから 売変は 1日いくらまでか（2026-12-15〜）：直近7日のペースで月末まで行った時の 予算との差と、予算に届く売変の額（逆算） ----------
+//   売変1円の店利益への効き k＝月の見切の負担 ÷（1日の売変×月の日数）。売上1円の効き fj＝FJ収入÷売上（荒利から チャージを引いたあと）。
+function recOf(r) {
+  const p = r.p, B = bddOf(r); if (!B || B.days.length < 3) return null;
+  const md = B.mdays, rest = md - B.days.length; if (!(rest > 0)) return null;
+  const k = p.baihen3 > 0 ? p.markdownActual / (p.baihen3 * md) : NaN, fj = p.sales > 0 ? p.fjIncome / p.sales : NaN;
+  if (!(k > 0) || !(fj > 0)) return null;
+  const L = B.days.slice(-7), ws = L.reduce((a, x) => a + x.s, 0) / L.length / 1000, wb = L.reduce((a, x) => a + x.v, 0) / L.length / 1000;
+  if (!(ws > 0)) return null;
+  const diffT = p.diff + (ws - p.nisshu) * rest * fj + (p.baihen3 - wb) * rest * k;
+  const b33 = Math.min(wb, ws * .033), a33 = diffT + (wb - b33) * rest * k;
+  return {r, rest, k, fj, ws, wb, n: L.length, diffT, b33, a33, need: diffT < 0 ? wb - (-diffT) / (k * rest) : null, sNeed: diffT < 0 ? -diffT / (fj * rest) : null};
+}
+function recAgg(rows) {
+  const it = rows.map(recOf).filter(Boolean); if (!it.length) return null;
+  const T = f => it.reduce((a, x) => a + f(x), 0);
+  return {it, rest: it[0].rest, n: it[0].n, ws: T(x => x.ws), wb: T(x => x.wb), diffT: T(x => x.diffT), b33: T(x => x.b33), a33: T(x => x.a33),
+    need: T(x => x.need == null ? x.wb : Math.max(0, x.need)), short: it.filter(x => x.diffT < 0).length, zero: it.filter(x => x.need != null && x.need <= 0).length};
+}
+function recoverPart(rows) {
+  const A = recAgg(rows); if (!A) return '';
+  const pc1 = (b, s) => s > 0 ? (b / s * 100).toFixed(1) + '%' : '─', dm = v => `<b class="${v < 0 ? 'bad' : 'good'}">${sgMan(v)}万円</b>`;
+  const needCell = x => x.need == null ? '<b class="good">✓ 今のペースで 届く</b>'
+    : x.need <= 0 ? `<b class="bad">売変を 0円にしても 足りない</b><small>売上も いっしょに 上げる</small>`
+    : `<b class="bad">${yen(x.need)}</b>（${pc1(x.need, x.ws)}）<small>今より −${yen(x.wb - x.need)}</small>`;
+  const tr = x => `<tr class="${x.diffT < 0 ? 'ng' : ''}"><td>${nameCell(x.r)}</td><td class="r">${dm(x.r.p.diff)}</td><td class="r">${yen(x.ws)}</td><td class="r">${yen(x.wb)}<small>${pc1(x.wb, x.ws)}</small></td><td class="r">${dm(x.diffT)}</td>
+    <td class="r">${x.wb > x.b33 ? `${yen(x.b33)}<small>${sgMan(x.a33)}万円</small>` : `<span class="good">3.3%より下</span>`}</td><td>${needCell(x)}</td><td class="r">${x.sNeed == null ? '<span class="good">✓</span>' : `＋${yen(x.sNeed)}`}</td></tr>`;
+  const tot = rows.length > 1 ? `<tr class="tot"><td>合計（${A.it.length}店）</td><td class="r">${dm(A.it.reduce((a, x) => a + x.r.p.diff, 0))}</td><td class="r">${yen(A.ws)}</td><td class="r">${yen(A.wb)}<small>${pc1(A.wb, A.ws)}</small></td><td class="r">${dm(A.diffT)}</td>
+    <td class="r">${yen(A.b33)}<small>${sgMan(A.a33)}万円</small></td><td>${A.short ? `<b class="bad">${yen(A.need)}</b>（${pc1(A.need, A.ws)}）<small>今より −${yen(A.wb - A.need)}</small>` : '<b class="good">✓ 今のペースで 届く</b>'}</td><td class="r"><span class="na">─</span></td></tr>` : '';
+  return `<div class="keep"><h3>あしたから 売変は 1日いくらまでか${AS(`直近${A.n}日のペース・のこり${A.rest}日`)}<small>店利益の予算に届く額を 逆算・売価</small></h3>
+    <p class="line">直近${A.n}日のペース（日販・売変）のまま 月末まで行くと、担当の店の 店利益は 予算との差 ${dm(A.diffT)}。${A.short ? `予算を守るには、売変を <b class="bad">1日 ${yen(A.need)}（${pc1(A.need, A.ws)}）</b>まで。今は 1日 ${yen(A.wb)}（${pc1(A.wb, A.ws)}）。${A.zero ? `売変だけでは 足りない店が ${A.zero}店。` : ''}` : 'このペースなら 予算に届きます。'}</p>
+    <table class="st"><thead><tr><th style="width:14%">店<small>担当</small></th><th style="width:9%">今の着地<small>予算との差</small></th><th style="width:13%">日販<small>直近${A.n}日・1日</small></th><th style="width:10%">売変<small>直近${A.n}日・1日</small></th><th style="width:11%">このペースで月末<small>予算との差</small></th><th style="width:12%">3.3%で 管理<small>1日の額／予算との差</small></th><th style="width:19%">予算を守る 売変の額<small>売変だけで 取り戻す時・1日</small></th><th style="width:12%">売上で 取り戻すなら<small>日販を 1日</small></th></tr></thead><tbody>
+    ${A.it.slice().sort((a, b) => a.diffT - b.diffT).map(tr).join('')}${tot}</tbody></table>
+    <p class="note">売変＝値引＋廃棄（売価）。「予算を守る 売変の額」＝売上が 今のペースのまま、売変だけで 差を うめる時の額（のこり${A.rest}日）。実際は 売上と 両方で 取り戻す。売上の効き＝荒利から チャージを引いたあと。</p></div>`;
+}
 function dailyPart(rows) {
   if (!E.BDD || !E.BDD.dates || !E.BDD.dates.length) return '';
   const it = rows.map(r => ({r, B: bddOf(r)})).filter(x => x.B); if (!it.length) return '';
@@ -805,6 +840,21 @@ function slideLayout(rows, S) {
     ps.forEach(p => { const prev = out[out.length - 1];
       if (p.cont && prev && prev.title === p.title && p.h < 60 && prev.h + p.h <= FIT) { prev.els.push(...p.els); prev.h += p.h - 6; } else out.push(p); });
   });
+  // 30分の枠（話す半分・聞く半分）：本編を先に、ほかは「資料編」として「今日 決めたこと」のあとへ（2026-12-15〜）。情報は消さない
+  const hasTbl = g => g.els.some(el => el.tagName === 'TABLE' || (el.querySelector && el.querySelector('table')));
+  const isMain = g => { const t = g.title;
+    if (t.includes('1on1 資料')) return !g.cont;
+    if (t.includes('あしたから') || t.includes('今日 決めたこと') || t.includes('まず やること') || t.includes('売変の宣言')) return true;
+    if (t.includes('日ごとの売変')) return hasTbl(g);
+    if (t.includes('年末催事')) return !g.cont && !t.includes('店ごと');
+    if (t.includes('利益の進捗') || t.includes('後方面') || t.includes('ワーニング')) return !g.cont;
+    return false; };
+  const mainS = out.filter(isMain), apx = out.filter(g => !isMain(g));
+  if (apx.length) { const dv = document.createElement('div');
+    dv.innerHTML = `<h2>資料編<small>聞かれた時だけ 開く</small></h2><p class="line">ここまでが 今日の話です。ここから先は、くわしく見たい時だけ 開きます。</p><p class="note">${[...new Set(apx.map(g => g.title.includes('1on1 資料') ? '予算との差・売上 前年比' : g.title))].map(esc).join('／')}</p>`;
+    apx.forEach(g => g.apx = true); out.length = 0; out.push(...mainS, {els: [...dv.children], title: '資料編', cont: false, h: 30, apx: true}, ...apx); }
+  const TIME = [['1on1 資料', '話す1分'], ['あしたから', '話す2分・聞く4分'], ['日ごとの売変', '話す1分・聞く2分'], ['利益の進捗', '話す1分・聞く1分'], ['年末催事', '話す1分・聞く2分'], ['まず やること', '話す1分・聞く2分'], ['売変の宣言', '話す1分・聞く1分'], ['後方面', '話す1分・聞く1分'], ['ワーニング', '話す1分・聞く1分'], ['今日 決めたこと', '話す1分・聞く4分']];
+  const timeOf = g => { if (g.apx) return g.title === '資料編' ? '' : '【資料編・聞かれた時だけ】'; if (g.cont) return ''; const x = TIME.find(t => g.title.includes(t[0])); return x ? `【${x[1]}】` : ''; };
   app.style.width = '';
   app.innerHTML = '';
   const notes = [];
@@ -814,7 +864,7 @@ function slideLayout(rows, S) {
     g.els.forEach(el => d.appendChild(el)); app.appendChild(d);
     const z = Math.max(.5, Math.min(ZMAX, AH / (d.getBoundingClientRect().height / PXMM + 1)));
     d.style.zoom = z.toFixed(3);
-    notes.push(slideNote(g.title, g.cont, rows, S));
+    notes.push(timeOf(g) + slideNote(g.title, g.cont, rows, S));
   });
   const n = document.createElement('div'); n.id = 'slnotes'; n.textContent = JSON.stringify(notes); document.body.appendChild(n);
 }
@@ -828,6 +878,8 @@ function closeSec(rows) {
 function slideNote(title, cont, rows, S) {
   const nm = SEL.replace(/A?SC$/, '') + 'さん', date = String(E.CUR_LABEL.date), has = k => title.includes(k);
   const worstB = () => rows.map(r => ({r, B: bddOf(r)})).filter(x => x.B).sort((a, b) => b.B.over - a.B.over)[0];
+  if (has('資料編')) return `ここまでが 今日の話です。ここから先は 資料編です。聞かれた所だけ 開きます。`;
+  if (has('まず やること')) return `店ごとの「まず やること」です。赤い字の店から いきます。さっきの「1日いくらまで」の額に 近づけるために、この中で あしたから 始めるのは どれですか。1つ 決めましょう。`;
   if (has('今日 決めたこと')) return `最後に、今日 決めたことを 確かめます。店ごとに、だれが、何を、いつまでに やるか。${nm}の言葉で 言ってもらえますか。来週の1on1は、この表から 始めます。今日も ありがとうございました。`;
   if (cont) {
     if (has('日ごとの売変')) { const w = worstB(); return `直近7日の、1日ごとの額です。下の小さい数字が、その日の売変率です。${w && w.B.over ? `${w.r.name}で、赤が続いているのは 何が原因ですか。値引が続いた商品は 何でしょう。今週、どの商品から 発注を見直しますか。` : `赤い日は 少ないです。この形を 続けましょう。`}`; }
@@ -836,11 +888,15 @@ function slideNote(title, cont, rows, S) {
     if (has('KPI')) return `店ごとの ×の項目です。この中で、今週 ○にできるのは どれですか。1つ 決めましょう。`;
     return `「${title}」の 続きです。気になる店は ありますか。`;
   }
-  if (has('1on1 資料')) return `${nm}、おつかれさまです。今日は ${date}の数字で 話します。先に結論です。担当${S.n}店の着地は ${man(S.land)}万円、予算との差は ${sgMan(S.diff)}万円で、予算に届いているのは ${S.n}店のうち ${S.ok}店です。今日は 最初に、値引と廃棄を 日ごとに見ます。そのあと 利益、営業、後方の順です。最後に、今日 決めたことを いっしょに確かめます。`;
+  if (has('1on1 資料')) return `${nm}、おつかれさまです。今日は ${date}の数字で 話します。先に結論です。担当${S.n}店の着地は ${man(S.land)}万円、予算との差は ${sgMan(S.diff)}万円で、予算に届いているのは ${S.n}店のうち ${S.ok}店です。今日は 30分です。私が話すのは 半分にして、残りの半分は ${nm}の話を 聞きます。最初に、あしたから 売変を 1日いくらで 管理するかを 見ます。そのあと 利益、年末催事、宣言、後方を 短く確かめて、最後に 今日 決めたことを いっしょに確かめます。`;
   if (has('予算との差')) { const w = rows.slice().sort((a, b) => a.p.diff - b.p.diff)[0];
     return `左が 店ごとの予算との差、右が 売上の前年比です。${w.p.diff < 0 ? `いちばん差が大きいのは ${w.name}で、${sgMan(w.p.diff)}万円です。${nm}は、この店の原因を どう見ていますか。` : `担当の店は 全部 予算に届いています。ありがとうございます。この形を 月末まで 続けましょう。`}`; }
+  if (has('あしたから')) { const R = recAgg(rows), pc1 = (b, s) => s > 0 ? (b / s * 100).toFixed(1) : '─';
+    if (!R) return `あしたからの 売変の額です。`;
+    const w = R.it.slice().sort((a, b) => a.diffT - b.diffT)[0];
+    return `今日 いちばん見てほしいページです。先月の話ではなく、今月の のこり${R.rest}日の話です。直近${R.n}日の 日販と売変のまま 月末まで行くと、担当の店の店利益は、予算との差が ${sgMan(R.diffT)}万円です。${R.short ? `予算を守るには、売変を 1日 ${yen(R.need)}、率で ${pc1(R.need, R.ws)}%までに おさえる計算です。今は 1日 ${yen(R.wb)}です。${w.diffT < 0 ? `いちばん差が大きいのは ${w.r.name}です。${w.need != null && w.need <= 0 ? '売変を 0円にしても 足りないので、売上も いっしょに上げる必要があります。' : `1日 ${yen(w.need)}まで という計算です。`}` : ''}3.3%で管理しても 届かない店が あります。実際に ここまで下げるかは 別として、それくらいの差がある、という気持ちで 見てください。あしたから、どの店で、何を へらしますか。` : `このペースなら 予算に届きます。この形を 月末まで 続けましょう。`}`; }
   if (has('日ごとの売変')) { const w = worstB();
-    return `今日 いちばん見てほしいページです。1日ごとの 値引と廃棄です。赤い棒が、目標の額を こえた日です。目標は、宣言した週は 宣言の額、宣言が無い週は 予算です。${w ? `${w.r.name}は ${w.B.days.length}日のうち ${w.B.over}日 こえています。` : ''}月の平均ではなく、毎日 目標の額の中に おさめる。来週の1on1では、来週 こえた日が 何日あったかを いっしょに見ます。`; }
+    return `次に、1日ごとの 値引と廃棄です。1日ごとの 値引と廃棄です。赤い棒が、目標の額を こえた日です。目標は、宣言した週は 宣言の額、宣言が無い週は 予算です。${w ? `${w.r.name}は ${w.B.days.length}日のうち ${w.B.over}日 こえています。` : ''}月の平均ではなく、毎日 目標の額の中に おさめる。来週の1on1では、来週 こえた日が 何日あったかを いっしょに見ます。`; }
   if (has('利益の進捗')) return `利益の表です。赤い線の店が、予算に届いていない店です。右はしの「いちばん大きい原因」を見てください。売上と粗利なのか、見切と廃棄なのかで、打つ手が変わります。まだ月の初めなので、着地は これから動きます。`;
   if (has('売上・荒利')) { const Y = yoyAgg(rows), lo = rows.filter(r => r.p.yoy > 0 && r.p.yoy < 100).map(r => r.name);
     return `売上と荒利です。${Y ? `担当店の売上の前年比は ${Y.yoy.toFixed(1)}%${Y.bud != null ? `、予算は ${Y.bud.toFixed(1)}%` : ''}です。` : ''}${lo.length ? `去年を下回っているのは ${lo.join('、')}です。お客さんの数なのか、買う点数なのか、店で感じていることを 教えてください。` : `去年を下回っている店は ありません。`}`; }
@@ -848,8 +904,8 @@ function slideNote(title, cont, rows, S) {
     return `去年の11月から 今月までの流れです。黒が売上、灰色が荒利です。${A && A.s[n - 1] != null ? `先月は 売上が ${A.s[n - 1].toFixed(1)}%${A.g[n - 1] != null ? `、荒利が ${A.g[n - 1].toFixed(1)}%` : ''}でした。` : ''}右はしの白い点が ${date}の数字です。ここだけ 数字の元が ちがいます。荒利の今月の点は、月の初めは 低く出やすいので、参考として見てください。`; }
   if (has('カテゴリ別')) return `カテゴリを 大きく5つに分けて 見ます。AICO、オープンケース、FF、店内厨房、ドライです。今月の ${date.replace('時点','')}までの数字です。左が 売上、まん中が 荒利、右の赤い棒が 廃棄です。右の赤い棒が 長いくくりが、廃棄の多い所です。下の「くわしく」に、その中で 廃棄が多い部門を 書いています。この中で、今週 どのくくりから 手を付けますか。`;
   if (has('売上のチャンス・店ごと')) return `店ごとに、先月 去年より落ちた部門を 3つ出しています。ただ、先月の数字です。今月も 落ちているかは、あとの「部門ごとの検証」で見ます。店で 売場が弱いと感じる部門は どれですか。`;
-  if (has('売上のチャンス')) return `ここから 営業面です。左は、先月 去年より落ちた部門と、のびた部門です。右は クリスマスケーキの予約です。`;
-  if (has('年末催事')) return `年末催事の予約です。目標との差を 出しています。足りない店は、今週 だれに声をかけるかを 決めましょう。`;
+  if (has('売上のチャンス')) return `ここからは 参考です。先月の検証なので、時間が無ければ とばします。先月 去年より落ちた部門と、のびた部門です。`;
+  if (has('年末催事')) return `ここから 営業面です。年末催事の予約です。目標との差を 出しています。足りない店は、今週 だれに声をかけるかを 決めましょう。`;
   if (has('部門ごとの検証・店ごと')) return `さっきの表の、店ごとの内わけです。店ごとに、先月 去年より落ちた部門を 4つ、のびた部門を 2つ 出しています。右の12月は まだ 月の途中です。合計では 見えなかった、その店だけ 落ちている部門は ありますか。店ごとに 1つずつ 決めましょう。`;
   if (has('売変率のうごき')) return `売変率の流れを、店ごとに 並べました。右はしが 今の数字で、赤い字は 今月の予算より 高い店です。下がってきている店と、上がってきている店を 分けて見ます。上がっている店は、何が ふえていますか。`;
   if (has('部門ごとの検証')) return `部門ごとに、3か月の前年比を 並べました。上にある部門ほど、先月 落ちた金額が 大きいです。右の12月は まだ 月の途中の数字です。3か月とも去年より少なくて、今月も少ない部門から 1つ選びましょう。米飯は、厨房の弁当と合わせた 販売数も 確かめてください。`;
@@ -1050,16 +1106,15 @@ function kpiSec(rows) {
 
 // ---------- 3. 営業面 ----------
 function salesSec(rows, S) {
-  let h = `<h2>2. 営業面<small>売上のチャンス・年末催事・値引と廃棄・宣言・厨房・AICO・KPI</small></h2>`;
-  try { h += growPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
+  let h = `<h2>2. 営業面<small>年末催事・カテゴリ別・値引と廃棄・宣言・厨房・AICO・KPI</small></h2>`;
+  try { const b = nenPart(rows); if (b) h += `<div class="keep">${b.head}${b.chart(190)}</div><div class="keep"><div class="cht">年末催事（予約）・店ごと</div>${b.body}</div>`; } catch (e) { console.error(e); h += `<div class="nodata">この部分を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
   try { h += catPart(rows); } catch (e) { console.error(e); }
-  try { h += deptPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">部門ごとの検証を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
   h += `<div class="keep"><h3>値引・廃棄${AS(curAs())}<small>売変率・売価</small></h3>
     <p class="line">売変率（値引＋廃棄）<b class="${S.rate > S.budRate ? 'bad' : 'good'}">${S.rate.toFixed(1)}%</b>（予算 ${S.budRate.toFixed(1)}%）・1日 ${man(S.V, 1)}万円。
     上限まで下げると 1日 <b class="${S.O * 1000 >= 50 ? 'bad' : 'good'}">−${yen(S.O)}</b> → 店利益 月 <b class="good">+${man(S.EF)}万円</b>。</p>
     ${(() => { const tr = trendChart(rows, S, 77);
       const rc = chartBox('売変率', '値引＋廃棄 ÷ 売上・売価', rateChart(rows, S, tr ? 110 : 190), '濃い色＝値引・うすい色＝廃棄（AICO・オープンケース・ドライ・FF・厨房）。灰色のたて線＝店の予算。赤＝予算をこえた店。');
-      return tr ? `<div class="g32">${rc}${chartBox('売変率のうごき', `${rows.length > 1 ? '担当店の合計・' : ''}週ごと`, tr, '月の初めから その時点までの率。点線＝今月の予算。')}</div>` : rc; })()}</div><div class="keep">
+      return tr ? `<div class="g32">${rc}${chartBox('売変率のうごき', `${rows.length > 1 ? '担当店の合計・' : ''}週ごと`, tr, '月の初めから その時点までの率。点線＝今月の予算。')}</div>` : rc; })()}</div>${SLIDE ? '<div class="cht">店ごとの まず やること <small style="font-weight:400">値引・廃棄を どこから へらすか</small></div>' : ''}<div class="keep">
     <table><thead><tr><th>店<small>担当</small></th><th style="width:30%">6つの指標で 線をこえた所<small>今 → 上限</small></th><th>1日 へらす額<small>上限まで・売価</small></th><th>まず やること</th></tr></thead><tbody>`;
   rows.slice().sort((a, b) => (okBud(b) ? 0 : b.o) - (okBud(a) ? 0 : a.o)).forEach(r => {
     const ok = okBud(r), fd = firstDo(r);
@@ -1076,6 +1131,13 @@ function salesSec(rows, S) {
   if (!SLIDE) try { h += dailyPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">日ごとの売変を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
   h += kitchenPart(rows) + aicoPart(rows) + kpiSec(rows);
   return h;
+}
+// 参考：先月までの検証（売上のチャンス＝先月の1か月分・部門ごとの検証＝3か月の前年比）。今月の話のあとに 置く（2026-12-15〜）
+function refSec(rows) {
+  let h = '';
+  try { const a = chancePart(rows); if (a) h += `<div class="keep">${a.head}${a.chart(190)}</div><div class="keep"><div class="cht" style="margin-top:.5mm">売上のチャンス・店ごと</div>${a.body}</div>`; } catch (e) { console.error(e); }
+  try { h += deptPart(rows); } catch (e) { console.error(e); }
+  return h ? `<h2>参考：先月までの検証<small>先月の1か月分と 3か月の前年比。くわしく見たい時だけ</small></h2>` + h : '';
 }
 function kitchenPart(rows) {
   const C = E.KC_COVER, R = E.KC_REPORT;
@@ -1194,9 +1256,12 @@ function keySec(rows, S) {
   const YA = yoyAgg(rows), YT = YA || (rows.length === 1 && rows[0].p.yoy > 0 ? {yoy: rows[0].p.yoy, bud: rows[0].p.yoyBudget} : null);
   G1.push(`<b>着地：</b>${man(S.land)}万円・予算との差 <b class="${S.diff < 0 ? 'bad' : 'good'}">${sgMan(S.diff)}万円</b>（${S.bud ? (S.land / S.bud * 100).toFixed(0) : '─'}%）。予算に届いている店 ${rows.length - ng.length}／${rows.length}店`);
   G1.push(`<b>売上：</b>前年比 ${YT ? `<b class="${YT.bud != null && YT.yoy < YT.bud ? 'bad' : 'good'}">${YT.yoy.toFixed(1)}%</b>（予算 ${YT.bud != null ? YT.bud.toFixed(1) + '%' : '─'}）` : '─'}`);
-  try {   // 売上のチャンス・年末催事（データが無い時は 出さない）
+  try { const R = recAgg(rows), pc1 = (b, s) => s > 0 ? (b / s * 100).toFixed(1) + '%' : '─';
+    if (R) G1.push(`<b>あしたから：</b>直近${R.n}日のペースで月末まで行くと 予算との差 <b class="${R.diffT < 0 ? 'bad' : 'good'}">${sgMan(R.diffT)}万円</b>。${R.short ? `予算を守るには 売変を <b class="bad">1日 ${yen(R.need)}（${pc1(R.need, R.ws)}）</b>まで（今 ${yen(R.wb)}・${pc1(R.wb, R.ws)}）` : 'このペースで 予算に届く'}`);
+  } catch (e) { console.error(e); }
+  try {   // 年末催事（データが無い時は 出さない）
     if (E.CHANCE && E.CHANCE.stores) { const A = chAgg(rows), man1 = v => (v > 0 ? '＋' : v < 0 ? '−' : '±') + (Math.abs(v) / 10000).toFixed(1) + '万円';
-      if (A.n && A.drops.length) items.push(`<b>売上のチャンス：</b>${A.drops.slice(0, 2).map(x => `${esc(x.n)} <b class="bad">${man1(x.d)}</b>`).join('・')}（${chMonth()}・去年とくらべて・1日）`); }
+      void A; void man1; }
     const N = E.NENMATSU, names = rows.map(r => r.name);
     if (N && N.items) { const ck = N.items.find(x => x.key === 'cake'), os = N.items.find(x => x.key === 'osechi');
       if (ck) { const a = nenAgg(ck, names), p = nenPct(a), b = os ? nenAgg(os, names) : null;
@@ -1241,7 +1306,7 @@ function render() {
   let h = `<h1>1on1 資料｜${esc(SEL)}｜${todayLab()}｜数字は ${esc(E.CUR_LABEL.month)} ${esc(E.CUR_LABEL.date)}</h1>
     <p class="sub" style="margin-bottom:2mm">担当の店（${rows.length}店）：${rows.map(r => esc(r.name) + (r.sc !== SEL ? `（${esc(r.sc)}）` : '')).join('・')}<br><span style="font-size:9pt">数字は 店利益ダッシュボードと同じデータ・同じ計算。PL（店利益）は万円、店の指標は売価。</span></p>`;
   const parts = [
-    () => keySec(rows, S), () => (SLIDE ? `<h2>今日のテーマ<small>値引と廃棄を 毎日 目標の額の中に おさめる</small></h2>` + dailyPart(rows) : ''), () => profitSec(rows, S, P), () => salesSec(rows, S), () => backSec(rows), () => (SLIDE ? closeSec(rows) : memoSec()),
+    () => keySec(rows, S), () => (SLIDE ? `<h2>今日のテーマ<small>あしたから 売変を 1日いくらで 管理すれば 予算に届くか</small></h2>` : '') + recoverPart(rows) + (SLIDE ? dailyPart(rows) : ''), () => profitSec(rows, S, P), () => salesSec(rows, S), () => backSec(rows), () => refSec(rows), () => (SLIDE ? closeSec(rows) : memoSec()),
   ];
   parts.forEach((f, i) => { try { h += f(); } catch (e) { console.error(e); h += `<div class="nodata">この章を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; } });
 
