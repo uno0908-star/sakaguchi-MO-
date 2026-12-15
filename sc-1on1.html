@@ -501,6 +501,17 @@ function b3Snaps(rows) {
   add(E.CUR_LABEL.month, E.CUR_LABEL.date, nm => { const p = E.PROFIT.find(q => q.name === nm); return p ? {s: p.nisshu, b: p.baihen3 || 0} : null; });
   return out;
 }
+function trendTable(rows, S) {   // 売変率のうごき・店ごと（合計のグラフと同じ時点・新しい6つ）
+  if (rows.length < 2) return '';
+  const all = b3Snaps(rows); if (all.length < 3) return '';
+  const cols = all.slice(-6), key = x => x.month + '|' + x.date;
+  const cell = (v, bud, last) => v == null ? '<td class="r"><span class="na">─</span></td>' : `<td class="r${last ? (v > bud ? ' bad' : ' good') : ''}">${last ? '<b>' : ''}${v.toFixed(1)}%${last ? '</b>' : ''}</td>`;
+  const line = (name, sn, bud, tot) => { const m = {}; sn.forEach(x => m[key(x)] = x.rate);
+    return `<tr${tot ? ' class="tot"' : ''}><td>${tot ? `<b>${esc(name)}</b>` : esc(name)}</td>${cols.map((c, i) => cell(m[key(c)], bud, i === cols.length - 1)).join('')}<td class="r">${bud > 0 ? bud.toFixed(1) + '%' : '─'}</td></tr>`; };
+  return `<div class="keep"><div class="cht">売変率のうごき・店ごと <small style="font-weight:400">月の初めから その時点までの率（値引＋廃棄 ÷ 売上・売価）。右はしが 今の数字。赤＝今月の予算より高い</small></div>
+    <table class="st"><thead><tr><th>店</th>${cols.map(c => `<th>${esc(c.date)}<small>${c.mo}月度</small></th>`).join('')}<th>今月の予算</th></tr></thead><tbody>
+    ${rows.slice().sort((a, b) => (b.rate - b.bud) - (a.rate - a.bud)).map(r => line(r.name, b3Snaps([r]), r.bud, 0)).join('')}${line(`合計（${rows.length}店）`, all, S.budRate, 1)}</tbody></table></div>`;
+}
 function trendChart(rows, S, W) {
   const sn = b3Snaps(rows);
   if (sn.length < 3) return null;
@@ -729,13 +740,14 @@ function catPart(rows) {
 }
 function deptPart(rows) {
   const D = E.DEPTT; if (!D || !D.months || D.months.length < 2) return '';
-  const nm = D.months.length, fin = D.part ? nm - 1 : nm, li = fin - 1;   // li＝終わった いちばん新しい月
+  const mk = (rs, nd, nu) => {
+  const nm = D.months.length, fin = D.part ? nm - 1 : nm, li = fin - 1;
   const agg = {};
-  rows.forEach(r => { const st = D.stores[r.name]; if (!st) return;
+  rs.forEach(r => { const st = D.stores[r.name]; if (!st) return;
     Object.entries(st).forEach(([d, a]) => { const x = agg[d] = agg[d] || D.months.map(() => [0, 0]); a.forEach((c, i) => { if (c && c[1] > 0) { x[i][0] += c[0]; x[i][1] += c[1]; } }); }); });
   const it = Object.entries(agg).map(([d, x]) => ({d, y: x.map(c => c[1] ? c[0] / c[1] * 100 : null), df: x.map(c => c[1] ? c[0] - c[1] : null)})).filter(x => x.df[li] != null);
-  if (!it.length) return '';
-  const dn = it.filter(x => x.df[li] < 0).sort((a, b) => a.df[li] - b.df[li]).slice(0, SLIDE ? 6 : 8), up = it.filter(x => x.df[li] > 0).sort((a, b) => b.df[li] - a.df[li]).slice(0, SLIDE ? 3 : 4);
+  if (!it.length) return null;
+  const dn = it.filter(x => x.df[li] < 0).sort((a, b) => a.df[li] - b.df[li]).slice(0, nd), up = it.filter(x => x.df[li] > 0).sort((a, b) => b.df[li] - a.df[li]).slice(0, nu);
   const mo = i => +D.months[i].slice(5) + '月', pc = v => v == null ? '<td class="r"><span class="na">─</span></td>' : `<td class="r ${v < 100 ? 'bad' : 'good'}">${v.toFixed(0)}%</td>`;
   const yd = v => v == null ? '<td class="r"><span class="na">─</span></td>' : `<td class="r ${v < 0 ? 'bad' : 'good'}"><b>${(v > 0 ? '+' : v < 0 ? '−' : '±') + (Math.round(Math.abs(v) / 100) * 100).toLocaleString()}</b></td>`;
   const fm = []; for (let i = Math.max(0, fin - 3); i < fin; i++) fm.push(i);
@@ -744,10 +756,18 @@ function deptPart(rows) {
     if (c != null) s += x.y[li] < 100 ? (c >= 100 ? `<small class="good">今月は もどっている</small>` : `<small>今月も 少ない</small>`) : (c < 100 ? `<small class="bad">今月は 少ない</small>` : '');
     return s; };
   const tr = x => `<tr class="${x.df[li] < 0 ? 'ng' : ''}"><td>${esc(x.d)}</td>${fm.map(i => pc(x.y[i])).join('')}${yd(x.df[li])}${D.part ? pc(x.y[nm - 1]) + yd(x.df[nm - 1]) : ''}<td>${see(x)}</td></tr>`;
+  const head = `<table class="st"><thead><tr><th style="width:16%">部門</th>${fm.map(i => `<th style="width:8%">前年比<small>${mo(i)}</small></th>`).join('')}<th style="width:12%">去年との差<small>${mo(li)}・1日・円</small></th>${D.part ? `<th style="width:10%">前年比<small>${esc(D.part)}まで</small></th><th style="width:12%">去年との差<small>${esc(D.part)}まで・1日・円</small></th>` : ''}<th>見立て</th></tr></thead><tbody>`;
+  return {dn, up, fm, tbl: `${head}${dn.map(tr).join('')}${up.map(tr).join('')}</tbody></table>`}; };
+  const nm = D.months.length, fin = D.part ? nm - 1 : nm, li = fin - 1;   // li＝終わった いちばん新しい月
+  const mo = i => +D.months[i].slice(5) + '月';
+  const A = mk(rows, SLIDE ? 6 : 8, SLIDE ? 3 : 4); if (!A) return '';
+  const dn = A.dn, up = A.up, fm = A.fm;
+  const per = rows.length > 1 ? rows.map(r => ({r, m: mk([r], 4, 2)})).filter(x => x.m) : [];
+  const perH = per.length ? `<div class="cht">部門ごとの検証・店ごと <small style="font-weight:400">店ごとに、${mo(li)}に 去年より落ちた部門 上から4つ・のびた部門 2つ。去年の同じ月とくらべる・1日あたり・売価</small></div>`
+    + per.map(x => `<div style="margin-top:1.5mm"><div class="cst">${esc(x.r.name)}</div>${x.m.tbl}</div>`).join('') : '';
   return `<div class="keep"><h3>部門ごとの検証${AS(`${mo(fm[0])}〜${mo(li)}は 月の全部${D.part ? `・${mo(nm - 1)}は ${esc(D.part)}まで` : ''}`)}<small>${rows.length > 1 ? '担当店の合計・' : ''}去年の同じ月とくらべる・1日あたり・売価</small></h3>
-    <table class="st"><thead><tr><th style="width:16%">部門</th>${fm.map(i => `<th style="width:8%">前年比<small>${mo(i)}</small></th>`).join('')}<th style="width:12%">去年との差<small>${mo(li)}・1日・円</small></th>${D.part ? `<th style="width:10%">前年比<small>${esc(D.part)}まで</small></th><th style="width:12%">去年との差<small>${esc(D.part)}まで・1日・円</small></th>` : ''}<th>見立て</th></tr></thead><tbody>
-    ${dn.map(tr).join('')}${up.map(tr).join('')}</tbody></table>
-    <p class="note">${mo(li)}に 去年より落ちた額が 大きい部門を 上から${dn.length}つ、のびた部門を ${up.length}つ。たばこ・サービスは入れていない。${D.part ? `${mo(nm - 1)}は まだ ${esc(D.part)}までの ${+D.part.split('/')[1]}日分なので、動きやすい。` : ''}</p></div>`;
+    ${A.tbl}
+    <p class="note">${mo(li)}に 去年より落ちた額が 大きい部門を 上から${dn.length}つ、のびた部門を ${up.length}つ。たばこ・サービスは入れていない。${D.part ? `${mo(nm - 1)}は まだ ${esc(D.part)}までの ${+D.part.split('/')[1]}日分なので、動きやすい。` : ''}${per.length ? '店ごとの内わけは このあと。' : ''}</p></div>` + perH;
 }
 
 // ---------- スライド用の組み直し（?slide=1）：章（h2）・小見出し（h3）ごとに1枚。高い時は 表やグラフの切れ目で「つづき」に分け、1枚に入る大きさに そろえる ----------
@@ -830,6 +850,8 @@ function slideNote(title, cont, rows, S) {
   if (has('売上のチャンス・店ごと')) return `店ごとに、先月 去年より落ちた部門を 3つ出しています。ただ、先月の数字です。今月も 落ちているかは、あとの「部門ごとの検証」で見ます。店で 売場が弱いと感じる部門は どれですか。`;
   if (has('売上のチャンス')) return `ここから 営業面です。左は、先月 去年より落ちた部門と、のびた部門です。右は クリスマスケーキの予約です。`;
   if (has('年末催事')) return `年末催事の予約です。目標との差を 出しています。足りない店は、今週 だれに声をかけるかを 決めましょう。`;
+  if (has('部門ごとの検証・店ごと')) return `さっきの表の、店ごとの内わけです。店ごとに、先月 去年より落ちた部門を 4つ、のびた部門を 2つ 出しています。右の12月は まだ 月の途中です。合計では 見えなかった、その店だけ 落ちている部門は ありますか。店ごとに 1つずつ 決めましょう。`;
+  if (has('売変率のうごき')) return `売変率の流れを、店ごとに 並べました。右はしが 今の数字で、赤い字は 今月の予算より 高い店です。下がってきている店と、上がってきている店を 分けて見ます。上がっている店は、何が ふえていますか。`;
   if (has('部門ごとの検証')) return `部門ごとに、3か月の前年比を 並べました。上にある部門ほど、先月 落ちた金額が 大きいです。右の12月は まだ 月の途中の数字です。3か月とも去年より少なくて、今月も少ない部門から 1つ選びましょう。米飯は、厨房の弁当と合わせた 販売数も 確かめてください。`;
   if (has('値引・廃棄')) return `値引と廃棄です。売変率、つまり 売上にたいする 値引と廃棄の割合は ${S.rate.toFixed(1)}%、予算は ${S.budRate.toFixed(1)}%です。${S.rate > S.budRate ? '予算を こえています。' : '予算の中です。'}次のページに、店ごとの「まず やること」が あります。`;
   if (has('売変の宣言')) { const Wk = E.bdWeeks(), m = DS.loaded ? rows.filter(r => !bdDecl(r.name, Wk.nextMon)).map(r => r.name) : [];
@@ -1049,6 +1071,7 @@ function salesSec(rows, S) {
       <td><b class="${fd.cut ? 'bad' : 'good'}">${esc(fd.txt)}</b>${fd.sub ? `<div class="do">${esc(fd.sub)}</div>` : ''}</td></tr>`;
   });
   h += `</tbody></table><p class="note">上限＝${E.NW_KEYS.map(k => `${E.NW_LAB[k]} ${pc(k, E.nwCap(k))}`).join('・')}。店の予算の中の店は「今のまま」。</p></div>`;
+  try { h += trendTable(rows, S); } catch (e) { console.error(e); }
   h += baihenDeclPart(rows);
   if (!SLIDE) try { h += dailyPart(rows); } catch (e) { console.error(e); h += `<div class="nodata">日ごとの売変を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; }
   h += kitchenPart(rows) + aicoPart(rows) + kpiSec(rows);
