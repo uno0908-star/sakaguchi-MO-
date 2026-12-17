@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>登録名の終了報告</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#1c2733;--sub:#5b6875;--line:#d9dfe6;--main:#0b5cab;--ok:#1a7f4b;--okbg:#e6f5ec;--ng:#b3261e;--ngbg:#fdecea;--warn:#8a5a00;--warnbg:#fff4d6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:16px;line-height:1.6}
+  header{background:var(--main);color:#fff;padding:14px 16px}
+  header h1{margin:0;font-size:19px}
+  header p{margin:2px 0 0;font-size:13px;opacity:.9}
+  main{max-width:760px;margin:0 auto;padding:14px 12px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+  select,input[type=date],input[type=password],textarea{width:100%;min-height:48px;font-size:16px;padding:10px;border:1px solid #9aa6b2;border-radius:8px;background:#fff;color:var(--ink);font-family:inherit}
+  textarea{min-height:70px}
+  button{min-height:48px;font-size:16px;font-weight:700;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-family:inherit}
+  .btn{background:var(--main);color:#fff;width:100%;margin-top:14px}
+  .btn:disabled{opacity:.5}
+  .btn2{background:#e3e8ee;color:var(--ink)}
+  .msg{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:15px}
+  .msg.ng{background:var(--ngbg);color:var(--ng)}
+  .msg.ok{background:var(--okbg);color:var(--ok)}
+  .rule{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-weight:700}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .count{font-size:15px;font-weight:700}
+  .p-name{font-size:18px;font-weight:700}
+  .p-sub{font-size:14px;color:var(--sub)}
+  .tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin-right:6px}
+  .tag.done{background:var(--okbg);color:var(--ok)}
+  .tag.yet{background:var(--ngbg);color:var(--ng)}
+  .tag.late{background:var(--warnbg);color:var(--warn)}
+  .saved{font-size:13px;color:var(--sub);margin-top:8px}
+  h2{font-size:16px;margin:20px 0 8px;border-left:5px solid var(--main);padding-left:8px}
+  .hide{display:none}
+  @media(min-width:1100px){body{font-size:17px}main{max-width:900px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>登録名の終了報告</h1>
+  <p>担当の人を1人ずつ入力してください</p>
+</header>
+<main>
+  <div id="login" class="card">
+    <label for="lg-name">名前</label>
+    <select id="lg-name"><option value="">読みこみ中…</option></select>
+    <label for="lg-pass">パスコード</label>
+    <input id="lg-pass" type="password" autocomplete="off">
+    <div id="lg-msg"></div>
+    <button class="btn" id="lg-btn">入る</button>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="rule">本人とちがう名前での勤務は、3月度（〜3/15）で終わりです。4月度からは1人も残しません。</div>
+    <div class="top">
+      <div class="count" id="count"></div>
+      <button class="btn2" id="reload">更新</button>
+    </div>
+    <div id="app-msg"></div>
+    <div id="list"></div>
+  </div>
+</main>
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwjxZd_jD80cS4r5k0c41vP1o5DJqTWHVhAoicR-Jq308UwM3_aqVg6cNjeQ9Y3GUL7Xg/exec';
+let me = null, rows = [], opts = {status:[], month:[], after:[]}, isAdmin = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function post(body){
+  const r = await fetch(GAS_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), redirect:'follow'});
+  const j = await r.json();
+  if(!j.success) throw new Error(j.error || 'エラー');
+  return j;
+}
+function msg(el, text, kind){ el.innerHTML = text ? '<div class="msg '+kind+'">'+esc(text)+'</div>' : ''; }
+
+async function init(){
+  try{
+    const r = await fetch(GAS_URL+'?action=ping', {redirect:'follow'});
+    const j = await r.json();
+    $('lg-name').innerHTML = '<option value="">えらぶ</option>' + j.members.map(m => '<option>'+esc(m.name)+'</option>').join('');
+  }catch(e){
+    msg($('lg-msg'), '読みこめませんでした。電波をたしかめて、もう一度ひらいてください。', 'ng');
+  }
+}
+
+async function load(){
+  const j = await post({action:'aliasList', name:me.name, pass:me.pass});
+  rows = j.data; opts = j.options; isAdmin = j.admin;
+  render();
+}
+
+function selectHtml(id, list, val){
+  return '<select id="'+id+'"><option value="">えらぶ</option>' + list.map(o => '<option'+(o===val?' selected':'')+'>'+esc(o)+'</option>').join('') + '</select>';
+}
+
+function cardHtml(r){
+  const done = !!r.at;
+  const late = r.limit === '2026/12/15';
+  return '<div class="card" data-no="'+r.no+'">'
+    + '<div><span class="tag '+(done?'done':'yet')+'">'+(done?'報告ずみ':'まだ')+'</span>'
+    + (late ? '<span class="tag late">期限 12/15 でした</span>' : '') + '</div>'
+    + '<div class="p-name">'+esc(r.real)+'</div>'
+    + '<div class="p-sub">登録している名前：'+esc(r.alias)+'　／　店：'+esc(r.stores)+'</div>'
+    + '<label>① 今の状況（登録している名前での勤務）</label>' + selectHtml('st-'+r.no, opts.status, r.status)
+    + '<label>② 登録している名前で働く最後の日（終わった人は終わった日）</label><input type="date" id="ld-'+r.no+'" min="2026-11-01" max="2027-03-15" value="'+esc(r.lastDay)+'">'
+    + '<label>③ 退職処理ができる月</label>' + selectHtml('mo-'+r.no, opts.month, r.month)
+    + '<label>④ そのあと</label>' + selectHtml('af-'+r.no, opts.after, r.after)
+    + '<label>メモ（書きたい時だけ）</label><textarea id="me-'+r.no+'" maxlength="300">'+esc(r.memo)+'</textarea>'
+    + '<div id="ms-'+r.no+'"></div>'
+    + '<button class="btn" data-save="'+r.no+'">'+(done?'直して送る':'送る')+'</button>'
+    + (done ? '<div class="saved">入力：'+esc(r.by)+'　'+esc(String(r.at).replace('T',' ').slice(0,16))+'</div>' : '')
+    + '</div>';
+}
+
+function render(){
+  const done = rows.filter(r => r.at).length;
+  $('count').textContent = '報告ずみ ' + done + '人 ／ ' + rows.length + '人';
+  if(!rows.length){ $('list').innerHTML = '<div class="card">担当の人はいません。入力は不要です。</div>'; return; }
+  let html = '';
+  if(isAdmin){
+    const scs = [...new Set(rows.map(r => r.sc))];
+    scs.forEach(sc => {
+      const g = rows.filter(r => r.sc === sc);
+      html += '<h2>'+esc(sc)+'（報告ずみ '+g.filter(r => r.at).length+'人／'+g.length+'人）</h2>' + g.map(cardHtml).join('');
+    });
+  }else{
+    html = rows.map(cardHtml).join('');
+  }
+  $('list').innerHTML = html;
+}
+
+$('lg-btn').onclick = async () => {
+  const name = $('lg-name').value, pass = $('lg-pass').value.trim();
+  if(!name || !pass){ msg($('lg-msg'), '名前とパスコードを入れてください。', 'ng'); return; }
+  $('lg-btn').disabled = true; msg($('lg-msg'), '', '');
+  try{
+    me = {name, pass};
+    await load();
+    $('login').classList.add('hide'); $('app').classList.remove('hide');
+  }catch(e){ me = null; msg($('lg-msg'), e.message, 'ng'); }
+  $('lg-btn').disabled = false;
+};
+
+$('reload').onclick = async () => {
+  try{ await load(); msg($('app-msg'), '', ''); }catch(e){ msg($('app-msg'), e.message, 'ng'); }
+};
+
+$('list').addEventListener('click', async ev => {
+  const no = ev.target.getAttribute && ev.target.getAttribute('data-save');
+  if(!no) return;
+  const box = $('ms-'+no);
+  const report = {no:Number(no), status:$('st-'+no).value, lastDay:$('ld-'+no).value, month:$('mo-'+no).value, after:$('af-'+no).value, memo:$('me-'+no).value};
+  if(!report.status || !report.lastDay || !report.month || !report.after){ msg(box, '①〜④をすべて入れてください。', 'ng'); return; }
+  ev.target.disabled = true; msg(box, '送っています…', 'ok');
+  try{
+    await post({action:'aliasSave', name:me.name, pass:me.pass, report});
+    await load();
+    msg($('ms-'+no), '送りました。', 'ok');
+  }catch(e){ msg(box, e.message, 'ng'); ev.target.disabled = false; }
+});
+
+init();
+</script>
+</body>
+</html>
