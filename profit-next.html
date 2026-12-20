@@ -1359,7 +1359,7 @@ function saijiFfHtml(rows) {
   return `<section class="sec" id="saijiff"><div class="wrap">
     <div class="eyebrow rv">催事 → FF</div>
     <h2 class="h2 rv" style="--d:60ms">催事の不足を、FFで取り返す。</h2>
-    <p class="lead rv" style="--d:120ms">${esc(who())}（${st.length}店）・催事は ${esc(F.saijiAsof)} の時点・${esc(kindNote)}</p>
+    <p class="lead rv" style="--d:120ms">${esc(who())}（${st.length}店）・催事は ${esc(F.saijiAsof)} の時点・${esc(kindNote)}${st.some(o => o.x.mg) ? '<br>' + esc(st.filter(o => o.x.mg).map(o => o.n).join('・')) + ' は 最低保証の店（本部が補填）なので、取り返しを のせていません。' : ''}</p>
     ${flow}
     <div class="bento b4">${cards}</div>
     ${line ? `<h3 class="h3 rv">目標との 開き<small>FFの売上・${period}・日ごと</small></h3>${line}` : ''}
