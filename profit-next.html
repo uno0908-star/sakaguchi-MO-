@@ -797,6 +797,8 @@ function boot() {
         nwRow, nwOkBud: typeof nwOkBud === 'function' ? nwOkBud : null, nwPath, nwCap, nwMan, nwYen, nwSg, nwPct, nwStoreText, prevSnapshot,
         bdPlan, bdNow, bdWeeks, bdDecl, bdWeekActual, bdLoad, bdYen, bdWeekLab, BD, BD_GAS, bdAdd, bdYmd,
         KPI: typeof KPI !== 'undefined' ? KPI : null, kpRow, kpAgg, kpItemStat, kpGo, KP_DO, KP_ACT, kpDept,
+        kpGap: typeof kpGap === 'function' ? kpGap : null, kpNear: typeof kpNear === 'function' ? kpNear : null, kpKijun: typeof kpKijun === 'function' ? kpKijun : null,
+        kpVis: typeof kpVis === 'function' ? kpVis : null, kpVisHead: typeof kpVisHead === 'function' ? kpVisHead : null, KP_VIS_CSS: typeof KP_VIS_CSS !== 'undefined' ? KP_VIS_CSS : '',
         acList, AC, KITCHEN_START, KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, TANPIN: typeof TANPIN !== 'undefined' ? TANPIN : null,
         KC_WEEKLY: typeof KC_WEEKLY !== 'undefined' ? KC_WEEKLY : null, SAIJI: typeof SAIJI !== 'undefined' ? SAIJI : null, SAIJI_FF: typeof SAIJI_FF !== 'undefined' ? SAIJI_FF : null,
         TANA: typeof TANA !== 'undefined' ? TANA : null, tnRow: typeof tnRow === 'function' ? tnRow : null,
@@ -805,6 +807,7 @@ function boot() {
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
       if (!E.SC_LIST.includes(SC)) SC = 'all';
       kdSeps();   // KPIの宣言の区切り記号（項目名に入っていない記号をえらぶ）
+      kpvCss();   // KPI「あとどれだけ」の図のCSS（profit.html の KP_VIS_CSS）
       renderAll(true);
       watchBaihen();
     } catch (e) {
@@ -2395,6 +2398,7 @@ function kpiHtml(rows) {
       <div class="st-top"><div class="st-n">${esc(r.name)}<small>${esc(r.sc)}</small></div><div class="badge ${r.need ? 'bad' : 'good'}"><small>${r.pass}／${r.den}</small>${r.need ? `あと${r.need}つ` : 'クリア'}</div></div>
       <div class="st-m">達成率 <b class="${r.need ? 'bad' : 'good'}">${Math.round(r.rate * 100)}%</b></div>
       <div class="pl">${r.ng.map(i2 => E.kpGo(r.name, i2) ? `<span class="x">${esc(K.items[i2].n)}</span>` : `<span>${esc(K.items[i2].n)}（今は上げない）</span>`).join('') || '<span>×なし</span>'}</div>
+      ${kpvCard(r.name)}
       <div class="kds" data-kdslot="${esc(r.name)}">${kdCardHtml(r.name)}</div>
       <button type="button" class="dbtn kdb${kdHasNow(r.name) ? '' : ' new'}" data-kdecl="${esc(r.name)}">つぶす項目を 宣言する</button></div>`).join('')}</div></details>`;
   } else h += `<p class="lead">KPIのデータがありません。</p>`;
@@ -2422,6 +2426,30 @@ function kdSeps() {   // 項目名に区切りの記号が入っていたら、�
   const ns = E.KPI && E.KPI.items ? E.KPI.items.map(x => String(x.n)) : [];
   KD_SEP = ['、', '・', '，', '｜'].find(s => !ns.some(n => n.includes(s))) || '、';
   KD_DIV = [' ／ ', ' // ', ' ＞ '].find(s => !ns.some(n => n.includes(s.trim()))) || ' ／ ';
+}
+// KPI「あとどれだけ」（2026-12-21〜）：図は profit.html の kpVis（古い profit.html では出さない）
+function kpvCss() {
+  if (!E.KP_VIS_CSS || document.getElementById('kpvCss')) return;
+  const st = document.createElement('style'); st.id = 'kpvCss';
+  st.textContent = E.KP_VIS_CSS + '\n.kpv{--kpvR:var(--bad);--kpvO:var(--warn);--kpvG:var(--good);--kpvT:var(--fg);--kpvS:var(--fg2);--kpvL:var(--ghost);--kpvK:var(--fg)}'
+    + '\n.kpv-t.skip{background:transparent}.st .kpv details>summary{font-size:15px}.kdpk{font-size:12px;color:#fff;background:var(--fg);border-radius:6px;padding:1px 6px;white-space:nowrap}'
+    + '\n.kdg{display:flex;align-items:center;gap:8px;margin:4px 0 2px}.kdg .kpv-bar{height:10px;min-width:60px}.kdg b{font-size:18px;white-space:nowrap}.kdg.far b{color:var(--bad)}.kdg.near b{color:var(--warn)}.kdg.skip b{color:var(--fg2);font-size:15px}';
+  document.head.appendChild(st);
+}
+// 店のカード：先頭（あと◯項目・○×のタイル）＋近道の項目のゲージ。ほかの×は折りたたみ（kpVis の中）
+function kpvCard(name) {
+  if (!E.kpVis) return '';
+  try { return `<div class="kpvw">${E.kpVis(name)}</div>`; } catch (e) { console.error(e); return ''; }
+}
+// 宣言のシート：項目の横に「あと◯」と小さな棒
+function kdGapHtml(g) {
+  if (!g) return '';
+  const lv = g.lvl === 'skip' ? 'skip' : g.lvl === 'near' ? 'near' : 'far';
+  let bar = '';
+  if (g.bar && lv !== 'skip') { const B = g.bar, X = v => Math.max(0, Math.min(100, (v - B.lo) / (B.hi - B.lo) * 100)), a = X(B.now), l = X(B.line), z = X(Math.max(B.lo, 0));
+    bar = `<span class="kpv-bar" style="display:block;flex:1 1 auto"><i class="n" style="left:${B.dir > 0 ? Math.min(z, a) : z}%;width:${B.dir > 0 ? Math.abs(a - z) : Math.max(0, Math.min(a, l) - z)}%;background:var(--${lv === 'near' ? 'warn' : 'bad'})"></i>${B.dir > 0 ? (l > a ? `<i class="gp" style="left:${a}%;width:${l - a}%"></i>` : '') : (a > l ? `<i class="gp" style="left:${l}%;width:${a - l}%"></i>` : '')}<em style="left:${l}%"></em></span>`; }
+  const big = lv === 'skip' ? '今は上げない' : `${g.kind === 'mark' ? '' : 'あと '}${esc(g.big)}<small style="font-size:12px;display:inline;margin-left:2px">${esc(g.unit)}</small>`;
+  return `<span class="kdg kpv ${lv}" style="font-size:inherit">${bar}<b>${big}</b></span>${g.kind !== 'mark' && lv !== 'skip' ? `<small>今 ${esc(g.nowT)} → 線 ${esc(g.lineT)}</small>` : ''}`;
 }
 function kpList() {   // KPIの店（担当SCのしぼりこみ・達成率が低い順）
   if (!E.KPI || !E.KPI.stores) return [];
@@ -2497,15 +2525,17 @@ function openKpiDecl(name) {
   const st = E.KPI && E.KPI.stores.find(x => x.name === name); if (!st) return;
   const r = E.kpRow(st), Wk = E.bdWeeks(), K = E.KPI;
   KD.name = name; KD.dirty = false;
-  const item = (i, sub) => { const n = K.items[i].n, dv = E.KP_DO[n];
-    return `<label class="kdi"><input type="checkbox" value="${i}"><span>${esc(n)}${sub ? `<small>${sub}</small>` : ''}${dv ? `<small>${esc(dv)}</small>` : ''}</span></label>`; };
-  const ngGo = r.ng.filter(i => E.kpGo(name, i)), ngNo = r.ng.filter(i => !E.kpGo(name, i));
+  const NR = E.kpNear ? E.kpNear(name) : null, pk = new Set(NR ? NR.pick.map(g => g.i) : []);
+  const item = (i, sub) => { const n = K.items[i].n, dv = E.KP_DO[n], g = st.f[i] === 0 && E.kpGap ? E.kpGap(name, i) : null;
+    return `<label class="kdi"><input type="checkbox" value="${i}"><span>${esc(n)}${pk.has(i) ? ' <b class="kdpk">▲近道</b>' : ''}${g ? kdGapHtml(g) : ''}${sub ? `<small>${sub}</small>` : ''}${dv ? `<small>${esc(g && g.do && g.lvl !== 'skip' ? g.do : dv)}</small>` : ''}</span></label>`; };
+  const ngGo = NR ? NR.list.map(g => g.i) : r.ng.filter(i => E.kpGo(name, i)), ngNo = r.ng.filter(i => !E.kpGo(name, i));
   const rest = K.items.map((_, i) => i).filter(i => !r.ng.includes(i));
   const h = `<div class="bdf" id="kdForm">
       <label for="kdWeek">どの週</label><select id="kdWeek">
         <option value="${Wk.thisMon}" selected>今週（${esc(E.bdWeekLab(Wk.thisMon))}）</option>
         <option value="${Wk.nextMon}">来週（${esc(E.bdWeekLab(Wk.nextMon))}）</option></select>
-      <div class="sh">× の項目 <span class="mut" id="kdCnt">えらんだ数 0／${KD_MAX}</span></div>
+      ${E.kpVisHead ? `<div class="kpv" style="margin:12px 0 4px">${E.kpVisHead(name)}</div>` : ''}
+      <div class="sh">× の項目 <span class="mut" id="kdCnt">えらんだ数 0／${KD_MAX}</span>${NR ? '<span class="mut" style="display:block;font-weight:500">近い順（上ほど ○にしやすい）</span>' : ''}</div>
       ${ngGo.map(i => item(i, '')).join('')}${ngNo.map(i => item(i, '今は上げない')).join('')}
       ${r.ng.length ? '' : '<p class="note" style="margin-top:0">× の項目は ありません。</p>'}
       <details class="fold" id="kdMore"><summary>○ の項目・対象外も えらぶ</summary>
@@ -2808,7 +2838,7 @@ function openStore(name) {
     h += `<div class="sh">売変（値引＋廃棄）<span class="mut">1日あたり・売価</span></div><div class="kv"><div><div class="k">今月の実績</div><div class="v ${b.act > b.bgtDay ? 'bad' : 'good'}" style="font-size:18px">${E.bdYen(b.act)}</div></div>
       <div><div class="k">予算</div><div class="v" style="font-size:18px">${E.bdYen(b.bgtDay)}</div></div><div><div class="k">のこり${n.rem}日</div><div class="v ${b.allow != null && b.allow < b.act ? 'bad' : 'good'}" style="font-size:18px">${b.allow == null ? '─' : b.allow <= 0 ? 'オーバー' : E.bdYen(b.allow)}</div></div></div>`;
   } catch (e) {}
-  if (E.KPI) { const ks2 = E.KPI.stores.find(x => x.name === name); if (ks2) { const kr = E.kpRow(ks2); h += `<div class="sh">KPI <span class="${kr.need ? 'bad' : 'good'}">達成率 ${Math.round(kr.rate * 100)}%（${kr.need ? `あと${kr.need}つ` : 'クリア'}）</span></div>${kr.ng.length ? `<div class="pl">${kr.ng.map(i => E.kpGo(name, i) ? `<span class="x">${esc(E.KPI.items[i].n)}</span>` : `<span>${esc(E.KPI.items[i].n)}（今は上げない）</span>`).join('')}</div>` : ''}`; } }
+  if (E.KPI) { const ks2 = E.KPI.stores.find(x => x.name === name); if (ks2) { const kr = E.kpRow(ks2); h += `<div class="sh">KPI <span class="${kr.need ? 'bad' : 'good'}">達成率 ${Math.round(kr.rate * 100)}%（${kr.need ? `あと${kr.need}つ` : 'クリア'}）</span></div>${kr.ng.length ? `<div class="pl">${kr.ng.map(i => E.kpGo(name, i) ? `<span class="x">${esc(E.KPI.items[i].n)}</span>` : `<span>${esc(E.KPI.items[i].n)}（今は上げない）</span>`).join('')}</div>` : ''}${kr.ng.length && E.kpVis ? `<details class="fold" style="margin-top:8px"><summary>KPI：あとどれだけ（図）</summary><div style="margin-top:10px">${E.kpVis(name)}</div></details>` : ''}`; } }
   h += `<div class="btns"><button type="button" class="pbtn" data-copy="${esc(name)}">LINE用にコピー</button><button type="button" class="pbtn sec2" data-decl="${esc(name)}">売変の宣言を入れる</button></div>`;
   openSheet(name, `${r.sc}・${p.type}`, h);
 }

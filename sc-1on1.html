@@ -172,6 +172,8 @@ function boot() {
       E = W.eval(`({PROFIT, HISTORY, PLAN, CUR_LABEL, SC_MAP, SC_LIST, WASTE, NW_KEYS, NW_LAB, NW_DO,
         nwRow, nwOkBud: typeof nwOkBud === 'function' ? nwOkBud : null, nwCap, nwMan, nwYen, nwSg, nwPct, prevSnapshot,
         KPI: typeof KPI !== 'undefined' ? KPI : null, kpRow, kpAgg, kpGo, kpDept, KP_ACT,
+        kpGap: typeof kpGap === 'function' ? kpGap : null, kpNear: typeof kpNear === 'function' ? kpNear : null, kpKijun: typeof kpKijun === 'function' ? kpKijun : null,
+        kpVis: typeof kpVis === 'function' ? kpVis : null, KP_VIS_CSS: typeof KP_VIS_CSS !== 'undefined' ? KP_VIS_CSS : '',
         acList, AC, bdPlan, bdNow, bdWeeks, bdWeekActual, bdYen, bdWeekLab, bdAdd, bdYmd, BD_GAS,
         KC_COVER: typeof KC_COVER !== 'undefined' ? KC_COVER : null, KC_REPORT: typeof KC_REPORT !== 'undefined' ? KC_REPORT : null,
         kcOk: typeof kcOk === 'function' ? kcOk : null,
@@ -181,6 +183,7 @@ function boot() {
         CHANCE: typeof CHANCE !== 'undefined' ? CHANCE : null, BDD: typeof BDD !== 'undefined' ? BDD : null, YOYT: typeof YOYT !== 'undefined' ? YOYT : null, DEPTT: typeof DEPTT !== 'undefined' ? DEPTT : null, NENMATSU: typeof NENMATSU !== 'undefined' ? NENMATSU : null, SAIJI_FF: typeof SAIJI_FF !== 'undefined' ? SAIJI_FF : null})`);
       if (!E.PROFIT || !E.PROFIT.length) throw new Error('データが空です');
       kdSeps();
+      kpvCss();
       if (!SEL) return render();
       declLoad().then(render, render);   // 宣言を読み終わってから描く（PDFに「読み込み中」を残さない）
     } catch (e) { console.error(e); fail(e && e.message ? e.message : String(e)); }
@@ -870,7 +873,7 @@ function slideLayout(rows, S) {
   if (apx.length) { const dv = document.createElement('div');
     dv.innerHTML = `<h2>資料編<small>くわしい数字</small></h2><p class="line">ここから先は、くわしい数字です。気になる所を 見てください。</p><p class="note">${[...new Set(apx.map(g => g.title.includes('1on1 資料') ? '予算との差・売上 前年比' : g.title))].map(esc).join('／')}</p>`;
     apx.forEach(g => g.apx = true); out.length = 0; out.push(...mainS, {els: [...dv.children], title: '資料編', cont: false, h: 30, apx: true}, ...apx); }
-  const TIME = [['1on1 資料', '話す1分'], ['あしたから', '話す2分・聞く4分'], ['日ごとの売変', '話す1分・聞く2分'], ['利益の進捗', '話す1分・聞く1分'], ['FFで取り返す', '話す2分・聞く2分'], ['年末催事', '話す1分・聞く1分'], ['KPIの進捗', '話す2分・聞く2分'], ['まず やること', '話す1分・聞く2分'], ['売変の宣言', '話す1分・聞く1分'], ['後方面', '話す1分・聞く1分'], ['ワーニング', '話す1分・聞く1分'], ['今日 決めたこと', '話す1分・聞く4分']];
+  const TIME = [['1on1 資料', '話す1分'], ['あしたから', '話す2分・聞く4分'], ['日ごとの売変', '話す1分・聞く2分'], ['利益の進捗', '話す1分・聞く1分'], ['FFで取り返す', '話す2分・聞く2分'], ['年末催事', '話す1分・聞く1分'], ['KPIの進捗・店ごと', '話す1分・聞く1分'], ['KPIの進捗', '話す2分・聞く2分'], ['まず やること', '話す1分・聞く2分'], ['売変の宣言', '話す1分・聞く1分'], ['後方面', '話す1分・聞く1分'], ['ワーニング', '話す1分・聞く1分'], ['今日 決めたこと', '話す1分・聞く4分']];
   const timeOf = g => { if (g.apx) return g.title === '資料編' ? '' : '【資料編・聞かれた時だけ】'; if (g.cont) return ''; const x = TIME.find(t => g.title.includes(t[0])); return x ? `【${x[1]}】` : ''; };
   app.style.width = '';
   app.innerHTML = '';
@@ -896,6 +899,12 @@ function slideNote(title, cont, rows, S) {
   const one = rows.length === 1, st = rows[0] ? rows[0].name : '';   // 2026-12-15：1店だけの資料は「◯店のうち」「どの店で」と言わない
   const nm = SEL.replace(/A?SC$/, '') + 'さん', date = String(E.CUR_LABEL.date), has = k => title.includes(k);
   const worstB = () => rows.map(r => ({r, B: bddOf(r)})).filter(x => x.B).sort((a, b) => b.B.over - a.B.over)[0];
+  if (has('KPIの進捗・店ごと')) { const t2 = title.split('｜')[1] || '', nm2 = ((E.KPI ? E.KPI.stores : []).filter(x => t2.startsWith(x.name)).sort((a, b) => b.name.length - a.name.length)[0] || {name: t2}).name, N = E.kpNear ? E.kpNear(nm2) : null;   // 見出しの後ろに ASC の名前が付くことがある
+    if (!N) return `${nm2}の KPIです。`;
+    const nums = N.pick.filter(g => g.kind !== 'mark').slice(0, 2).map(g => g.say), marks = N.pick.filter(g => g.kind === 'mark').map(g => g.n);
+    if (cont) { const K = N.list.some(g => g.n === '基準在庫の下方修正') && E.kpKijun ? E.kpKijun(N.r.name) : null;
+      return `続きです。${N.r.name}の のこりの ×の項目${K ? 'と、基準在庫の内わけ' : ''}です。${K && K.need ? `基準在庫は 約${K.need}品 もどします。赤い棒の ${K.rows.filter(x => x.inR).map(x => x.c).join('と')}から です。` : ''}近道の項目が 終わったら、ここから 1つ えらびます。`; }
+    return `${N.r.name}です。${N.need ? `80%まで あと${N.need}項目です。近道は ${N.pick.slice(0, 3).map(g => g.n).join('と')}です。${marks.length ? `${marks.join('と')}は やれば ○です。` : ''}${nums.length ? nums.join('。') + '。' : ''}` : '80%は クリアです。のこりの ×も 見ておきましょう。'}${N.short ? '取り組む ×だけでは 80%に 届きません。' : ''}この中で、今週 ○にするのは どれですか。だれが、いつまでに やりますか。`; }
   if (has('資料編')) return `ここまでが 今日の話です。ここから先は 資料編です。聞かれた所だけ 開きます。`;
   if (has('まず やること')) return `${one ? `${st}の` : '店ごとの'}「まず やること」です。${one ? '' : '赤い字の店から いきます。'}さっきの「1日いくらまで」の額に 近づけるために、この中で あしたから 始めるのは どれですか。1つ 決めましょう。`;
   if (has('今日 決めたこと')) return `最後に、今日 決めたことを 確かめます。${one ? '' : '店ごとに、'}だれが、何を、いつまでに やるか。${nm}の言葉で 言ってもらえますか。来週の1on1は、この表から 始めます。今日も ありがとうございました。`;
@@ -936,7 +945,8 @@ function slideNote(title, cont, rows, S) {
     return `値引と廃棄の 宣言です。棒が 今月の実績、黒い線が 今週の宣言です。${!DS.loaded ? '' : m.length ? (one ? '来週分の宣言が まだです。今日 入れてください。' : `来週分の宣言が まだの店が あります。${m.join('、')}です。今日 入れてください。`) : one ? '来週分の宣言は 入っています。ありがとうございます。' : '来週分の宣言は 全部 入っています。ありがとうございます。'}`; }
   if (has('厨房')) return `厨房です。12月は、決められた9品を 1週間 毎日そろえた週だけ、支援が出ます。1品でも欠けると 0円です。${one ? '欠けている品が あれば、今週 そろえましょう。' : '欠けている品を、今週 そろえられますか。'}`;
   if (has('AICO')) return `AICOの廃棄率です。上限は 3.5%です。${one ? '上限を こえているクラスが あれば、そこから 発注を見直します。気になるクラスは ありますか。' : 'こえている店は、右の「下げる」のカテゴリから、ドライバを下げてください。どのカテゴリから 始めますか。'}`;
-  if (has('KPI')) return `KPIです。ここは いっしょに 目線を 合わせたい所です。データは 少し前の週のものです。80%で クリアです。${one ? '×の項目を 見てください。今週 ○にする項目を 1つ 決めましょう。' : 'あと いくつで クリアかを 見てください。今週 ○にする項目を、店ごとに 1つ 決めましょう。'}`;
+  if (has('KPI')) { const k1 = kpiRowsOf(rows).filter(r => r.need === 1).map(r => r.name);
+    return `KPIです。ここは いっしょに 目線を 合わせたい所です。データは 少し前の週のものです。80%で クリアです。${one ? '×の項目を 見てください。今週 ○にする項目を 1つ 決めましょう。' : 'あと いくつで クリアかを 見てください。今週 ○にする項目を、店ごとに 1つ 決めましょう。'}${k1.length ? `あと1項目で クリアの店は ${k1.join('、')}です。` : ''}このあと 店ごとに、何を あとどれだけ やれば ○になるかを 見ます。`; }
   if (has('後方面') || has('ワーニング')) return `ここから 後方です。入金差額、レジ誤差、返金、中止キーの ワーニングです。同じ金額で プラスとマイナスが 並んでいる日は、次の日に 戻っているかを 確かめてください。理由が分からない日は ありますか。`;
   if (has('棚卸ロス')) return `棚卸ロスです。${one ? '対策書の線を こえた時は、次の月の20日までに 支店へ出します。つづけて ロスが出ている部門を、いっしょに 見ましょう。' : '対策書の線を こえた店は、次の月の20日までに 支店へ出します。出したかどうか、ここで 確かめさせてください。'}`;
   return `${title}です。`;
@@ -1123,7 +1133,23 @@ function kpiSec(rows) {
     h += `<tr class="${r.need ? 'ng' : ''}"><td>${nameCell(r)}</td><td class="c" style="white-space:nowrap">${r.pass}／${r.den}</td><td class="r ${r.need ? 'bad' : 'good'}"><b>${Math.round(r.rate * 100)}%</b></td>
       <td class="c ${r.need ? 'bad' : 'good'}" style="white-space:nowrap">${r.need ? `あと${r.need}つ` : '✓ クリア'}</td><td>${go.map(i => esc(K.items[i].n)).join('・') || (no.length ? '' : '<span class="na">なし</span>')}${no.length ? `<span class="mut">${go.length ? '・' : ''}（${no.map(i => esc(K.items[i].n)).join('・')}）</span>` : ''}</td><td>${kdCell(r)}</td></tr>`;
   });
-  return h + `</tbody></table>` + kpiAsk(rows) + `</div>`;
+  return h + `</tbody></table>` + kpiAsk(rows) + `</div>` + kpiStores(kr);
+}
+// KPI「あとどれだけ」店ごと（2026-12-21〜）：合計の表のあとに 店ごとの内わけ。図は profit.html の kpVis（印刷なので 折りたたまない）
+function kpvCss() {
+  if (!E.KP_VIS_CSS || document.getElementById('kpvCss')) return;
+  const st = document.createElement('style'); st.id = 'kpvCss';
+  st.textContent = E.KP_VIS_CSS + '\n.kpv{--kpvO:#b45309;--kpvL:#e3e3e3;--kpvS:#333;font-size:10pt;margin:0 0 1mm}.kpv details>summary{display:none}.kpst{margin:0 0 2.5mm;border-top:.3mm solid #bbb;padding-top:1.2mm}.kpst .cht{font-size:10.5pt}.kpst .kpv+.kpv>.kpv-g:first-child{border-top:1px solid var(--kpvL)}.kpv-g{padding:1.4mm 0 1mm}.kpv-bar{height:4.2mm}.kpv-kr{margin:.6mm 0}';
+  document.head.appendChild(st);
+}
+function kpiStores(kr) {
+  const K = E.KPI; if (!E.kpVis || !kr.length) return '';
+  const ng = kr.filter(r => r.ng.length), ok = kr.filter(r => !r.ng.length);
+  let h = `<p class="line" style="margin-top:2mm"><b>店ごと：×の項目と あとどれだけ</b>　▲＝ここから（近道・○にしやすい順）。棒の たて線＝線、しま模様＝足りない分（多すぎる分）。${ok.length ? `全部○の店：${ok.map(r => esc(r.name)).join('・')}` : ''}</p>`;
+  ng.forEach(r => { let v = ''; try { v = E.kpVis(r.name, {fold: false, table: false, parts: true}); v = Array.isArray(v) ? v.join('') : v; } catch (e) { console.error(e); v = `<div class="nodata">表示できませんでした</div>`; }
+    const kj = r.s.f[1] === 0 && K.kj ? AS(`基準在庫 ${esc(K.kj.asof)}発行`) : '';
+    h += `<div class="keep kpst"><div class="cht">KPIの進捗・店ごと｜${esc(r.name)}${r.sc !== SEL ? `<span class="asc">${esc(r.sc)}</span>` : ''}${AS(`${esc(K.week)} の週`)}${kj}</div>${v}</div>`; });
+  return h;
 }
 
 // ---------- 3. 営業面 ----------
