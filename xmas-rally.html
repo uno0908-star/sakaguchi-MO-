@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>クリスマス チキンラリー</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Meiryo UI","Hiragino Sans","Yu Gothic UI",sans-serif;background:#0d3b2e;color:#1c2430;font-size:16px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:10px 10px 90px}
+h1{color:#fff;font-size:22px;margin:6px 0 2px;text-align:center}
+.sub{color:#cfe9dd;font-size:13px;text-align:center;margin-bottom:8px}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.days button{min-height:48px;border:2px solid #ffffff55;background:#145c46;color:#fff;border-radius:10px;font-size:15px;font-weight:700}
+.days button.on{background:#fff;color:#c62828;border-color:#fff}
+.card{background:#fff;border-radius:14px;padding:12px;margin:10px 0;box-shadow:0 2px 8px #0005}
+.big{font-size:30px;font-weight:800;color:#c62828}
+.bar{height:22px;background:#e6ebf0;border-radius:11px;overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#e53935,#fb8c00);border-radius:11px;transition:width .6s}
+.bar.ok>i{background:linear-gradient(90deg,#2e7d32,#66bb6a)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.small{font-size:13px;color:#5d6877}
+label{font-weight:700;display:block;margin:8px 0 4px}
+select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;border-radius:10px;padding:6px 10px;background:#fff}
+.btn{width:100%;min-height:56px;font-size:20px;font-weight:800;border:0;border-radius:12px;background:#c62828;color:#fff;margin-top:12px}
+.btn:disabled{background:#b9c3d0}
+.btn2{min-height:44px;padding:0 14px;font-size:15px;font-weight:700;border:2px solid #0d3b2e;border-radius:10px;background:#fff;color:#0d3b2e}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.tabs button{min-height:46px;border:2px solid #0d3b2e;background:#fff;color:#0d3b2e;border-radius:10px;font-size:16px;font-weight:700}
+.tabs button.on{background:#0d3b2e;color:#fff}
+.rk{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:9px 0;border-top:1px solid #e6ebf0}
+.rk:first-child{border-top:0}
+.rk.me{background:#fff8e1;margin:0 -8px;padding:9px 8px;border-radius:10px}
+.no{font-size:22px;font-weight:800;text-align:center;color:#5d6877;align-self:center}
+.nm{font-size:17px;font-weight:800}
+.pc{font-size:20px;font-weight:800;color:#c62828}
+.pc.ok{color:#2e7d32}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:#e8f5e9;color:#2e7d32;margin-left:4px}
+.tag.wait{background:#eceff1;color:#5d6877}
+.msg{font-weight:700;margin-top:8px;min-height:24px}
+.err{color:#c62828}.good{color:#2e7d32}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+@media(min-width:1100px){.wrap{max-width:900px}body{font-size:18px}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <h1>🎄 クリスマス チキンラリー 🍗</h1>
+  <div class="sub">からあげクン ＋ チキン の 合計（個）／12/22〜12/25</div>
+  <div class="days" id="days"></div>
+
+  <div class="card">
+    <div class="row"><b id="totTitle">全店の 合計</b><span class="small" id="upd"></span></div>
+    <div class="row"><span><span class="big" id="totNow">0</span> 個</span><span>目標 <b id="totGoal">0</b> 個（<b id="totPc">0</b>%）</span></div>
+    <div class="bar" id="totBar"><i style="width:0"></i></div>
+    <div class="small" id="totRest" style="margin-top:4px"></div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:18px">✏️ 今の 販売数を 入れる</b>
+    <label for="st">① 店を えらぶ</label>
+    <select id="st"></select>
+    <div class="small" id="stGoal" style="margin-top:4px"></div>
+    <label for="qty">② きょうの はじめから 今までの 合計（個）</label>
+    <input id="qty" type="text" inputmode="numeric" placeholder="例：85">
+    <label for="by">③ 入れる人の 名前（なくても OK）</label>
+    <input id="by" type="text" maxlength="20" placeholder="例：カマル">
+    <button class="btn" id="save">送る</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:18px">🏆 ランキング</b><button class="btn2" id="reload">🔄 最新に する</button></div>
+    <div class="tabs"><button id="tS" class="on">店</button><button id="tA">エリア</button></div>
+    <div class="small" style="margin-bottom:4px">順位は「目標に 対して 何% 売れたか」で 決まります（大きい店も 小さい店も 同じ 条件）。</div>
+    <div id="rank"></div>
+  </div>
+  <div class="sub">数字は 1分ごとに 新しく なります。何回 入れ直しても OK（新しい 数字に 変わります）。</div>
+</div>
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbx3eYUW5wAkfDt8Xs9ri-Q79Pf4CMLkEKzbC3wax-qwU5BmKiS-GCkyMw13EIpJ9X1j/exec';
+const DAYS = [['1222','12/22(火)'],['1223','12/23(水)'],['1224','12/24(木)'],['1225','12/25(金)']];
+// [略称, 正式名, 担当, [4日の目標], 全店の合計に入れるか]  目標＝12/21の資料（build_xmas_ff_plan.py）と同じ
+const STORES = [
+ ['五月東','五月ケ丘東','髙橋',[73,61,149,99],0],
+ ['江坂南','江坂駅南口','髙橋',[193,178,830,845],1],
+ ['池田','池田市役所前','五島',[49,52,180,161],1],
+ ['大道南','大道南一丁目','ダハル',[92,92,152,148],1],
+ ['吹田警察','吹田警察署前','ダハル',[91,91,144,179],1],
+ ['江坂東','江坂東','ダハル',[104,104,454,390],1],
+ ['豊里五','東淀川豊里五丁目','ダハル',[114,114,483,423],1],
+ ['上新田','新御堂筋上新田','ビスワス',[119,116,262,285],1],
+ ['青山台','吹田青山台三丁目','ビスワス',[114,114,209,286],1],
+ ['元町','豊中服部元町一丁目','ビスワス',[129,129,272,324],1],
+ ['豊津中','吹田豊津中学校前','ビスワス',[90,87,218,195],1],
+ ['朝日町','吹田朝日町','ビスワス',[137,137,169,206],1],
+ ['垂水','吹田垂水三丁目','フィ',[39,45,50,49],0],
+ ['東淀川','東淀川大道南','フィ',[95,92,174,152],1],
+ ['豊里六','豊里六丁目','フィ',[47,47,259,248],1],
+ ['西町','豊中服部西町三丁目','フィ',[76,76,392,395],1],
+ ['白島','箕面白島二丁目','スラズ',[115,115,161,205],1],
+ ['原田南','豊中原田南一丁目','スラズ',[100,92,403,374],1],
+ ['利倉','豊中利倉東一丁目','スラズ',[113,113,261,264],1],
+ ['南金田','南金田二丁目','スラズ',[137,142,292,221],1]
+];
+const $ = id => document.getElementById(id);
+const LS = 'xmasRally2026';
+let DATA = {}, DAY = pickDay(), MODE = 'S', CLEARED = {};
+function pickDay(){ const d=new Date(); const k=('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2); return DAYS.some(x=>x[0]===k)?k:(k<'1222'?'1222':'1225'); }
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(LS+k)||'null'); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
+function numOf(s){ s=String(s||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[,，\s個]/g,''); return /^\d+$/.test(s)?parseInt(s,10):NaN; }
+function di(){ return DAYS.findIndex(x=>x[0]===DAY); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function setRows(rows){ DATA={}; (rows||[]).forEach(r=>{ DATA[r.day+'|'+r.store]=r; }); lsSet('rows', rows||[]); }
+async function load(){
+  try{
+    const r = await fetch(GAS_URL+'?action=xmGet&t='+Date.now(), {cache:'no-store'});
+    const j = await r.json(); if(j.error) throw new Error(j.error);
+    setRows(j.rows); $('upd').textContent = '更新 '+new Date().toTimeString().slice(0,5); render();
+  }catch(e){ $('upd').textContent = '通信できません（前の数字を 出しています）'; }
+}
+function render(){
+  const i = di();
+  $('days').innerHTML = DAYS.map(d=>`<button data-d="${d[0]}" class="${d[0]===DAY?'on':''}">${d[1]}</button>`).join('');
+  document.querySelectorAll('#days button').forEach(b=>b.onclick=()=>{ DAY=b.dataset.d; render(); });
+  const list = STORES.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {ab:s[0],name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?r.ts:'',by:r?r.by:'',pc:s[3][i]?q/s[3][i]*100:0}; });
+  const tot = list.filter(x=>x.inTot); const now = tot.reduce((a,x)=>a+x.q,0), goal = tot.reduce((a,x)=>a+x.goal,0);
+  $('totTitle').textContent = DAYS[i][1]+' 全店の 合計';
+  $('totNow').textContent = now.toLocaleString(); $('totGoal').textContent = goal.toLocaleString();
+  const pc = goal?now/goal*100:0; $('totPc').textContent = pc.toFixed(0);
+  $('totBar').className = 'bar'+(pc>=100?' ok':''); $('totBar').firstElementChild.style.width = Math.min(100,pc)+'%';
+  const nIn = list.filter(x=>x.has).length;
+  $('totRest').textContent = (now>=goal?'🎉 全店の 目標 クリア！':'あと '+(goal-now).toLocaleString()+' 個')+'／入力ずみ '+nIn+' 店（20店中）';
+  const me = lsGet('store');
+  let html = '';
+  if(MODE==='S'){
+    list.sort((a,b)=>(b.has-a.has)||(b.pc-a.pc)||(b.q-a.q));
+    let no=0;
+    html = list.map(x=>{ if(x.has) no++; return rowHtml(x.has?medal(no):'–', x.name, '担当 '+x.sc, x, x.name===me); }).join('');
+  }else{
+    const g = {}; list.forEach(x=>{ (g[x.sc]=g[x.sc]||{name:x.sc+' エリア',q:0,goal:0,n:0,inN:0}); g[x.sc].q+=x.q; g[x.sc].goal+=x.goal; g[x.sc].n++; g[x.sc].inN+=x.has?1:0; });
+    const arr = Object.values(g).map(a=>Object.assign(a,{pc:a.goal?a.q/a.goal*100:0,has:a.inN>0})).sort((a,b)=>(b.has-a.has)||(b.pc-a.pc));
+    let no=0;
+    html = arr.map(a=>{ if(a.has) no++; return rowHtml(a.has?medal(no):'–', a.name, '入力 '+a.inN+'／'+a.n+' 店', a, false); }).join('');
+  }
+  $('rank').innerHTML = html;
+  const s = STORES.find(x=>x[1]===$('st').value);
+  $('stGoal').textContent = s ? 'この店の '+DAYS[i][1]+' の 目標：'+s[3][i]+' 個'+(DATA[DAY+'|'+s[1]]?'（今 '+DATA[DAY+'|'+s[1]].qty+' 個と 入っています）':'') : '';
+}
+function medal(n){ return n===1?'🥇':n===2?'🥈':n===3?'🥉':String(n); }
+function rowHtml(no,name,sub,x,me){
+  const ok = x.pc>=100, rest = x.goal-x.q;
+  const st = !x.has ? '<span class="tag wait">まだ</span>' : ok ? '<span class="tag">🎉 クリア</span>' : '';
+  const t = x.ts ? ' ・'+String(x.ts).slice(11,16)+(x.by?' '+esc(x.by):'') : '';
+  return `<div class="rk${me?' me':''}"><div class="no">${no}</div><div>
+    <div class="row"><span class="nm">${esc(name)}${st}</span><span class="pc${ok?' ok':''}">${x.has?x.pc.toFixed(0)+'%':'–'}</span></div>
+    <div class="bar${ok?' ok':''}"><i style="width:${Math.min(100,x.pc)}%"></i></div>
+    <div class="row small"><span>${esc(sub)}${t}</span><span>${x.q.toLocaleString()}／${x.goal.toLocaleString()} 個${x.has?(ok?'（＋'+(-rest)+'）':'　あと '+rest+' 個'):''}</span></div>
+  </div></div>`;
+}
+async function save(){
+  const store = $('st').value, q = numOf($('qty').value), m = $('msg');
+  if(!store){ m.className='msg err'; m.textContent='店を えらんで ください'; return; }
+  if(isNaN(q) || q>5000){ m.className='msg err'; m.textContent='数字を 入れて ください（0〜5000）'; return; }
+  const goal = STORES.find(x=>x[1]===store)[3][di()];
+  const before = DATA[DAY+'|'+store] ? Number(DATA[DAY+'|'+store].qty) : 0;
+  $('save').disabled = true; m.className='msg'; m.textContent='送っています…';
+  try{
+    const ctl = new AbortController(); const tm = setTimeout(()=>ctl.abort(), 40000);
+    const r = await fetch(GAS_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, signal:ctl.signal,
+      body: JSON.stringify({action:'xmSave', day:DAY, store:store, qty:q, by:$('by').value.trim()})});
+    clearTimeout(tm);
+    const j = await r.json(); if(j.error) throw new Error(j.error);
+    lsSet('store', store); lsSet('by', $('by').value.trim());
+    setRows(j.rows); $('qty').value=''; render();
+    if(q>=goal){ m.className='msg good'; m.textContent='🎉 目標 クリア！ おめでとう ございます！（'+q+'／'+goal+' 個）'; if(before<goal) party(); }
+    else { m.className='msg good'; m.textContent='送りました！ あと '+(goal-q)+' 個で 目標クリアです 💪'; }
+  }catch(e){ m.className='msg err'; m.textContent='送れません でした。もう一度 おして ください（'+(e.name==='AbortError'?'時間切れ':e.message)+'）'; }
+  $('save').disabled = false;
+}
+function party(){
+  const c=$('fx'), x=c.getContext('2d'); c.width=innerWidth; c.height=innerHeight;
+  const P=Array.from({length:140},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*4,w:6+Math.random()*6,a:Math.random()*6,col:['#e53935','#fb8c00','#fdd835','#43a047','#fff'][Math.floor(Math.random()*5)]}));
+  let n=0; (function f(){ x.clearRect(0,0,c.width,c.height); P.forEach(p=>{ p.y+=p.v; p.a+=.1; x.fillStyle=p.col; x.fillRect(p.x+Math.sin(p.a)*12,p.y,p.w,p.w*.6); }); if(++n<170) requestAnimationFrame(f); else x.clearRect(0,0,c.width,c.height); })();
+}
+// はじめ
+$('st').innerHTML = '<option value="">— 店を えらぶ —</option>' + STORES.map(s=>`<option value="${s[1]}">${s[1]}（${s[2]}）</option>`).join('');
+$('st').value = lsGet('store') || ''; $('by').value = lsGet('by') || '';
+$('st').onchange = render; $('save').onclick = save; $('reload').onclick = load;
+$('tS').onclick = ()=>{ MODE='S'; $('tS').className='on'; $('tA').className=''; render(); };
+$('tA').onclick = ()=>{ MODE='A'; $('tA').className='on'; $('tS').className=''; render(); };
+setRows(lsGet('rows') || []); render(); load();
+setInterval(()=>{ if(!document.hidden) load(); }, 60000);
+</script>
+</body>
+</html>
