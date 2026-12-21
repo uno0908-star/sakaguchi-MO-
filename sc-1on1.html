@@ -112,6 +112,92 @@ p.note { break-before: avoid; page-break-before: avoid; }
 .err { padding: 20px; border: 2px solid #b71c1c; color: #b71c1c; }
 iframe.engine { position: absolute; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; visibility: hidden; }
 @media print { iframe.engine { display: none !important; } .noprint { display: none !important; } .page { padding: 0; } }
+/* ---------- ひと目のページ（2026-12-21〜・A4たての PDF だけ）：週次SC重要事項の KPI カードと 同じ 見た目 ---------- */
+.vp { break-after: page; page-break-after: always; }
+.vp .asof { font-size: 9pt; }
+.vh { display: flex; align-items: center; gap: 4mm; border: 1.5px solid #8a94a3; border-radius: 3mm; padding: 2.5mm 5mm; margin: 0 0 2.5mm; break-inside: avoid; }
+.vh .vn { flex: 1; font-size: 17pt; font-weight: 800; color: #0b2a5b; line-height: 1.25; }
+.vh .vn .asc { font-size: 9pt; vertical-align: 1mm; }
+.vh .vn small { display: block; font-size: 9.5pt; font-weight: 400; color: #333; margin-top: .8mm; line-height: 1.5; }
+.vbig { font-size: 30pt; font-weight: 800; line-height: 1; white-space: nowrap; }
+.vbig small { font-size: 13pt; margin-left: .8mm; }
+.vpill { color: #fff; border-radius: 6mm; padding: 1.6mm 4.5mm; font-size: 12pt; font-weight: 700; white-space: nowrap; }
+.vpill b { font-size: 19pt; margin: 0 .6mm; }
+.vsec { display: flex; align-items: center; flex-wrap: wrap; gap: 1mm 2.5mm; font-size: 13pt; font-weight: 800; color: #fff; background: #0b2a5b; border-radius: 1.5mm; padding: .8mm 3mm; margin: 2mm 0 1mm; break-after: avoid; }
+.vsec small { font-size: 9.5pt; font-weight: 400; }
+.vsec .asof { background: #fff; color: #0b2a5b; margin-left: 0; }
+.vleg { font-size: 9.5pt; color: #333; margin: 1mm 0; }
+.vleg i { display: inline-block; font-style: normal; font-weight: 800; color: #fff; border-radius: 1mm; padding: 0 1.4mm; margin: 0 .8mm 0 2.5mm; }
+/* 店 × テーマの ます目 */
+table.vm { table-layout: fixed; font-size: 10pt; margin: 0 0 2mm; }
+table.vm th { font-size: 10pt; padding: 1mm .8mm; background: #e8eef7; color: #0b2a5b; }
+table.vm th small { font-size: 9pt; font-weight: 400; color: #333; }
+table.vm td { padding: 1mm .3mm; vertical-align: middle; border: 1px solid #fff; border-width: 1.2mm .6mm; }
+table.vm td.vmn { font-size: 10.5pt; font-weight: 700; white-space: normal; background: #f4f6f9; line-height: 1.3; }
+table.vm td.vmn .asc { white-space: nowrap; display: inline-block; }
+td.vmc { text-align: center; line-height: 1.15; }
+td.vmc .mk { display: block; font-size: 11pt; font-weight: 800; }
+td.vmc b { display: block; font-size: 18pt; font-weight: 800; white-space: nowrap; letter-spacing: -.04em; }
+td.vmc small { display: block; font-size: 9pt; margin-top: .4mm; }
+td.vmc.lg { background: #e3f2e4; color: #2e7d32; } td.vmc.lo { background: #ffedd5; color: #b45309; } td.vmc.lr { background: #c62828; color: #fff; } td.vmc.ln { background: #eef1f5; color: #6b7480; }
+td.vmc.ln b, td.vmc.tx b { font-size: 13pt; padding: 1.4mm 0; }
+/* 今週 いちばん 大事な 3つ */
+.vtop { display: grid; grid-template-columns: 14mm 1fr auto 30mm; align-items: center; gap: 3mm; border: 2px solid; border-radius: 3mm; padding: 2mm 4mm; margin: 0 0 2mm; break-inside: avoid; }
+.vno { width: 12mm; height: 12mm; border-radius: 50%; color: #fff; font-size: 20pt; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.vtw { line-height: 1.35; }
+.vts { font-size: 10pt; color: #333; font-weight: 700; }
+.vtt { font-size: 13pt; font-weight: 800; }
+.vtw small { display: block; font-size: 9.5pt; color: #333; }
+.vtb { font-size: 20pt; font-weight: 800; white-space: nowrap; text-align: right; }
+.vtd { font-size: 10pt; font-weight: 700; text-align: center; border-left: 1px solid #b9c3d0; padding-left: 2mm; }
+.vtd small { display: block; font-size: 9pt; font-weight: 400; color: #444; }
+/* 店カード：① いま どこ？ */
+.vr { display: grid; grid-template-columns: 33mm 34mm 52mm 1fr; column-gap: 2.5mm; align-items: center; padding: 1.1mm 0 1mm; border-top: 1px dotted #b9c3d0; break-inside: avoid; }
+.vr:first-of-type { border-top: 0; }
+.vl { line-height: 1.3; }
+.vl .vmk { display: inline-flex; align-items: center; justify-content: center; width: 5.2mm; height: 5.2mm; border-radius: 50%; color: #fff; font-style: normal; font-size: 10pt; font-weight: 800; margin-right: 1.2mm; vertical-align: -.6mm; }
+.vl b { font-size: 12pt; }
+.vl small { display: block; font-size: 9pt; color: #444; }
+.vv { font-size: 10.5pt; line-height: 1.3; } .vv > span { white-space: nowrap; }
+.vv small { display: block; font-size: 9pt; color: #555; }
+.vg { font-size: 18pt; font-weight: 800; white-space: nowrap; line-height: 1.15; }
+.vg.sm { font-size: 13pt; }
+.vd { grid-column: 1 / -1; font-size: 9.8pt; color: #222; margin-top: .6mm; line-height: 1.4; }
+.vbar { position: relative; display: block; height: 4.6mm; background: #eef1f5; border-radius: 1mm; }
+.vbar .f { position: absolute; left: 0; top: 0; height: 100%; border-radius: 1mm 0 0 1mm; }
+.vbar .lk { position: absolute; top: 0; height: 100%; background: repeating-linear-gradient(45deg, #f6c9c6, #f6c9c6 .8mm, #fff .8mm, #fff 1.6mm); }
+.vbar .ln { position: absolute; left: 86%; top: -1mm; width: .8mm; height: 6.6mm; background: #1c2430; }
+.vchip { font-size: 10pt; line-height: 1.35; }
+.vtiles { grid-column: 1 / -1; display: flex; gap: .8mm; margin: 1.2mm 0 .2mm; }
+.vtile { flex: 1; text-align: center; border-radius: 1mm; padding: .2mm 0 .4mm; line-height: 1.15; }
+.vtile b { display: block; font-size: 11.5pt; } .vtile i { font-style: normal; font-size: 9pt; white-space: nowrap; }
+.vtile.ok { background: #e3f2e4; color: #2e7d32; } .vtile.ng { background: #c62828; color: #fff; } .vtile.na { background: #eef1f5; color: #6b7480; } .vtile.skip { background: #fff; color: #c62828; box-shadow: inset 0 0 0 1px #c62828; }
+.vtile.pk { box-shadow: 0 0 0 .5mm #111; }
+/* ② やること 3つ */
+.vact { display: grid; grid-template-columns: 11mm 1fr auto 32mm; align-items: center; gap: 3mm; padding: 1.6mm 3mm; border: 1.5px solid #b9c3d0; border-radius: 2.5mm; margin: 0 0 1.5mm; break-inside: avoid; }
+.vact .vno { width: 10mm; height: 10mm; font-size: 18pt; }
+.vact .vtt { font-size: 12.5pt; }
+.vok { border: 2px solid #2e7d32; border-radius: 3mm; padding: 3mm 4mm; color: #2e7d32; font-size: 16pt; font-weight: 800; break-inside: avoid; }
+.vok small { display: block; font-size: 10pt; font-weight: 400; color: #333; }
+/* ③ あしたからの 7日間 */
+.vwk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 42mm; gap: 1.2mm; break-inside: avoid; }
+.vdy { border: 1.2px solid #8a94a3; border-radius: 1.8mm; padding: 1mm 1.2mm; font-size: 9.5pt; line-height: 1.35; display: flex; flex-direction: column; }
+.vdy .vdh { font-size: 11pt; font-weight: 800; color: #0b2a5b; border-bottom: 1px solid #b9c3d0; margin-bottom: .6mm; white-space: nowrap; }
+.vdy .vdh small { font-size: 9.5pt; margin-left: .5mm; }
+.vdy .vdl { font-weight: 700; white-space: nowrap; letter-spacing: -.02em; }
+.vdy .vdl small { display: block; font-weight: 400; font-size: 9pt; color: #444; }
+.vdy .vck { margin-top: auto; padding-top: 1mm; font-size: 10pt; white-space: nowrap; }
+.vdy .vck b { font-size: 14pt; font-weight: 400; vertical-align: -.5mm; }
+.vdy.sun { background: #f7f9fc; }
+.vkp { border: 1.5px solid #0b2a5b; border-radius: 1.8mm; padding: 1.2mm 2mm; font-size: 10pt; line-height: 1.4; }
+.vkp .vkh { font-weight: 800; color: #0b2a5b; font-size: 10.5pt; border-bottom: 1px solid #b9c3d0; margin-bottom: .8mm; }
+.vkp div b { font-size: 13pt; font-weight: 400; vertical-align: -.5mm; margin-right: .5mm; }
+.vkp small { display: block; font-size: 9pt; color: #444; }
+.vnote { font-size: 9pt; color: #444; margin: 1mm 0 0; line-height: 1.45; }
+/* 1ページに おさめる（字は 小さくしない。余白 → 緑・灰色の行の「やること」の順に へらす） */
+.vp.fit1 .vr { padding: .8mm 0 .7mm; } .vp.fit1 .vsec { margin: 1.6mm 0 .8mm; } .vp.fit1 .vh { padding: 1.8mm 4mm; margin-bottom: 1.5mm; } .vp.fit1 .vact { padding: 1mm 3mm; margin-bottom: 1mm; }
+.vp.fit2 .vr.v-g .vd, .vp.fit2 .vr.v-n .vd { display: none; }
+.vp.fit3 .vnote { display: none; } .vp.fit3 .vact .vtw small { display: none; }
 </style>
 </head>
 <body>
@@ -1370,6 +1456,206 @@ function keySec(rows, S) {
     + `<div class="g2">${chartBox('予算との差', '店利益の着地−予算・万円', diffChart(rows, 93))}${chartBox('売上 前年比', '棒＝実績・灰色のたて線＝予算', yoyChart(rows, 93))}</div>`;
 }
 
+// =====================================================================
+// ひと目のページ（2026-12-21〜・A4たての PDF だけ。?slide=1 は 今のまま）
+//   1ページ目＝エリアの ひと目（店 × テーマの 色の ます目・今週 いちばん 大事な 3つ）。店ごとに 1ページ＝店カード。
+//   数字は 新しく 計算しない：summary・recOf・sjOf・kpNear（profit.html）・WARN を 資料編と 同じ 関数・同じ 丸め方で 使う。
+//   色：緑＝できている／だいだい＝あと 少し／赤＝遠い／灰色＝のせない・データなし。色だけに たよらず ○△×─ の 印も つける。
+// =====================================================================
+const VC = {g: '#2e7d32', o: '#e67700', r: '#c62828', n: '#8a94a3'};
+const VMK = {g: '○', o: '△', r: '×', n: '─'};
+const VLV = {r: 2, o: 1, g: 0, n: -1};
+// 線（しきい値）。KPI の だいだい＝あと1項目 は 週次SC重要事項と 同じ。ほかは 2026-12-21 に 自分で 決めた 線
+const VT = {
+  profit: 0.9,   // 店利益：着地が 予算の 90%以上なら だいだい（自分で 決めた）
+  baihen: 0.15,  // 売変：へらす 額が 今の 15%以下なら だいだい（profit.html の KP_NEAR＝0.15 に そろえた）
+  sales: 3,      // 売上：予算の 前年比まで 3ポイント以内なら だいだい（自分で 決めた）
+  ff: 5,         // 催事→FF：1日 ＋5個 以内なら だいだい（自分で 決めた）
+  warn: 2,       // 後方：ワーニング 1〜2件は だいだい・3件 以上は 赤（自分で 決めた）
+};
+const MG_STORES = ['五月ケ丘東', '吹田垂水三丁目'];   // 最低保証の 店（本部が 補填）：売上の 上乗せ・催事→FF の「あと」は のせない
+const isMG = name => MG_STORES.includes(name) || !!(E.SAIJI_FF && E.SAIJI_FF.stores && (E.SAIJI_FF.stores[name] || {}).mg);
+const KP_SH = {'一括発注': '一括', '基準在庫の下方修正': '基準', 'ホットFF 10品': 'H品', '常温FF 7品': '常品', 'ホットFFの作成数': 'H数', '常温FFの作成数': '常数', '棚の段数': '棚',
+  '品揃えの採用': '品揃', '週次発注': '週次', 'ドライバの上方修正': 'ドラ', '値引SKU': '値品', '値引の回数（おにぎり）': '値回', '稼働率': '稼働', '店都合のキャンセル': '取消',
+  'FFの欠品': '欠品', 'ワークスケジュール': 'WS', 'セルフレジの稼働': 'セルフ'};   // 週次SC重要事項_作成.py の SHORT と 同じ
+// 万円の ±（資料編の sgMan と 同じ。0に 丸まる時だけ 小数1けた）
+const vMan = v => { const s = sgMan(v); return /^[+−]?0$/.test(s) && v ? (v > 0 ? '+' : '−') + (Math.abs(v) / 10).toFixed(1) : s; };
+const vManAbs = v => { const s = man(Math.abs(v)); return s === '0' && v ? (Math.abs(v) / 10).toFixed(1) : s; };
+const vYn = v => (Math.round(v / 100) * 100).toLocaleString() + '円';   // saijiFfPart の yn と 同じ（円・100円単位）
+const vMd = s => `${+s.slice(5, 7)}/${+s.slice(8, 10)}`;
+const vSafe = f => { try { return f(); } catch (e) { console.error(e); return null; } };
+// 横棒：q＝今÷線。線は いつも 86% の 所（見本と 同じ）。dir＝1 多いほど よい／−1 少ないほど よい。しま模様＝足りない分（多すぎる分）
+function vBar(q, dir, lv) {
+  if (q == null || !isFinite(q)) return '<span class="vbar"></span>';
+  const L = 86, c = VC[lv] || VC.n, a = Math.max(3, Math.min(100, q * L)), f = dir > 0 ? a : Math.min(a, L);
+  const lk = dir > 0 ? (a < L ? [a, L - a] : null) : (a > L ? [L, a - L] : null);
+  return `<span class="vbar"><span class="f" style="width:${f.toFixed(1)}%;background:${c}"></span>${lk ? `<span class="lk" style="left:${lk[0].toFixed(1)}%;width:${lk[1].toFixed(1)}%"></span>` : ''}<span class="ln"></span></span>`;
+}
+// ワーニングの 件数（keySec の「要注意 ◯件」と 同じ 数え方）
+function warnOf(name) {
+  const Wd = E.WARN; if (!Wd || !Wd.stores) return null;
+  const s = Wd.stores[name]; if (!s) return {n: 0, by: {}, none: true};
+  const by = {}; let n = 0;
+  if (Wd.prev && Wd.prev[name]) { n++; by[KH_ITEMS[0].n] = (by[KH_ITEMS[0].n] || 0) + 1; }
+  KH_ITEMS.forEach(it => (s.d || []).forEach((d, i) => { if (it.hit((s[it.k] || [])[i])) { n++; by[it.n] = (by[it.n] || 0) + 1; } }));
+  return {n, by};
+}
+const warnAs = () => { const Wd = E.WARN; if (!Wd) return ''; const d = Wd.days || []; return d.length ? `${khMd(d[0])}〜${khMd(d[d.length - 1])}` : `${esc(Wd.asof)}時点`; };
+const vMonthEnd = () => { const n = E.bdNow(); return n.date.slice(0, 8) + String(n.mdays).padStart(2, '0'); };
+const vFfEnd = () => { const F = E.SAIJI_FF; if (!F || !F.days || !F.days.length) return null; const m = String(F.days[F.days.length - 1]).match(/(\d+)\/(\d+)/); return m ? `${F.year}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null; };
+const vWeekEnd = () => E.bdAdd(E.bdWeeks().thisMon, 6);
+// 店の 6つの テーマ。どれも 資料編と 同じ 関数の 値を 使う
+function vThemes(r) {
+  const name = r.name, mg = isMG(name), R = vSafe(() => recOf(r)), T = {}, pc1 = (b, s) => s > 0 ? (b / s * 100).toFixed(1) + '%' : '─';
+  const mDue = `${ymdLab(vMonthEnd())}まで`, wDue = `${ymdLab(vWeekEnd())}まで`;
+  // ① 店利益（着地 → 予算）
+  { const d = r.p.diff, b = r.p.budget, L = r.p.landing, lv = d >= 0 ? 'g' : b > 0 && L / b >= VT.profit ? 'o' : 'r';
+    T.profit = {lab: '店利益', sub: '月の 着地・万円', as: esc(E.CUR_LABEL.date), lv, big: vMan(d) + '万', small: d >= 0 ? '予算 クリア' : '予算との 差',
+      now: `${man(L)}万円`, line: `${man(b)}万円`, gap: d >= 0 ? 'クリア' : `あと ${vManAbs(d)}万円`, bar: vBar(b > 0 ? L / b : null, 1, lv),
+      do: d >= 0 ? '予算に 届いている。このまま 月末まで つづける' : `いちばん 大きい 原因：${mainCause(r)}（くわしくは 資料編「1. 利益の進捗」）`, ratio: b > 0 ? Math.max(0, -d / b) : 1}; }
+  // ② 売変 1日（今の ペース → 予算を 守る 額。recOf と 同じ）
+  { let o;
+    if (!R) o = {lv: 'n', big: '─', small: 'データ 少ない', now: '─', line: '─', gap: '─', bar: vBar(null), do: '日ごとの データが まだ 少ないので 出さない', ratio: 0, day: null};
+    else if (R.need == null) o = {lv: 'g', big: '✓ 届く', small: 'このまま', now: yen(R.wb), line: '─', gap: 'このまま', bar: vBar(1, -1, 'g'),
+      do: `今の ペース（1日 ${yen(R.wb)}・${pc1(R.wb, R.ws)}）で 店利益の 予算に 届く。このまま`, ratio: 0, day: {k: '売変（まで）', v: yen(R.wb)}};
+    else if (R.need <= 0) o = {lv: 'r', big: '0円でも', bigSm: 1, small: '足りない', now: yen(R.wb), line: '0円でも 足りない', gap: '売上も 上げる', vgSm: 1, bar: vBar(2, -1, 'r'),
+      do: `売変を 0円に しても 予算に 届かない。売上を いっしょに 上げる（日販 ＋${yen(R.sNeed)}）`, ratio: 1, day: {k: '日販（売上）', v: `＋${yen(R.sNeed)}`},
+      act: {what: '売上を 上げる（売変だけでは 足りない）', big: `日販 ＋${yen(R.sNeed)}`, sub: `売変は 今 1日 ${yen(R.wb)}`, due: mDue}};
+    else { const g = R.wb - R.need, q = R.wb > 0 ? g / R.wb : 1, lv = q <= VT.baihen ? 'o' : 'r', fd = firstDo(r);
+      o = {lv, big: yen(g).replace('円', ''), small: '円 へらす',  now: yen(R.wb), line: yen(R.need), gap: `1日 −${yen(g)}`, bar: vBar(R.need > 0 ? R.wb / R.need : 2, -1, lv),
+        do: `あしたから 売変を 1日 <b>${yen(R.need)}</b>（${pc1(R.need, R.ws)}）までに おさえる。${fd.cut ? `まず ${esc(E.NW_LAB[topKey(r)])}から` : ''}`, ratio: q,
+        day: {k: '売変（まで）', v: yen(R.need)}, act: {what: '値引＋廃棄（売変）を へらす', big: `1日 ${yen(R.need)}まで`, sub: `今は 1日 ${yen(R.wb)}。今より −${yen(g)}`, due: mDue}}; }
+    T.baihen = Object.assign({lab: '売変 1日', sub: '値引＋廃棄・売価', as: R ? `${R.lab}の ペース` : esc(E.CUR_LABEL.date)}, o); }
+  // ③ 売上（日販・前年比 → 予算の 前年比）
+  { const y = r.p.yoy > 0 ? r.p.yoy : null, t = r.p.yoyBudget, nis = `日販 ${Math.round(r.p.nisshu * 1000).toLocaleString()}円`; let o;
+    if (y == null) o = {lv: 'n', big: '─', small: '去年 なし', now: '─', line: '─', gap: '─', bar: vBar(null), do: `${nis}。新しい 店で 去年が ないので くらべない`, ratio: 0};
+    else if (mg) o = {lv: 'n', big: y.toFixed(1) + '%', small: 'のせない', now: y.toFixed(1) + '%', line: t != null ? t.toFixed(1) + '%' : '─', gap: 'のせない', vgSm: 1, bar: vBar(t ? y / t : null, 1, 'n'),
+      do: `${nis}。最低保証の 店（本部が 補填）なので、売上の 上乗せは のせない`, ratio: 0};
+    else if (t == null) { const lv = y >= 100 ? 'g' : 'r'; o = {lv, big: y.toFixed(1) + '%', small: '予算 ─', now: y.toFixed(1) + '%', line: '─', gap: '─', bar: vBar(y / 100, 1, lv), do: nis, ratio: 0}; }
+    else { const g = t - y, lv = g <= 0 ? 'g' : g <= VT.sales ? 'o' : 'r';
+      o = {lv, big: y.toFixed(1) + '%', small: `予算 ${t.toFixed(1)}%`, now: y.toFixed(1) + '%', line: t.toFixed(1) + '%', gap: g <= 0 ? 'クリア' : `あと ${g.toFixed(1)}ポイント`, bar: vBar(y / t, 1, lv),
+        do: g <= 0 ? `${nis}。予算の 前年比を こえている。このまま` : `${nis}。${R && R.sNeed != null ? `店利益の 予算に 売上だけで 届くには 日販 ＋${yen(R.sNeed)}` : `予算の 前年比（${t.toFixed(1)}%）まで 日販を 上げる`}`, ratio: g > 0 ? g / t : 0,
+        act: g > 0 ? {what: '売上を 予算の 前年比まで 上げる', big: `あと ${g.toFixed(1)}ポイント`, sub: `前年比 今 ${y.toFixed(1)}% → 予算 ${t.toFixed(1)}%`, due: mDue} : null}; }
+    T.sales = Object.assign({lab: '売上', sub: '前年比', as: esc(E.CUR_LABEL.date)}, o); }
+  // ④ KPI（達成率 → 80%。kpNear と 同じ）
+  { const K = E.KPI, N = K && K.stores && E.kpNear ? vSafe(() => E.kpNear(name)) : null; let o;
+    if (!N) o = {lv: 'n', big: '─', small: 'データ なし', now: '─', line: K ? Math.round(K.target * 100) + '%' : '80%', gap: '─', bar: vBar(null), do: 'KPIの データが ない', ratio: 0};
+    else { const T80 = K.target, rt = N.r.rate, lv = !N.need ? 'g' : N.need === 1 ? 'o' : 'r', pk = N.pick.map(g => esc(g.n));
+      o = {lv, big: Math.round(rt * 100) + '%', small: N.need ? `あと ${N.need}項目` : 'クリア', now: `${Math.round(rt * 100)}%`, line: `${Math.round(T80 * 100)}%`, gap: N.need ? `あと ${N.need}項目` : 'クリア', bar: vBar(T80 ? rt / T80 : null, 1, lv),
+        tiles: vTiles(N), N, ratio: N.need ? (T80 - rt) / T80 : 0,
+        do: N.need ? `▲ここから：<b>${pk.join('・')}</b>${N.short ? '（取り組む ×だけでは 80%に 届かない）' : ''}` : N.list.length ? `80% クリア。のこりの ×：${N.list.map(g => esc(g.n)).join('・')}` : '全部 ○。このまま つづける',
+        act: N.need ? {what: 'KPIの × を ○に（▲の 項目から）', big: `あと ${N.need}項目`, sub: `▲ ${pk.slice(0, 3).join('・')}${pk.length > 3 ? ` ほか ${pk.length - 3}項目` : ''}`, due: wDue} : null}; }
+    T.kpi = Object.assign({lab: 'KPI', sub: '全力チャレンジ', as: K && K.week ? `${esc(K.week)} の週` : ''}, o); }
+  // ⑤ 催事 → FF（sjOf と 同じ。最低保証の 店は のせない）
+  { const F = E.SAIJI_FF, x = vSafe(() => sjOf(r)), last = F && F.days ? esc(F.days[F.days.length - 1]) : ''; let o;
+    if (mg) o = {lv: 'n', big: 'のせない', bigSm: 1, small: '最低保証', now: '─', line: '─', gap: 'のせない', vgSm: 1, bar: vBar(null), do: '最低保証の 店（本部が 補填）なので、FFの「あと ◯個」は のせない', ratio: 0};
+    else if (!x) o = {lv: 'n', big: '─', small: F && F.stores && F.stores[name] ? 'おわり' : 'データ なし', now: '─', line: '─', gap: '─', bar: vBar(null), do: F && F.stores && F.stores[name] ? `催事→FFは ${last}で おわり` : '催事→FFの データが ない', ratio: 0};
+    else if (!(x.add > 0)) o = {lv: 'g', big: '✓', small: '不足 なし', now: vYn(x.now), line: '─', gap: 'このまま', bar: vBar(1, 1, 'g'), do: '催事は 去年の 額に 届いている。FFも このまま', ratio: 0, x};
+    else { const lv = x.pcs <= VT.ff ? 'o' : 'r';
+      o = {lv, big: `＋${x.pcs.toLocaleString()}個`, small: '1日', now: vYn(x.now), line: vYn(x.goal), gap: `1日 ＋${x.pcs.toLocaleString()}個`, bar: vBar(x.goal > 0 ? x.now / x.goal : null, 1, lv), x,
+        do: `${last}まで FFの 売上を 1日 ＋${vYn(x.day)}（1個 ${FF_TANKA}円で 計算）。催事の 不足 −${(x.short / 10000).toFixed(1)}万円を 取り返す`, ratio: x.goal > 0 ? x.day / x.goal : 1,
+        act: {what: 'FFを 多く 作って 売る', big: `1日 ＋${x.pcs.toLocaleString()}個`, sub: `FFの 売上 1日 ＋${vYn(x.day)}`, due: `${last}まで`}}; }
+    T.ff = Object.assign({lab: '催事→FF', sub: 'FFで 取り返す・1日', as: F ? `催事 ${esc(F.saijiAsof)}・FF ${esc(F.ffAsof)}まで` : ''}, o); }
+  // ⑥ 後方（ワーニングの 要注意 ◯件 → 0件。棚卸の 対策書も 添える）
+  { const w = warnOf(name), tn = E.TANA && E.TANA.stores && E.tnRow && E.TANA.stores[name] ? vSafe(() => E.tnRow(name)) : null, tnT = tn && tn.over ? '。<b class="bad">棚卸：対策書の 線を こえた</b>（次の 月の 20日までに 支店へ）' : ''; let o;
+    if (!w || w.none) o = {lv: 'n', big: '─', small: 'データ なし', now: '─', line: '0件', gap: '─', bar: vBar(null), do: 'ワーニングの データが ない' + tnT, ratio: 0};
+    else { const lv = !w.n ? 'g' : w.n <= VT.warn ? 'o' : 'r', by = Object.entries(w.by).map(([k, v]) => `${esc(k)} ${v}件`).join('・');
+      o = {lv, big: `${w.n}件`, small: w.n ? '要注意' : 'なし', now: `${w.n}件`, line: '0件', gap: w.n ? `${w.n}件 確かめる` : 'なし', vgSm: 1, bar: `<span class="vchip">${w.n ? by : '<span class="good">線を こえた 日は なし</span>'}</span>`,
+        do: (w.n ? '日と 金額を 見て、理由を 店長と 確かめる（資料編「3. 後方面」に 日ごと）' : 'なし。このまま') + tnT, ratio: Math.min(1, w.n / 20),
+        act: w.n ? {what: 'ワーニングの 理由を 店長と 確かめる', big: `${w.n}件`, sub: by, due: wDue} : null}; }
+    T.back = Object.assign({lab: '後方', sub: 'ワーニング', as: warnAs()}, o); }
+  return T;
+}
+const V_KEYS = ['profit', 'baihen', 'sales', 'kpi', 'ff', 'back'];
+const V_HEAD = {profit: '① 店利益', baihen: '② 売変', sales: '③ 売上', kpi: '④ KPI', ff: '⑤ 催事→FF', back: '⑥ 後方'};
+// やることの 順：赤 → だいだい、同じ 色なら 線からの はなれ方（ratio）が 大きい 順。店利益は 結果なので 入れない
+const vActs = T => ['baihen', 'sales', 'kpi', 'ff', 'back'].map(k => T[k]).filter(t => t.act && (t.lv === 'r' || t.lv === 'o')).sort((a, b) => VLV[b.lv] - VLV[a.lv] || b.ratio - a.ratio);
+function vTiles(N) {
+  const s = N.r.s, pk = new Set(N.pick.map(x => x.i));
+  return `<div class="vtiles">${E.KPI.items.map((it, i) => { const f = s.f[i], sk = f === 0 && E.kpGo && !E.kpGo(N.r.name, i), c = f === 1 ? 'ok' : f == null ? 'na' : sk ? 'skip' : 'ng';
+    return `<span class="vtile ${c}${pk.has(i) ? ' pk' : ''}"><b>${f === 1 ? '○' : f == null ? '─' : '×'}</b><i>${esc(KP_SH[it.n] || String(it.n).slice(0, 2))}</i></span>`; }).join('')}</div>`;
+}
+function vRow(t) {
+  return `<div class="vr v-${t.lv}"><div class="vl"><i class="vmk" style="background:${VC[t.lv]}">${VMK[t.lv]}</i><b>${t.lab}</b><small>${t.sub}</small></div>
+    <div>${t.bar}</div><div class="vv"><span>${t.now} → ${t.line}</span><small>今 → 線${t.as ? `（${t.as}）` : ''}</small></div><div class="vg${t.vgSm ? ' sm' : ''}" style="color:${VC[t.lv]}">${t.gap}</div>${t.tiles || ''}<div class="vd">▶ ${t.do}</div></div>`;
+}
+function vActBox(t, i, store) {
+  return `<div class="vact" style="border-color:${VC[t.lv]}"><span class="vno" style="background:${VC[t.lv]}">${i + 1}</span><div class="vtw">${store ? `<div class="vts">${store}</div>` : ''}<div class="vtt">${t.act.what}</div>${t.act.sub ? `<small>${t.act.sub}</small>` : ''}</div>
+    <div class="vtb" style="color:${VC[t.lv]}">${t.act.big}</div><div class="vtd">いつまで<small>${t.act.due}</small></div></div>`;
+}
+// 1ページ目：エリアの ひと目
+function vArea(rows, S, TT) {
+  const lv = S.diff >= 0 ? 'g' : S.bud > 0 && S.land / S.bud >= VT.profit ? 'o' : 'r', one = rows.length === 1;
+  let h = `<div class="vh"><div class="vn">${one ? esc(rows[0].name) + 'の' : `担当 ${rows.length}店の`} 店利益<small>月の 着地の 見こみ（予算 ${man(S.bud)}万円）${one ? '' : `・予算に 届いている 店 <b>${S.ok}／${S.n}店</b>`} ${AS(curAs())}</small></div>
+    <div class="vbig" style="color:${VC[lv]}">${man(S.land)}<small>万円</small></div><div class="vpill" style="background:${VC[lv]}">${S.diff >= 0 ? `予算 クリア <b>${vMan(S.diff)}</b>万円` : `予算まで あと <b>${vManAbs(S.diff)}</b>万円`}</div></div>`;
+  const t0 = TT[0].T, cd = esc(E.CUR_LABEL.date), K = E.KPI, F = E.SAIJI_FF, R0 = TT.map(x => vSafe(() => recOf(x.r))).find(Boolean);
+  const head = {profit: `予算との 差・月<br>${cd}`, baihen: `1日 へらす 額<br>${R0 ? R0.lab : cd}`, sales: `前年比<br>${cd}`, kpi: `達成率<br>${K && K.week ? esc(K.week) : '─'}`, ff: `1日 あと 何個<br>FF ${F ? esc(F.ffAsof) : '─'}まで`, back: `要注意の 件数<br>${t0.back.as || '─'}`};
+  h += `<div class="vsec">店 × テーマ：どこが 遠い？${AS(`${esc(E.CUR_LABEL.month)}`)}<small>上の 合計の 店ごとの 内わけ。予算との 差が 大きい 店から</small></div>
+    <table class="vm"><colgroup><col style="width:16%">${V_KEYS.map(() => '<col style="width:14%">').join('')}</colgroup><thead><tr><th>店</th>${V_KEYS.map(k => `<th>${V_HEAD[k]}<small style="display:block">${head[k]}</small></th>`).join('')}</tr></thead><tbody>
+    ${TT.map(({r, T}) => `<tr><td class="vmn">${esc(r.name)}${r.sc !== SEL ? `<span class="asc">${esc(r.sc)}</span>` : ''}${isMG(r.name) ? '<small style="display:block;font-size:9pt;font-weight:400;color:#444">最低保証の 店</small>' : ''}</td>${V_KEYS.map(k => { const t = T[k]; return `<td class="vmc l${t.lv}${t.bigSm ? ' tx' : ''}"><span class="mk">${VMK[t.lv]}</span><b>${t.big}</b><small>${t.small}</small></td>`; }).join('')}</tr>`).join('')}</tbody></table>
+    <div class="vleg">色と 印：<i style="background:${VC.g}">○</i>できている<i style="background:${VC.o}">△</i>あと 少し<i style="background:${VC.r}">×</i>遠い<i style="background:${VC.n}">─</i>のせない・データ なし</div>`;
+  // 今週 いちばん 大事な 3つ：赤 → だいだい、同じ 色なら 線からの はなれ方が 大きい 順。まず ちがう 店から 1つずつ
+  const all = TT.flatMap(({r, T}) => vActs(T).map(t => ({r, t}))).sort((a, b) => VLV[b.t.lv] - VLV[a.t.lv] || b.t.ratio - a.t.ratio);
+  const top = [], used = new Set();
+  all.forEach(x => { if (top.length < 3 && !used.has(x.r.name)) { top.push(x); used.add(x.r.name); } });
+  all.forEach(x => { if (top.length < 3 && !top.includes(x)) top.push(x); });
+  h += `<div class="vsec">今週 いちばん 大事な 3つ${AS(`${esc(E.CUR_LABEL.date)}の 数字から`)}<small>赤（遠い）から。同じ 色なら 線から はなれて いる 順</small></div>`;
+  h += top.length ? top.map((x, i) => vActBox(x.t, i, esc(x.r.name))).join('') : `<div class="vok">○ ${one ? '' : '全部の 店が '}線の 中です。このまま つづける<small>6つの テーマ とも 緑か 灰色です。</small></div>`;
+  h += `<p class="vnote">数字は 店利益ダッシュボードと 同じ データ・同じ 計算（あとの 資料編と 同じ 数字）。店利益は 月・万円、ほかは 1日・円・売価。①＝着地 − 予算／②＝予算を 守るために 今の ペースから 1日 へらす 額／③＝売上の 前年比（下は 予算の 前年比）／④＝KPIの ○の 割合（80%で クリア）／⑤＝催事の 不足を FFで 取り返す 個数（1個 ${FF_TANKA}円で 計算）／⑥＝ワーニングの 線を こえた 件数。次の ページから 店ごとの カード。</p>`;
+  return h;
+}
+// 店ごとに 1ページ：店カード
+function vCard(r, T) {
+  const d = r.p.diff, lv = T.profit.lv;
+  let h = `<div class="vh"><div class="vn">${esc(r.name)}${r.sc !== SEL ? `<span class="asc">${esc(r.sc)}</span>` : ''}<small>店利益の 着地 ${man(r.p.landing)}万円／予算 ${man(r.p.budget)}万円${isMG(r.name) ? '・最低保証の 店（本部が 補填）' : ''}${AS(esc(E.CUR_LABEL.date))}</small></div>
+    <div class="vbig" style="color:${VC[lv]}">${vMan(d)}<small>万円</small></div><div class="vpill" style="background:${VC[lv]}">${d >= 0 ? '予算 クリア' : `予算まで あと <b>${vManAbs(d)}</b>万円`}</div></div>`;
+  h += `<div class="vsec">① いま どこ？${AS(`${esc(E.CUR_LABEL.date)}の 数字`)}<small>棒＝今・たて線＝○の 線・右＝あと どれだけ</small></div>`;
+  h += V_KEYS.map(k => vRow(T[k])).join('');
+  const acts = vActs(T).slice(0, 3);
+  h += `<div class="vsec">② やること ${acts.length || ''}${acts.length ? 'つ' : ''}${AS(`${esc(E.CUR_LABEL.date)}の 数字から`)}<small>差が 大きい 順（赤 → だいだい）</small></div>`;
+  h += acts.length ? acts.map((t, i) => vActBox(t, i)).join('') : `<div class="vok">○ このまま つづける<small>6つの テーマ とも 線の 中（緑か 灰色）です。</small></div>`;
+  h += vWeek(r, T);
+  return `<div class="vp vcard">${h}</div>`;
+}
+// ③ あしたからの 7日間（あした＝資料の 日付の 次の 日）
+function vWeek(r, T) {
+  const t0 = E.bdYmd(new Date()), days = [1, 2, 3, 4, 5, 6, 7].map(i => E.bdAdd(t0, i)), mEnd = vMonthEnd(), fEnd = vFfEnd(), mg = isMG(r.name);
+  const B = T.baihen, x = T.ff.x, ffOn = !mg && x && x.add > 0;
+  const cell = d => { const [y, m, dd] = d.split('-').map(Number), w = new Date(y, m - 1, dd).getDay(); let s = '';
+    if (d <= mEnd) s += B.day ? `<div class="vdl"><small>${B.day.k}</small>${B.day.v}</div>` : '';
+    else s += '<div class="vdl"><small>来月の 予算で</small></div>';
+    if (ffOn && fEnd && d <= fEnd) s += `<div class="vdl"><small>FF（多く）</small>＋${x.pcs.toLocaleString()}個</div>`;
+    return `<div class="vdy${w === 0 ? ' sun' : ''}"><div class="vdh">${m}/${dd}<small>${'日月火水木金土'[w]}</small></div>${s}<div class="vck"><b>□</b> できた</div></div>`; };
+  const N = T.kpi.N, Wk = E.bdWeeks(), kd = DS.loaded && N ? kdDecl(r.name, Wk.thisMon) : null;
+  let kp = `<div class="vkp"><div class="vkh">KPI 今週 つぶす 項目</div>`;
+  if (!N) kp += '<small>KPIの データが ない</small>';
+  else if (N.need) kp += N.pick.slice(0, 3).map(g => `<div><b>□</b>${esc(g.n)}</div>`).join('') + `<small>${N.pick.length > 3 ? `ほか ${N.pick.length - 3}項目・` : ''}あと ${N.need}項目で 80%</small>`;
+  else kp += `<div>○ 80% クリア</div><small>${N.list.length ? `のこりの ×：${N.list.slice(0, 3).map(g => esc(g.n)).join('・')}` : '全部 ○を まもる'}</small>`;
+  if (N && DS.loaded) kp += `<small>宣言：${kd ? esc(kdParse(kd).names.join('・')) || 'あり' : '<b class="bad" style="font-size:9pt;font-weight:700;vertical-align:0">まだ</b>'}</small>`;
+  kp += '</div>';
+  const ffNote = mg ? '催事→FFは 最低保証の 店なので のせない。' : ffOn && fEnd ? `FFは ${vMd(fEnd)}まで。` : '';
+  return `<div class="vsec">③ あしたからの 7日間${AS(`${vMd(days[0])}〜${vMd(days[6])}`)}<small>毎日 □に ✓。売変＝1日の 値引＋廃棄の 上限。${ffNote}</small></div>
+    <div class="vwk">${days.map(cell).join('')}${kp}</div>`;
+}
+// まとめ：1ページ目 → 店カード。最後に 資料編の 区切り
+function visPages(rows, S, head) {
+  const TT = rows.slice().sort((a, b) => a.p.diff - b.p.diff).map(r => ({r, T: vThemes(r)}));
+  let h = `<div class="vp vp1">${head}${vArea(rows, S, TT)}</div>`;
+  h += TT.map(({r, T}) => { try { return vCard(r, T); } catch (e) { console.error(e); return `<div class="vp"><div class="nodata">${esc(r.name)}の カードを 表示できませんでした（${esc(e && e.message || e)}）。</div></div>`; } }).join('');
+  return h;
+}
+// 1ページに おさめる：字は 小さくしない。余白 → 緑・灰色の 行の「やること」 → 注意書き の 順に へらす
+function vFit() {
+  const PX = 96 / 25.4, LIM = 275, over = [];   // A4（297mm）− 上下の 余白 10mm×2 ＝ 277mm
+  document.querySelectorAll('#app .vp').forEach(p => {
+    const hh = () => p.getBoundingClientRect().height / PX;
+    ['fit1', 'fit2', 'fit3'].forEach(c => { if (hh() > LIM) p.classList.add(c); });
+    p.dataset.mm = Math.round(hh());   // 確かめ用：へらした あとの 高さ（mm）
+    if (hh() > LIM) over.push(Math.round(hh()));
+  });
+  return over;
+}
+
 function render() {
   if (!SEL) return picker();
   if (!areas().includes(SEL)) { $('#app').innerHTML = `<div class="err">「${esc(SEL)}」の資料は作れません。</div><div class="pick">${areas().map(s => `<a href="?sc=${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div>`; return done('ERROR｜SCが見つかりません'); }
@@ -1377,18 +1663,24 @@ function render() {
   if (!rows.length) { $('#app').innerHTML = `<div class="nodata">${esc(SEL)}の店がありません。</div>`; return done('ERROR｜店なし'); }
   const S = summary(rows), P = prevInfo(rows);
   const asc = [...new Set(rows.map(r => r.sc).filter(s => s !== SEL))];
-  let h = `<h1>1on1 資料｜${esc(SEL)}｜${todayLab()}｜数字は ${esc(E.CUR_LABEL.month)} ${esc(E.CUR_LABEL.date)}</h1>
+  const head = `<h1>1on1 資料｜${esc(SEL)}｜${todayLab()}｜数字は ${esc(E.CUR_LABEL.month)} ${esc(E.CUR_LABEL.date)}</h1>
     <p class="sub" style="margin-bottom:2mm">担当の店（${rows.length}店）：${rows.map(r => esc(r.name) + (r.sc !== SEL ? `（${esc(r.sc)}）` : '')).join('・')}<br><span style="font-size:9pt">数字は 店利益ダッシュボードと同じデータ・同じ計算。PL（店利益）は万円、店の指標は売価。</span></p>`;
+  // A4たての PDF：先頭に ひと目の ページ（エリア 1枚＋店カード）。そのあと「資料編」として 今までの 章を そのまま（2026-12-21〜）
+  //   「今日の要点」の 箱は ひと目の ページに 置きかえた（中の 数字は 資料編の 各章に ある）。予算との差・売上 前年比の グラフは 資料編の 頭に 残す
+  const apxHead = () => `<h2>ここから 資料編<small>くわしい 数字</small></h2><p class="line">前の ページの 数字の もとです。気になる 所を 見てください。</p>`
+    + `<div class="g2">${chartBox('予算との差', '店利益の着地−予算・万円', diffChart(rows, 93))}${chartBox('売上 前年比', '棒＝実績・灰色のたて線＝予算', yoyChart(rows, 93))}</div>`;
+  let h = SLIDE ? head : '';
   const parts = [
-    () => keySec(rows, S), () => (SLIDE ? `<h2>今日のテーマ<small>あしたから 売変を 1日いくらで 管理すれば 予算に届くか</small></h2>` : '') + recoverPart(rows) + (SLIDE ? dailyPart(rows) : ''), () => profitSec(rows, S, P), () => salesSec(rows, S), () => backSec(rows), () => refSec(rows), () => (SLIDE ? closeSec(rows) : memoSec()),
+    () => SLIDE ? keySec(rows, S) : (() => { try { return visPages(rows, S, head); } catch (e) { console.error(e); return head + `<div class="nodata">ひと目の ページを 表示できませんでした（${esc(e && e.message || e)}）。</div>` + keySec(rows, S); } })() + apxHead(), () => (SLIDE ? `<h2>今日のテーマ<small>あしたから 売変を 1日いくらで 管理すれば 予算に届くか</small></h2>` : '') + recoverPart(rows) + (SLIDE ? dailyPart(rows) : ''), () => profitSec(rows, S, P), () => salesSec(rows, S), () => backSec(rows), () => refSec(rows), () => (SLIDE ? closeSec(rows) : memoSec()),
   ];
   parts.forEach((f, i) => { try { h += f(); } catch (e) { console.error(e); h += `<div class="nodata">この章を 表示できませんでした（${esc(e && e.message || e)}）。</div>`; } });
 
   $('#app').innerHTML = h;
   if (SLIDE) slideLayout(rows, S);
+  const over = SLIDE ? [] : vSafe(vFit) || [];   // 店カードが 1ページに おさまらない時は タイトルで 知らせる
   // NaN / undefined が出ていないか（出ていたら タイトルで知らせる）
   const bad = /NaN|undefined|Infinity/.test($('#app').textContent);
-  done((bad ? 'WARN｜' : 'READY｜') + SEL + (DS.loaded ? '' : '｜DECL_NG'));
+  done((bad || over.length ? 'WARN｜' : 'READY｜') + SEL + (DS.loaded ? '' : '｜DECL_NG') + (over.length ? `｜OVER ${over.join(',')}mm` : ''));
 }
 
 boot();
