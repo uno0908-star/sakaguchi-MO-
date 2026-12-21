@@ -817,7 +817,7 @@ function deptPart(rows) {
   const dn = A.dn, up = A.up, fm = A.fm;
   const per = rows.length > 1 ? rows.map(r => ({r, m: mk([r], 4, 2)})).filter(x => x.m) : [];
   const perH = per.length ? `<div class="cht">部門ごとの検証・店ごと <small style="font-weight:400">店ごとに、${mo(li)}に 去年より落ちた部門 上から4つ・のびた部門 2つ。去年の同じ月とくらべる・1日あたり・売価</small></div>`
-    + per.map(x => `<div style="margin-top:1.5mm"><div class="cst">${esc(x.r.name)}</div>${x.m.tbl}</div>`).join('') : '';
+    + per.map(x => `<div class="keep" style="margin-top:1.5mm"><div class="cst">${esc(x.r.name)}</div>${x.m.tbl}</div>`).join('') : '';
   return `<div class="keep"><h3>部門ごとの検証${AS(`${mo(fm[0])}〜${mo(li)}は 月の全部${D.part ? `・${mo(nm - 1)}は ${esc(D.part)}まで` : ''}`)}<small>${rows.length > 1 ? '担当店の合計・' : ''}去年の同じ月とくらべる・1日あたり・売価</small></h3>
     ${A.tbl}
     <p class="note">${mo(li)}に 去年より落ちた額が 大きい部門を 上から${dn.length}つ、のびた部門を ${up.length}つ。たばこ・サービスは入れていない。${D.part ? `${mo(nm - 1)}は まだ ${esc(D.part)}までの ${+D.part.split('/')[1]}日分なので、動きやすい。` : ''}${per.length ? '店ごとの内わけは このあと。' : ''}</p></div>` + perH;
