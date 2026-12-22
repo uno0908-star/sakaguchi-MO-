@@ -46,11 +46,22 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
 .msg{font-weight:700;margin-top:8px;min-height:24px}
 .err{color:#c62828}.good{color:#2e7d32}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+#shBox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:20;overflow:auto;padding:12px;display:none}
+#shBox .in{max-width:560px;margin:0 auto}
+#shBox img{width:100%;border-radius:10px;display:block}
+#shBox .btn{margin-top:10px}
 @media(min-width:1100px){.wrap{max-width:900px}body{font-size:18px}}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
+<div id="shBox"><div class="in">
+  <img id="shImg" alt="進み具合の 画像">
+  <button class="btn" id="shSend">📤 LINEなどに 送る</button>
+  <a class="btn" id="shSave" download="chicken-rally.png" style="display:block;text-align:center;line-height:56px;text-decoration:none;background:#455a64">💾 画像を 保存する</a>
+  <div class="small" id="shNote" style="color:#fff;margin-top:8px">送れない 時は、画像を 長おしして 保存 → LINEで 送って ください。</div>
+  <button class="btn2" id="shClose" style="width:100%;margin-top:10px">とじる</button>
+</div></div>
 <div class="wrap">
   <h1>🎄 クリスマス チキンラリー 🍗</h1>
   <div class="sub">からあげクン ＋ チキン の 合計（個）／12/22〜12/25</div>
@@ -89,6 +100,12 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
     <button class="btn" id="save">送る</button>
     <div class="msg" id="msg"></div>
   </details>
+
+  <div class="card">
+    <b style="font-size:18px">📤 今の 進み具合を LINEで 送る</b>
+    <div class="small">全店の 合計と ランキングを 1枚の 画像に します。</div>
+    <button class="btn" id="shMake" style="margin-top:8px">📤 LINEに 送る 画像を 作る</button>
+  </div>
 
   <div class="card">
     <div class="row" style="margin-bottom:8px"><b style="font-size:18px">🏆 ランキング</b><button class="btn2" id="reload">🔄 最新に する</button></div>
@@ -417,6 +434,69 @@ async function sendPhoto(){
 }
 $('ph').onchange = e=>{ if(e.target.files.length) readPhoto([...e.target.files].slice(0,3)); };
 $('phSend').onclick = sendPhoto; $('phCancel').onclick = ()=>{ $('phBox').style.display='none'; $('phMsg').textContent=''; $('ph').value=''; };
+// ───── LINEに 送る 1枚の 画像（今の 進み具合） ─────
+function shareCanvas(){
+  const i = di(), F = "'Hiragino Sans','Yu Gothic','Meiryo',sans-serif";
+  const list = STORES.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?String(r.ts):'',pc:s[3][i]?q/s[3][i]*100:0}; });
+  const tot = list.filter(x=>x.inTot), now = tot.reduce((a,x)=>a+x.q,0), goal = tot.reduce((a,x)=>a+x.goal,0), pc = goal?now/goal*100:0;
+  const at = list.map(x=>x.ts).filter(Boolean).sort().pop() || '';
+  const g = {}; list.forEach(x=>{ (g[x.sc]=g[x.sc]||{name:x.sc,q:0,goal:0}); g[x.sc].q+=x.q; g[x.sc].goal+=x.goal; });
+  const areas = Object.values(g).map(a=>Object.assign(a,{pc:a.goal?a.q/a.goal*100:0})).sort((a,b)=>b.pc-a.pc);
+  list.sort((a,b)=>(b.has-a.has)||(b.pc-a.pc)||(b.q-a.q));
+  const W=1080, RH=64, H=150+300+70+3*70+30+70+list.length*RH+120;
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const col = p => p>=100 ? '#2e7d32' : p>=50 ? '#fb8c00' : '#e53935';
+  const rr = (X,Y,w,h,r,fill)=>{ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+w,Y,X+w,Y+h,r); x.arcTo(X+w,Y+h,X,Y+h,r); x.arcTo(X,Y+h,X,Y,r); x.arcTo(X,Y,X+w,Y,r); x.closePath(); x.fillStyle=fill; x.fill(); };
+  const tx = (t,X,Y,size,color,align,bold)=>{ x.font=(bold===false?'500 ':'800 ')+size+'px '+F; x.fillStyle=color; x.textAlign=align||'left'; x.textBaseline='middle'; x.fillText(t,X,Y); };
+  const bar = (X,Y,w,h,p)=>{ rr(X,Y,w,h,h/2,'#e6ebf0'); if(p>0) rr(X,Y,Math.max(h,w*Math.min(100,p)/100),h,h/2,col(p)); };
+  x.fillStyle='#0d3b2e'; x.fillRect(0,0,W,H);
+  tx('🎄 クリスマス チキンラリー 🍗', W/2, 56, 46, '#fff', 'center');
+  tx(DAYS[i][1]+(at?'　'+at.slice(11,16)+' 時点':'')+'　からあげクン＋チキン', W/2, 112, 28, '#cfe8dc', 'center', false);
+  // 全店の 合計
+  let y=150; rr(30,y,W-60,280,24,'#fff');
+  tx('全店の 合計', 70, y+48, 32, '#333');
+  tx(now>=goal?'🎉 目標 クリア！':'目標まで あと '+(goal-now).toLocaleString()+' 個', W-70, y+48, 32, now>=goal?'#2e7d32':'#c62828', 'right');
+  tx(now.toLocaleString(), 70, y+135, 110, col(pc));
+  const nw = (x.font='800 110px '+F, x.measureText(now.toLocaleString()).width);
+  tx('個 ／ 目標 '+goal.toLocaleString()+' 個', 70+nw+16, y+150, 34, '#333');
+  tx(pc.toFixed(0)+'%', W-70, y+135, 96, col(pc), 'right');
+  bar(70, y+215, W-140, 34, pc);
+  // エリア
+  y+=300; tx('🏁 エリアの 順位（目標に 対して 何%）', 40, y+30, 32, '#fff');
+  y+=70;
+  areas.forEach((a,k)=>{ const w=(W-70)/2, X=30+(k%2)*(w+10), cy=y+Math.floor(k/2)*70;
+    rr(X, cy, w, 60, 14, '#fff');
+    tx((k<3?['🥇','🥈','🥉'][k]:(k+1)+'位')+' '+a.name, X+16, cy+30, 28, '#222');
+    bar(X+210, cy+19, 170, 22, a.pc);
+    tx(a.pc.toFixed(0)+'%', X+w-14, cy+30, 32, col(a.pc), 'right'); });
+  // 店
+  y+=3*70+30; tx('🏆 店の 順位', 40, y+30, 32, '#fff'); tx('今／目標（個）　達成　あと', W-40, y+34, 24, '#cfe8dc', 'right', false);
+  y+=70; rr(30,y,W-60,list.length*RH+16,24,'#fff'); y+=8;
+  let no=0;
+  list.forEach((s,k)=>{ const cy=y+k*RH+RH/2; if(s.has) no++;
+    if(k) { x.fillStyle='#eef1f4'; x.fillRect(50,y+k*RH,W-100,2); }
+    const ok=s.pc>=100;
+    tx(!s.has?'–':no<=3?['🥇','🥈','🥉'][no-1]:String(no), 82, cy, no<=3&&s.has?36:30, '#555', 'center');
+    tx(s.name, 120, cy, 29, '#222');
+    bar(410, cy-11, 250, 22, s.has?s.pc:0);
+    tx(s.has?s.q+'／'+s.goal:'まだ', 800, cy, 26, s.has?'#444':'#999', 'right', false);
+    tx(s.has?s.pc.toFixed(0)+'%':'', 915, cy, 32, col(s.pc), 'right');
+    tx(!s.has?'':ok?'🎉クリア':'あと'+(s.goal-s.q), W-50, cy, 24, ok?'#2e7d32':'#666', 'right', ok); });
+  tx('緑＝目標クリア　オレンジ＝50%以上　赤＝50%未満', W/2, H-70, 24, '#cfe8dc', 'center', false);
+  tx('みんなで 目標クリア！ 💪', W/2, H-30, 28, '#fff', 'center');
+  return c;
+}
+let SHBLOB = null;
+async function shareOpen(){
+  const c = shareCanvas(); SHBLOB = await new Promise(ok=>c.toBlob(ok,'image/png'));
+  const u = URL.createObjectURL(SHBLOB); $('shImg').src = u; $('shSave').href = u;
+  const f = new File([SHBLOB],'chicken-rally.png',{type:'image/png'});
+  $('shSend').style.display = (navigator.canShare && navigator.canShare({files:[f]})) ? '' : 'none';
+  $('shBox').style.display = 'block';
+}
+$('shMake').onclick = shareOpen;
+$('shClose').onclick = ()=>{ $('shBox').style.display='none'; };
+$('shSend').onclick = async ()=>{ try{ await navigator.share({ files:[new File([SHBLOB],'chicken-rally.png',{type:'image/png'})] }); }catch(e){} };
 // はじめ
 $('st').innerHTML = '<option value="">— 店を えらぶ —</option>' + STORES.map(s=>`<option value="${s[1]}">${s[1]}（${s[2]}）</option>`).join('');
 $('st').value = lsGet('store') || ''; $('by').value = lsGet('by') || '';
