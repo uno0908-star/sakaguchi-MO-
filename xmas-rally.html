@@ -76,7 +76,7 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
 
   <div class="card">
     <b style="font-size:18px">📷 写真で 全店 まとめて 入れる</b>
-    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を えらぶと、AIが 20店の「当日 販売数・全日」を 読み取ります。スマホで 画面を とった 写真でも OK。2枚に 分かれて いる 時は、2枚 いっしょに えらんで ください。</div>
+    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を えらぶと、AIが 店ごとの「当日 販売数・全日」を 読み取ります。スマホで 画面を とった 写真でも OK。2枚に 分かれて いる 時は、2枚 いっしょに えらんで ください。</div>
     <label class="btn" for="ph" style="display:block;text-align:center;line-height:56px;margin-top:8px;background:#0d3b2e">📷 写真を えらぶ</label>
     <input id="ph" type="file" accept="image/*" multiple style="display:none">
     <div class="msg" id="phMsg"></div>
@@ -141,6 +141,8 @@ const STORES = [
  ['利倉','豊中利倉東一丁目','スラズ',[113,113,261,264],1],
  ['南金田','南金田二丁目','スラズ',[137,142,292,221],1]
 ];
+// ラリーに 入れる 店（最低保証の 2店＝五月ケ丘東・吹田垂水三丁目は 入れない：12/22 神田さん）。写真の 店名合わせは 20店で する
+const ACT = STORES.filter(s=>s[4]), NT = ACT.length;
 const $ = id => document.getElementById(id);
 const LS = 'xmasRally2026';
 let DATA = {}, DAY = pickDay(), MODE = 'S', CLEARED = {};
@@ -163,14 +165,14 @@ function render(){
   const i = di();
   $('days').innerHTML = DAYS.map(d=>`<button data-d="${d[0]}" class="${d[0]===DAY?'on':''}">${d[1]}</button>`).join('');
   document.querySelectorAll('#days button').forEach(b=>b.onclick=()=>{ DAY=b.dataset.d; render(); });
-  const list = STORES.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {ab:s[0],name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?r.ts:'',by:r?r.by:'',pc:s[3][i]?q/s[3][i]*100:0}; });
+  const list = ACT.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {ab:s[0],name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?r.ts:'',by:r?r.by:'',pc:s[3][i]?q/s[3][i]*100:0}; });
   const tot = list.filter(x=>x.inTot); const now = tot.reduce((a,x)=>a+x.q,0), goal = tot.reduce((a,x)=>a+x.goal,0);
   $('totTitle').textContent = DAYS[i][1]+' 全店の 合計';
   $('totNow').textContent = now.toLocaleString(); $('totGoal').textContent = goal.toLocaleString();
   const pc = goal?now/goal*100:0; $('totPc').textContent = pc.toFixed(0);
   $('totBar').className = 'bar'+(pc>=100?' ok':''); $('totBar').firstElementChild.style.width = Math.min(100,pc)+'%';
   const nIn = list.filter(x=>x.has).length;
-  $('totRest').textContent = (now>=goal?'🎉 全店の 目標 クリア！':'あと '+(goal-now).toLocaleString()+' 個')+'／入力ずみ '+nIn+' 店（20店中）';
+  $('totRest').textContent = (now>=goal?'🎉 全店の 目標 クリア！':'あと '+(goal-now).toLocaleString()+' 個')+'／入力ずみ '+nIn+' 店（'+NT+'店中）';
   const me = lsGet('store');
   let html = '';
   if(MODE==='S'){
@@ -383,6 +385,8 @@ async function readPhoto(files){
     m.className='msg err'; m.textContent='読めません でした（'+e.message+'）。下の「1店ずつ 手で 入れる」を 使って ください。'; }
 }
 function showPhoto(p, nf){
+  // ラリーに 入れない 店は 表にも 出さず、送らない
+  STORES.filter(s=>!s[4]).forEach(s=>{ delete p.qty[s[1]]; }); p.order = (p.order||Object.keys(p.qty)).filter(n=>n in p.qty);
   PH = p; const m=$('phMsg'); const n=Object.keys(p.qty).length;
   if(!n && p.nbad){ m.className='msg err'; m.textContent='この 写真は 表の 列（当日・前日・前週同曜日の 6つ）が そろって 読めません でした。まちがった 数字を 入れない ために 止めました。スマホで 画面を とった 写真は 今は 読めません。PCの 画面を 切り取った 画像（表の 左から 右まで ぜんぶ）を えらぶか、下の「1店ずつ 手で 入れる」を 使って ください。'; return; }
   if(n<5){ m.className='msg err'; m.textContent='この 写真からは 店の 数字が 読めません でした（読めた 店 '+n+'）。画面ぜんたいが まっすぐ 入るように とって ください。'; return; }
@@ -393,19 +397,19 @@ function showPhoto(p, nf){
   if(p.nbad) warn.push('列が そろって 読めない 写真が '+p.nbad+'枚 あったので、その 写真は 使って いません');
   if(p.mixDay) warn.push('えらんだ 写真の 日付が そろって いません。同じ 日の 写真だけを えらび直して ください（送れません）');
   if(p.single) warn.push('2回の うち 1回しか 読めません でした。数字を 写真と よく 見くらべて ください');
-  if(nf<2 && n===20 && (!p.hasToday || !p.isRank)) warn.push('「当日 販売数」の 見出しが 読めません でした。数字の 列が ずれて いないか、写真と くらべて ください');
+  if(nf<2 && n===NT && (!p.hasToday || !p.isRank)) warn.push('「当日 販売数」の 見出しが 読めません でした。数字の 列が ずれて いないか、写真と くらべて ください');
   if(!p.hasK || !p.hasC) warn.push('「からあげクン」と「Lチキ・フライドチキ」の 2つを えらんだ 画面か 確かめて ください');
-  if(n<20) warn.push('読めなかった 店が '+(20-n)+'店 あります（赤い 店）。数字を 手で 入れるか、空の ままなら その店は 変えません。写真が 2枚に 分かれて いる 時は、2枚 いっしょに えらび直して ください');
+  if(n<NT) warn.push('読めなかった 店が '+(NT-n)+'店 あります（赤い 店）。数字を 手で 入れるか、空の ままなら その店は 変えません。写真が 2枚に 分かれて いる 時は、2枚 いっしょに えらび直して ください');
   p.sendDay = DAY;
   const od = p.order || Object.keys(p.qty), ck = {};
   od.forEach(n=>{ if(p.ck && p.ck[n]) ck[n]=1; });
   for(let i=1;i<od.length;i++) if(p.qty[od[i]] > p.qty[od[i-1]]){ ck[od[i]]=1; ck[od[i-1]]=1; }
   const nck = Object.keys(ck).length;
   if(nck) warn.push('数字が おかしい かも しれない 店が '+nck+'店 あります（黄色）。写真の「当日・全日」と くらべて ください');
-  m.className='msg'+(warn.length?' err':' good'); m.innerHTML = (warn.length?'⚠ '+warn.map(esc).join('<br>⚠ ')+(note?'<br>'+esc(note):''):'20店 ぜんぶ 読めました。数字を 写真と 見くらべて 送って ください。'+(note?'<br>'+esc(note):''));
+  m.className='msg'+(warn.length?' err':' good'); m.innerHTML = (warn.length?'⚠ '+warn.map(esc).join('<br>⚠ ')+(note?'<br>'+esc(note):''):NT+'店 ぜんぶ 読めました。数字を 写真と 見くらべて 送って ください。'+(note?'<br>'+esc(note):''));
   $('phInfo').textContent = '入れる 日：'+DAYS[di()][1]+(p.at?'／写真は '+p.at+' 時点':'')+(p.ai?'／AIが 読みました':'')+'　※「当日 販売数・全日」の 数字です。写真と 同じ順に ならべて います。小さい 字は 写真の「前日・全日」です（見くらべ用・送りません）';
   // 写真と 同じ順（上から）で ならべる。写真は 多い順なので、順が おかしい 数字に 印を つける
-  const rest = STORES.map(s=>s[1]).filter(n=>!(n in p.qty));
+  const rest = ACT.map(s=>s[1]).filter(n=>!(n in p.qty));
   $('phList').innerHTML = od.map(n=>`<div class="pr${ck[n]?' ck':''}"><b>${esc(n)}${p.prev && p.prev[n]!=null ? '<small>前日 '+p.prev[n]+' 個</small>' : ''}</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value="${p.qty[n]}"></div>`).join('')
     + rest.map(n=>`<div class="pr ng"><b>${esc(n)}（読めません でした）</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value=""></div>`).join('');
   $('phBox').style.display='block';
@@ -437,7 +441,7 @@ $('phSend').onclick = sendPhoto; $('phCancel').onclick = ()=>{ $('phBox').style.
 // ───── LINEに 送る 1枚の 画像（今の 進み具合） ─────
 function shareCanvas(){
   const i = di(), F = "'Hiragino Sans','Yu Gothic','Meiryo',sans-serif";
-  const list = STORES.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?String(r.ts):'',pc:s[3][i]?q/s[3][i]*100:0}; });
+  const list = ACT.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?String(r.ts):'',pc:s[3][i]?q/s[3][i]*100:0}; });
   const tot = list.filter(x=>x.inTot), now = tot.reduce((a,x)=>a+x.q,0), goal = tot.reduce((a,x)=>a+x.goal,0), pc = goal?now/goal*100:0;
   const at = list.map(x=>x.ts).filter(Boolean).sort().pop() || '';
   const g = {}; list.forEach(x=>{ (g[x.sc]=g[x.sc]||{name:x.sc,q:0,goal:0}); g[x.sc].q+=x.q; g[x.sc].goal+=x.goal; });
@@ -445,7 +449,7 @@ function shareCanvas(){
   list.sort((a,b)=>(b.has-a.has)||(b.pc-a.pc)||(b.q-a.q));
   const W=1080, RH=64, H=150+300+70+3*70+30+70+list.length*RH+120;
   const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
-  const col = p => p>=100 ? '#2e7d32' : p>=50 ? '#fb8c00' : '#e53935';
+  const col = p => p>=100 ? '#2e7d32' : Math.round(p)>=50 ? '#fb8c00' : '#e53935';   // 色は 出ている %（四捨五入）と そろえる
   const rr = (X,Y,w,h,r,fill)=>{ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+w,Y,X+w,Y+h,r); x.arcTo(X+w,Y+h,X,Y+h,r); x.arcTo(X,Y+h,X,Y,r); x.arcTo(X,Y,X+w,Y,r); x.closePath(); x.fillStyle=fill; x.fill(); };
   const tx = (t,X,Y,size,color,align,bold)=>{ x.font=(bold===false?'500 ':'800 ')+size+'px '+F; x.fillStyle=color; x.textAlign=align||'left'; x.textBaseline='middle'; x.fillText(t,X,Y); };
   const bar = (X,Y,w,h,p)=>{ rr(X,Y,w,h,h/2,'#e6ebf0'); if(p>0) rr(X,Y,Math.max(h,w*Math.min(100,p)/100),h,h/2,col(p)); };
@@ -498,7 +502,7 @@ $('shMake').onclick = shareOpen;
 $('shClose').onclick = ()=>{ $('shBox').style.display='none'; };
 $('shSend').onclick = async ()=>{ try{ await navigator.share({ files:[new File([SHBLOB],'chicken-rally.png',{type:'image/png'})] }); }catch(e){} };
 // はじめ
-$('st').innerHTML = '<option value="">— 店を えらぶ —</option>' + STORES.map(s=>`<option value="${s[1]}">${s[1]}（${s[2]}）</option>`).join('');
+$('st').innerHTML = '<option value="">— 店を えらぶ —</option>' + ACT.map(s=>`<option value="${s[1]}">${s[1]}（${s[2]}）</option>`).join('');
 $('st').value = lsGet('store') || ''; $('by').value = lsGet('by') || '';
 $('st').onchange = render; $('save').onclick = save; $('reload').onclick = load;
 $('tS').onclick = ()=>{ MODE='S'; $('tS').className='on'; $('tA').className=''; render(); };
