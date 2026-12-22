@@ -65,7 +65,7 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
 
   <div class="card">
     <b style="font-size:18px">📷 写真で 全店 まとめて 入れる</b>
-    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を えらぶと、20店の「当日 販売数・全日」を 読み取ります。2枚に 分かれて いる 時は、2枚 いっしょに えらんで ください。</div>
+    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を えらぶと、AIが 20店の「当日 販売数・全日」を 読み取ります。スマホで 画面を とった 写真でも OK。2枚に 分かれて いる 時は、2枚 いっしょに えらんで ください。</div>
     <label class="btn" for="ph" style="display:block;text-align:center;line-height:56px;margin-top:8px;background:#0d3b2e">📷 写真を えらぶ</label>
     <input id="ph" type="file" accept="image/*" multiple style="display:none">
     <div class="msg" id="phMsg"></div>
@@ -302,10 +302,51 @@ async function shrink(file, small){
   const mx = Math.max(img.width,img.height); const k = small ? (mx>2200 ? 1700/mx : (mx<1700 ? Math.min(1.5, 2000/mx) : 0.8)) : (mx>2200 ? 2200/mx : (mx<1700 ? Math.min(2, 2600/mx) : 1)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
   const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(img,0,0,c.width,c.height); return c;
 }
+// ───── AI（GASの 先の Gemini）に 読ませる。スマホで 画面を とった 写真も 読める。読むだけで 保存は しない ─────
+function matchStore(name){
+  const nm = norm(name); if(nm.length<2) return null;
+  let best=null, bs=0, b2=0;
+  STORES.forEach(s=>{ const t=norm(s[1]); const sc=2*lcs(nm,t)/(nm.length+t.length); if(sc>bs){ b2=bs; bs=sc; best=s[1]; } else if(sc>b2) b2=sc; });
+  return (best && bs>=0.6 && bs-b2>=0.08) ? best : null;
+}
+async function toJpeg(file){
+  const img = await new Promise((ok,ng)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ng(new Error('写真が 開けません')); i.src=URL.createObjectURL(file); });
+  const mx = Math.max(img.width,img.height), k = Math.min(1, 1600/mx), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(img.src);
+  return c.toDataURL('image/jpeg',0.85);
+}
+function fromAi(j){
+  const r = { qty:{}, prev:{}, ck:{}, order:[], day:'', at:'', ai:true, single:false, nbad:0, mixDay:false,
+    hasK:/からあげ/.test((j.products||[]).join(' ')), hasC:/チキ/.test((j.products||[]).join(' ')), isRank:true, hasToday:!!j.todayHeader };
+  (j.rows||[]).forEach(x=>{
+    const n = matchStore(x.name); if(!n || x.today==null) return;          // 店が はっきり しない・数字が 読めない 行は 入れない（赤に なる）
+    if(n in r.qty){ if(r.qty[n]!==x.today) r.ck[n]=true; return; }         // 2枚に 同じ 店が あって 数字が ちがう
+    r.qty[n]=x.today; r.prev[n]=x.prev; r.ck[n]=(x.t16!=null && x.today<x.t16); r.order.push(n);
+  });
+  const d = String(j.date||'').match(/^(20\d\d)\D(\d{1,2})\D(\d{1,2})$/);
+  if(d){ r.day=(d[1]==='2026'?'':'x')+('0'+d[2]).slice(-2)+('0'+d[3]).slice(-2); r.at=/^\d{1,2}:\d{2}$/.test(j.time||'')?j.time:''; }
+  return r;
+}
+async function aiRead(files){
+  const images=[]; for(const f of files) images.push(await toJpeg(f));
+  const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),70000);
+  try{
+    const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal,body:JSON.stringify({action:'xmRead',images:images})});
+    const j=await res.json(); if(j.error) throw new Error(j.error); return fromAi(j);
+  }finally{ clearTimeout(tm); }
+}
 let PH = null, PHSEQ = 0;
 async function readPhoto(files){
   const seq = ++PHSEQ; PH = null;
-  const m=$('phMsg'); $('phBox').style.display='none'; m.className='msg'; m.textContent='写真を 読んでいます…（2回 読んで 確かめるので 30秒ほど かかります）';
+  const m=$('phMsg'); $('phBox').style.display='none'; m.className='msg'; m.textContent='写真を AIが 読んでいます…（20秒ほど かかります）';
+  let aiErr='';
+  try{
+    const p = await aiRead(files); if(seq!==PHSEQ) return;
+    if(Object.keys(p.qty).length>=5){ showPhoto(p, files.length); return; }
+    aiErr='AIが 店の 数字を 読めません でした';
+  }catch(e){ if(seq!==PHSEQ) return; aiErr = e.name==='AbortError' ? 'AIが 時間切れ' : e.message; }
+  // AIが 使えない 時は、この 端末の 中で 読む（PCの 画面を 切り取った 画像だけ 読める）
+  m.textContent='AIが 使えません（'+aiErr+'）。この 端末で 読んでいます…（30秒ほど）';
   let w=null;
   try{
     if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
@@ -328,8 +369,8 @@ function showPhoto(p, nf){
   PH = p; const m=$('phMsg'); const n=Object.keys(p.qty).length;
   if(!n && p.nbad){ m.className='msg err'; m.textContent='この 写真は 表の 列（当日・前日・前週同曜日の 6つ）が そろって 読めません でした。まちがった 数字を 入れない ために 止めました。スマホで 画面を とった 写真は 今は 読めません。PCの 画面を 切り取った 画像（表の 左から 右まで ぜんぶ）を えらぶか、下の「1店ずつ 手で 入れる」を 使って ください。'; return; }
   if(n<5){ m.className='msg err'; m.textContent='この 写真からは 店の 数字が 読めません でした（読めた 店 '+n+'）。画面ぜんたいが まっすぐ 入るように とって ください。'; return; }
-  const warn=[];
-  if(!p.day) warn.push('日付が 読めません でした → 上で えらんでいる 日（'+DAYS[di()][1]+'）に 入れます');
+  const warn=[]; let note='';
+  if(!p.day) note='写真に 日付が 写って いないので、上で えらんでいる 日（'+DAYS[di()][1]+'）に 入れます。';
   else if(!DAYS.some(d=>d[0]===p.day)) warn.push(p.day[0]==='x' ? '写真の 年が 2026年では ありません。古い 写真では ないか 確かめて ください（送れません）' : '写真の 日付（'+p.day.slice(0,2)+'/'+p.day.slice(2)+'）は ラリーの 4日間では ありません（送れません）');
   else if(p.day!==DAY){ DAY=p.day; render(); }
   if(p.nbad) warn.push('列が そろって 読めない 写真が '+p.nbad+'枚 あったので、その 写真は 使って いません');
@@ -344,8 +385,8 @@ function showPhoto(p, nf){
   for(let i=1;i<od.length;i++) if(p.qty[od[i]] > p.qty[od[i-1]]){ ck[od[i]]=1; ck[od[i-1]]=1; }
   const nck = Object.keys(ck).length;
   if(nck) warn.push('数字が おかしい かも しれない 店が '+nck+'店 あります（黄色）。写真の「当日・全日」と くらべて ください');
-  m.className='msg'+(warn.length?' err':' good'); m.innerHTML = (warn.length?'⚠ '+warn.map(esc).join('<br>⚠ '):'20店 ぜんぶ 読めました。数字を 確かめて 送って ください。');
-  $('phInfo').textContent = '入れる 日：'+DAYS[di()][1]+(p.at?'／写真は '+p.at+' 時点':'')+'　※「当日 販売数・全日」の 数字です。写真と 同じ順に ならべて います。小さい 字は 写真の「前日・全日」です（見くらべ用・送りません）';
+  m.className='msg'+(warn.length?' err':' good'); m.innerHTML = (warn.length?'⚠ '+warn.map(esc).join('<br>⚠ ')+(note?'<br>'+esc(note):''):'20店 ぜんぶ 読めました。数字を 写真と 見くらべて 送って ください。'+(note?'<br>'+esc(note):''));
+  $('phInfo').textContent = '入れる 日：'+DAYS[di()][1]+(p.at?'／写真は '+p.at+' 時点':'')+(p.ai?'／AIが 読みました':'')+'　※「当日 販売数・全日」の 数字です。写真と 同じ順に ならべて います。小さい 字は 写真の「前日・全日」です（見くらべ用・送りません）';
   // 写真と 同じ順（上から）で ならべる。写真は 多い順なので、順が おかしい 数字に 印を つける
   const rest = STORES.map(s=>s[1]).filter(n=>!(n in p.qty));
   $('phList').innerHTML = od.map(n=>`<div class="pr${ck[n]?' ck':''}"><b>${esc(n)}${p.prev && p.prev[n]!=null ? '<small>前日 '+p.prev[n]+' 個</small>' : ''}</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value="${p.qty[n]}"></div>`).join('')
@@ -365,7 +406,7 @@ async function sendPhoto(){
   try{
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),40000);
     const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal,
-      body:JSON.stringify({action:'xmSaveAll',day:sd,items:items,by:'写真'+(PH&&PH.at?' '+PH.at+'時点':'')})});
+      body:JSON.stringify({action:'xmSaveAll',day:sd,items:items,by:(PH.ai?'写真AI':'写真')+(PH.at?' '+PH.at+'時点':'')})});
     clearTimeout(tm); const j=await r.json(); if(j.error) throw new Error(j.error);
     if(DAY!==sd){ DAY=sd; } PH=null;
     setRows(j.rows); render(); $('phBox').style.display='none'; $('ph').value='';
@@ -374,7 +415,7 @@ async function sendPhoto(){
   }catch(e){ m.className='msg err'; m.textContent='送れません でした。もう一度 おして ください（'+(e.name==='AbortError'?'時間切れ':e.message)+'）'; }
   $('phSend').disabled=false;
 }
-$('ph').onchange = e=>{ if(e.target.files.length) readPhoto([...e.target.files].slice(0,4)); };
+$('ph').onchange = e=>{ if(e.target.files.length) readPhoto([...e.target.files].slice(0,3)); };
 $('phSend').onclick = sendPhoto; $('phCancel').onclick = ()=>{ $('phBox').style.display='none'; $('phMsg').textContent=''; $('ph').value=''; };
 // はじめ
 $('st').innerHTML = '<option value="">— 店を えらぶ —</option>' + STORES.map(s=>`<option value="${s[1]}">${s[1]}（${s[2]}）</option>`).join('');
