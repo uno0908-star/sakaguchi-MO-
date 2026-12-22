@@ -228,21 +228,21 @@ function parseOcr(text){
     }
   });
   const d = String(text).match(/(20\d\d)\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})\s+(\d{1,2})\s*[:：]\s*(\d{2})/);
-  return { qty: out, prev: prev, ck: ck, pos: Object.fromEntries(Object.keys(out).map(n=>[n,pos[n]/(ln||1)])), order: Object.keys(out).sort((a,b)=>pos[a]-pos[b]), day: d ? ('0'+d[2]).slice(-2)+('0'+d[3]).slice(-2) : '', at: d ? d[4]+':'+d[5] : '',
+  return { qty: out, prev: prev, ck: ck, pos: Object.fromEntries(Object.keys(out).map(n=>[n,pos[n]/(ln||1)])), order: Object.keys(out).sort((a,b)=>pos[a]-pos[b]), day: d ? (d[1]==='2026' ? '' : 'x')+('0'+d[2]).slice(-2)+('0'+d[3]).slice(-2) : '', at: d ? d[4]+':'+d[5] : '',
            hasK: /からあげ|から.げ/.test(text), hasC: /チキ/.test(text), isRank: /販売数/.test(text), hasToday: /当日/.test(text) };
 }
 // 文字の 位置を 使って 読む：数字の 右はしの 位置で 6つの 列を 見分け、いちばん 左の 列（当日 全日）だけを 取る
 function parseWords(data, W, H){
   const base = parseOcr(data.text||'');
   const lines=[]; (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>lines.push(l))));
-  if(!lines.length) return base;                       // 位置が 取れない 時は 文字だけで 読む
+  if(!lines.length){ base.qty={}; base.prev={}; base.ck={}; base.pos={}; base.order=[]; base.colsBad=true; return base; }   // 位置が 取れない 時は 使わない
   const isN = t => /^\d[\d,]*$/.test(t||''), nv = t => parseInt(t.replace(/,/g,''),10), rows = {};
   lines.forEach(l=>{
     const ws = l.words||[], i = ws.findIndex(x=>/^\d/.test(x.text)); if(i<1) return;
     const nm = norm(ws.slice(0,i).map(x=>x.text).join('')); if(nm.length<2) return;
-    let best=null, bs=0;
-    STORES.forEach(s=>{ const t=norm(s[1]); const sc=2*lcs(nm,t)/(nm.length+t.length); if(sc>bs){ bs=sc; best=s[1]; } });
-    if(!best || bs<0.6 || (rows[best] && rows[best].sc>=bs)) return;
+    let best=null, bs=0, b2=0;
+    STORES.forEach(s=>{ const t=norm(s[1]); const sc=2*lcs(nm,t)/(nm.length+t.length); if(sc>bs){ b2=bs; bs=sc; best=s[1]; } else if(sc>b2) b2=sc; });
+    if(!best || bs<0.6 || bs-b2<0.08 || (rows[best] && rows[best].sc>=bs)) return;
     rows[best] = { sc:bs, y:l.bbox.y0, nums: ws.slice(i).map(x=>({t:x.text.replace(/[.。、,]+$/,''), x:x.bbox.x1})).filter(o=>isN(o.t)) };
   });
   const names = Object.keys(rows), tol = W*0.02;
@@ -250,23 +250,26 @@ function parseWords(data, W, H){
   xs.forEach(x=>{ const c=cl[cl.length-1]; if(c && x-c.last<=tol){ c.sum+=x; c.n++; c.last=x; } else cl.push({sum:x,n:1,last:x}); });
   const need = Math.max(1, Math.ceil(names.length*0.3)), col = cl.filter(c=>c.n>=need).map(c=>c.sum/c.n);
   const r = Object.assign({}, base, { qty:{}, prev:{}, ck:{}, pos:{}, order:[] });
-  if(col.length!==6){ r.colsBad = true; return r; }     // 列が 6つ そろわない 写真は 使わない
-  const at = (o,k) => { const f=o.nums.find(q=>Math.abs(q.x-col[k])<=tol); return f ? nv(f.t) : null; };
+  const gap = col.slice(1).map((c,i)=>c-col[i]);
+  if(col.length!==6 || Math.max(...gap) > Math.min(...gap)*1.4){ r.colsBad = true; return r; }     // 列が 6つ 同じ はばで そろわない 写真は 使わない
+  const inC = (o,k) => o.nums.filter(q=>Math.abs(q.x-col[k])<=tol);
+  const at = (o,k) => { const f=inC(o,k); return f.length ? nv(f[0].t) : null; };
   names.sort((a,b)=>rows[a].y-rows[b].y).forEach(n=>{
     const v=at(rows[n],0), v16=at(rows[n],1); if(v==null) return;   // 当日 全日の 位置に 数字が ない 店は 読めない あつかい
-    r.qty[n]=v; r.prev[n]=at(rows[n],2); r.ck[n]=(v16!=null && v<v16); r.pos[n]=rows[n].y/(H||1); r.order.push(n);
+    r.qty[n]=v; r.prev[n]=at(rows[n],2); r.ck[n]=(v16==null || v<v16 || inC(rows[n],0).length!==1); r.pos[n]=rows[n].y/(H||1); r.order.push(n);
   });
   return r;
 }
 // 同じ 写真を 2つの 大きさで 読んだ 結果を 合わせる。数字が 合わない 店・片方しか 読めない 店は 黄色に する
 function combine2(a,b){
-  if(a.colsBad && b.colsBad) return a; if(a.colsBad) return b; if(b.colsBad) return a;
+  if(a.colsBad && b.colsBad) return a;
+  if(a.colsBad || b.colsBad){ const o = Object.assign({}, a.colsBad ? b : a); o.single = true; return o; }   // 片方しか 読めない 時は 注意を 出す
   const r = Object.assign({}, a, { qty:{}, prev:{}, ck:{}, pos:{}, day:a.day||b.day, at:a.at||b.at,
     hasK:a.hasK||b.hasK, hasC:a.hasC||b.hasC, isRank:a.isRank||b.isRank, hasToday:a.hasToday||b.hasToday }), alt = {};
   [...new Set(Object.keys(a.qty).concat(Object.keys(b.qty)))].forEach(n=>{
     const x=a.qty[n], y=b.qty[n];
     r.pos[n] = (n in a.qty) ? a.pos[n] : b.pos[n]; r.prev[n] = a.prev[n]!=null ? a.prev[n] : b.prev[n];
-    if(x!=null && y!=null && x===y){ r.qty[n]=x; r.ck[n]=!!(a.ck[n]&&b.ck[n]); }
+    if(x!=null && y!=null && x===y){ r.qty[n]=x; r.ck[n]=!!(a.ck[n]||b.ck[n]); }
     else if(x!=null && y!=null){ r.qty[n]=x; alt[n]=y; r.ck[n]=true; }
     else { r.qty[n] = x!=null ? x : y; r.ck[n]=true; }
   });
@@ -281,14 +284,14 @@ function combine2(a,b){
 function mergeOcr(list){
   const nbad = list.filter(p=>p.colsBad).length;
   list = list.filter(p=>!p.colsBad && Object.keys(p.qty).length).sort((a,b)=>Math.max(...Object.values(b.qty))-Math.max(...Object.values(a.qty)));
-  const r = { qty:{}, prev:{}, ck:{}, order:[], day:'', at:'', hasK:false, hasC:false, isRank:false, hasToday:false, days:[] };
+  const r = { qty:{}, prev:{}, ck:{}, order:[], day:'', at:'', single:false, hasK:false, hasC:false, isRank:false, hasToday:false, days:[] };
   list.forEach(p=>{
     p.order.forEach(n=>{
-      if(n in r.qty){ if(r.qty[n]!==p.qty[n]) r.ck[n]=true; return; }   // 2枚で 数字が ちがう 店
+      if(n in r.qty){ if(r.qty[n]!==p.qty[n] || p.ck[n]) r.ck[n]=true; return; }   // 2枚で 数字が ちがう 店
       r.qty[n]=p.qty[n]; r.prev[n]=p.prev[n]; r.ck[n]=p.ck[n]; r.order.push(n);
     });
     if(p.day){ r.days.push(p.day); if(!r.day){ r.day=p.day; r.at=p.at; } }
-    r.hasK=r.hasK||p.hasK; r.hasC=r.hasC||p.hasC; r.isRank=r.isRank||p.isRank; r.hasToday=r.hasToday||p.hasToday;
+    r.single=r.single||p.single; r.hasK=r.hasK||p.hasK; r.hasC=r.hasC||p.hasC; r.isRank=r.isRank||p.isRank; r.hasToday=r.hasToday||p.hasToday;
   });
   r.mixDay = r.days.some(d=>d!==r.day); r.nbad = nbad;
   return r;
@@ -299,8 +302,9 @@ async function shrink(file, small){
   const mx = Math.max(img.width,img.height); const k = small ? (mx>2200 ? 1700/mx : (mx<1700 ? Math.min(1.5, 2000/mx) : 0.8)) : (mx>2200 ? 2200/mx : (mx<1700 ? Math.min(2, 2600/mx) : 1)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
   const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(img,0,0,c.width,c.height); return c;
 }
-let PH = null;
+let PH = null, PHSEQ = 0;
 async function readPhoto(files){
+  const seq = ++PHSEQ; PH = null;
   const m=$('phMsg'); $('phBox').style.display='none'; m.className='msg'; m.textContent='写真を 読んでいます…（2回 読んで 確かめるので 30秒ほど かかります）';
   let w=null;
   try{
@@ -308,36 +312,41 @@ async function readPhoto(files){
     w = await Tesseract.createWorker('jpn'); await w.setParameters({preserve_interword_spaces:'1'});
     const list=[];
     for(let i=0;i<files.length;i++){
+      if(seq!==PHSEQ){ await w.terminate(); return; }
       if(files.length>1) m.textContent='写真を 読んでいます…（'+(i+1)+'／'+files.length+' 枚目）';
       const two=[]; for(const sm of [false,true]){ const cv = await shrink(files[i], sm); const r = await w.recognize(cv, {}, {blocks:true, text:true}); two.push(parseWords(r.data, cv.width, cv.height)); }
       list.push(combine2(two[0], two[1]));
     }
     await w.terminate(); w=null;
+    if(seq!==PHSEQ) return;            // あとから えらんだ 写真が ある 時は すてる
     showPhoto(mergeOcr(list), files.length);
   }catch(e){ if(w) try{ await w.terminate(); }catch(_){}
+    if(seq!==PHSEQ) return;
     m.className='msg err'; m.textContent='読めません でした（'+e.message+'）。下の「1店ずつ 手で 入れる」を 使って ください。'; }
 }
 function showPhoto(p, nf){
   PH = p; const m=$('phMsg'); const n=Object.keys(p.qty).length;
-  if(!n && p.nbad){ m.className='msg err'; m.textContent='この 写真は 表の 列（当日・前日・前週同曜日の 6つ）が そろって 読めません でした。まちがった 列を 入れない ために 止めました。表の 左から 右まで ぜんぶ 入った 写真を えらんで ください。'; return; }
+  if(!n && p.nbad){ m.className='msg err'; m.textContent='この 写真は 表の 列（当日・前日・前週同曜日の 6つ）が そろって 読めません でした。まちがった 数字を 入れない ために 止めました。スマホで 画面を とった 写真は 今は 読めません。PCの 画面を 切り取った 画像（表の 左から 右まで ぜんぶ）を えらぶか、下の「1店ずつ 手で 入れる」を 使って ください。'; return; }
   if(n<5){ m.className='msg err'; m.textContent='この 写真からは 店の 数字が 読めません でした（読めた 店 '+n+'）。画面ぜんたいが まっすぐ 入るように とって ください。'; return; }
   const warn=[];
   if(!p.day) warn.push('日付が 読めません でした → 上で えらんでいる 日（'+DAYS[di()][1]+'）に 入れます');
-  else if(!DAYS.some(d=>d[0]===p.day)) warn.push('写真の 日付（'+p.day.slice(0,2)+'/'+p.day.slice(2)+'）は ラリーの 4日間では ありません');
+  else if(!DAYS.some(d=>d[0]===p.day)) warn.push(p.day[0]==='x' ? '写真の 年が 2026年では ありません。古い 写真では ないか 確かめて ください（送れません）' : '写真の 日付（'+p.day.slice(0,2)+'/'+p.day.slice(2)+'）は ラリーの 4日間では ありません（送れません）');
   else if(p.day!==DAY){ DAY=p.day; render(); }
   if(p.nbad) warn.push('列が そろって 読めない 写真が '+p.nbad+'枚 あったので、その 写真は 使って いません');
-  if(p.mixDay) warn.push('えらんだ 写真の 日付が そろって いません。同じ 日の 写真か 確かめて ください');
+  if(p.mixDay) warn.push('えらんだ 写真の 日付が そろって いません。同じ 日の 写真だけを えらび直して ください（送れません）');
+  if(p.single) warn.push('2回の うち 1回しか 読めません でした。数字を 写真と よく 見くらべて ください');
   if(nf<2 && n===20 && (!p.hasToday || !p.isRank)) warn.push('「当日 販売数」の 見出しが 読めません でした。数字の 列が ずれて いないか、写真と くらべて ください');
   if(!p.hasK || !p.hasC) warn.push('「からあげクン」と「Lチキ・フライドチキ」の 2つを えらんだ 画面か 確かめて ください');
   if(n<20) warn.push('読めなかった 店が '+(20-n)+'店 あります（赤い 店）。数字を 手で 入れるか、空の ままなら その店は 変えません。写真が 2枚に 分かれて いる 時は、2枚 いっしょに えらび直して ください');
-  const nck = Object.keys(p.qty).filter(n=>p.ck[n]).length;
+  p.sendDay = DAY;
+  const od = p.order || Object.keys(p.qty), ck = {};
+  od.forEach(n=>{ if(p.ck && p.ck[n]) ck[n]=1; });
+  for(let i=1;i<od.length;i++) if(p.qty[od[i]] > p.qty[od[i-1]]){ ck[od[i]]=1; ck[od[i-1]]=1; }
+  const nck = Object.keys(ck).length;
   if(nck) warn.push('数字が おかしい かも しれない 店が '+nck+'店 あります（黄色）。写真の「当日・全日」と くらべて ください');
   m.className='msg'+(warn.length?' err':' good'); m.innerHTML = (warn.length?'⚠ '+warn.map(esc).join('<br>⚠ '):'20店 ぜんぶ 読めました。数字を 確かめて 送って ください。');
   $('phInfo').textContent = '入れる 日：'+DAYS[di()][1]+(p.at?'／写真は '+p.at+' 時点':'')+'　※「当日 販売数・全日」の 数字です。写真と 同じ順に ならべて います。小さい 字は 写真の「前日・全日」です（見くらべ用・送りません）';
   // 写真と 同じ順（上から）で ならべる。写真は 多い順なので、順が おかしい 数字に 印を つける
-  const od = p.order || Object.keys(p.qty), ck = {};
-  od.forEach(n=>{ if(p.ck && p.ck[n]) ck[n]=1; });
-  for(let i=1;i<od.length;i++) if(p.qty[od[i]] > p.qty[od[i-1]]){ ck[od[i]]=1; ck[od[i-1]]=1; }
   const rest = STORES.map(s=>s[1]).filter(n=>!(n in p.qty));
   $('phList').innerHTML = od.map(n=>`<div class="pr${ck[n]?' ck':''}"><b>${esc(n)}${p.prev && p.prev[n]!=null ? '<small>前日 '+p.prev[n]+' 個</small>' : ''}</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value="${p.qty[n]}"></div>`).join('')
     + rest.map(n=>`<div class="pr ng"><b>${esc(n)}（読めません でした）</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value=""></div>`).join('');
@@ -348,15 +357,19 @@ async function sendPhoto(){
   document.querySelectorAll('#phList input').forEach(i=>{ if(i.value.trim()==='') return; const q=numOf(i.value); if(isNaN(q)||q>5000) bad=true; else items.push({store:i.dataset.s, qty:q}); });
   if(bad){ m.className='msg err'; m.textContent='数字で ない 所が あります'; return; }
   if(!items.length){ m.className='msg err'; m.textContent='送る 数字が ありません'; return; }
-  if(PH && PH.day && !DAYS.some(d=>d[0]===PH.day)){ m.className='msg err'; m.textContent='写真の 日付が ラリーの 4日間では ないので 送れません'; return; }
+  if(!PH || !PH.sendDay){ m.className='msg err'; m.textContent='写真を えらび直して ください'; return; }
+  if(PH.day && !DAYS.some(d=>d[0]===PH.day)){ m.className='msg err'; m.textContent='写真の 日付が ラリーの 4日間では ないので 送れません'; return; }
+  if(PH.mixDay){ m.className='msg err'; m.textContent='写真の 日付が そろって いないので 送れません。同じ 日の 写真だけを えらび直して ください'; return; }
+  const sd = PH.sendDay, si = DAYS.findIndex(d=>d[0]===sd);
   $('phSend').disabled=true; m.className='msg'; m.textContent='送っています…';
   try{
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),40000);
     const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal,
-      body:JSON.stringify({action:'xmSaveAll',day:DAY,items:items,by:'写真'+(PH&&PH.at?' '+PH.at+'時点':'')})});
+      body:JSON.stringify({action:'xmSaveAll',day:sd,items:items,by:'写真'+(PH&&PH.at?' '+PH.at+'時点':'')})});
     clearTimeout(tm); const j=await r.json(); if(j.error) throw new Error(j.error);
+    if(DAY!==sd){ DAY=sd; } PH=null;
     setRows(j.rows); render(); $('phBox').style.display='none'; $('ph').value='';
-    const i=di(), cl=items.filter(x=>x.qty>=STORES.find(s=>s[1]===x.store)[3][i]).length;
+    const i=si, cl=items.filter(x=>x.qty>=STORES.find(s=>s[1]===x.store)[3][i]).length;
     m.className='msg good'; m.textContent='✅ '+items.length+'店の 数字を 入れました！'+(cl?' 🎉 目標クリア '+cl+'店':'')+' 下の ランキングを 見て ください。'; if(cl) party();
   }catch(e){ m.className='msg err'; m.textContent='送れません でした。もう一度 おして ください（'+(e.name==='AbortError'?'時間切れ':e.message)+'）'; }
   $('phSend').disabled=false;
