@@ -41,6 +41,7 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
 .pr input{min-height:44px;font-size:18px;text-align:right}
 .pr.ng b{color:#c62828}
 .pr.ck{background:#fff8d6}
+.pr b small{display:block;font-weight:400;color:#667;font-size:12px}
 .pr.ck b::after{content:' ← 写真と くらべて';color:#b26a00;font-size:12px}
 .msg{font-weight:700;margin-top:8px;min-height:24px}
 .err{color:#c62828}.good{color:#2e7d32}
@@ -64,9 +65,9 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
 
   <div class="card">
     <b style="font-size:18px">📷 写真で 全店 まとめて 入れる</b>
-    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を 1枚 えらぶと、20店の 数字を 読み取ります。</div>
+    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を えらぶと、20店の「当日 販売数・全日」を 読み取ります。2枚に 分かれて いる 時は、2枚 いっしょに えらんで ください。</div>
     <label class="btn" for="ph" style="display:block;text-align:center;line-height:56px;margin-top:8px;background:#0d3b2e">📷 写真を えらぶ</label>
-    <input id="ph" type="file" accept="image/*" style="display:none">
+    <input id="ph" type="file" accept="image/*" multiple style="display:none">
     <div class="msg" id="phMsg"></div>
     <div id="phBox" style="display:none">
       <div class="small" id="phInfo"></div>
@@ -209,51 +210,136 @@ function party(){
 const norm = s => String(s).replace(/[\s　]/g,'').replace(/ヶ/g,'ケ');
 function lcs(a,b){ const m=a.length,n=b.length; let p=new Array(n+1).fill(0); for(let i=1;i<=m;i++){ const c=[0]; for(let j=1;j<=n;j++) c[j]=a[i-1]===b[j-1]?p[j-1]+1:Math.max(p[j],c[j-1]); p=c; } return p[n]; }
 function parseOcr(text){
-  const out = {}, score = {}, pos = {}; let ln = 0;
+  // 1行 = 店名｜当日 全日｜当日 16-24｜前日 全日｜前日 16-24｜前週 全日｜前週 16-24。読むのは 1つ目（当日 全日）だけ
+  const out = {}, score = {}, pos = {}, prev = {}, ck = {}; let ln = 0;
+  const isN = t => /^\d[\d,]*$/.test(t||''), nv = t => parseInt(t.replace(/,/g,''),10);
   String(text).split(/\n/).forEach(line=>{
-    ln++; const m = line.match(/^\s*([^\d]{2,}?)\s+(\d[\d,]*)[.。、,]?(?:\s|$)/); if(!m) return;
+    ln++; const m = line.match(/^\s*([^\d]{2,}?)\s+(\d.*)$/); if(!m) return;
     const nm = norm(m[1]); if(nm.length<2) return;
+    const tk = m[2].trim().split(/\s+/).map(t=>t.replace(/[.。、,]+$/,'')); if(!isN(tk[0])) return;
     let best=null, bs=0;
     STORES.forEach(s=>{ const t=norm(s[1]); const sc=2*lcs(nm,t)/(nm.length+t.length); if(sc>bs){ bs=sc; best=s[1]; } });
-    if(best && bs>=0.6 && (!(best in score) || bs>score[best])){ score[best]=bs; pos[best]=ln; out[best]=parseInt(m[2].replace(/,/g,''),10); }
+    if(best && bs>=0.6 && (!(best in score) || bs>score[best])){
+      score[best]=bs; pos[best]=ln; out[best]=nv(tk[0]);
+      const full = tk.length===6;                       // 数字が 6つ そろって いるか
+      prev[best] = (full && isN(tk[2])) ? nv(tk[2]) : null;
+      // 列が そろわない・時間帯（16-24）の 方が 全日より 多い → 列が ずれて いる かも
+      ck[best] = !(full && isN(tk[1]) && nv(tk[0])>=nv(tk[1]));
+    }
   });
   const d = String(text).match(/(20\d\d)\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})\s+(\d{1,2})\s*[:：]\s*(\d{2})/);
-  return { qty: out, order: Object.keys(out).sort((a,b)=>pos[a]-pos[b]), day: d ? ('0'+d[2]).slice(-2)+('0'+d[3]).slice(-2) : '', at: d ? d[4]+':'+d[5] : '',
-           hasK: /からあげ|から.げ/.test(text), hasC: /チキ/.test(text), isRank: /販売数/.test(text) };
+  return { qty: out, prev: prev, ck: ck, pos: Object.fromEntries(Object.keys(out).map(n=>[n,pos[n]/(ln||1)])), order: Object.keys(out).sort((a,b)=>pos[a]-pos[b]), day: d ? ('0'+d[2]).slice(-2)+('0'+d[3]).slice(-2) : '', at: d ? d[4]+':'+d[5] : '',
+           hasK: /からあげ|から.げ/.test(text), hasC: /チキ/.test(text), isRank: /販売数/.test(text), hasToday: /当日/.test(text) };
+}
+// 文字の 位置を 使って 読む：数字の 右はしの 位置で 6つの 列を 見分け、いちばん 左の 列（当日 全日）だけを 取る
+function parseWords(data, W, H){
+  const base = parseOcr(data.text||'');
+  const lines=[]; (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>lines.push(l))));
+  if(!lines.length) return base;                       // 位置が 取れない 時は 文字だけで 読む
+  const isN = t => /^\d[\d,]*$/.test(t||''), nv = t => parseInt(t.replace(/,/g,''),10), rows = {};
+  lines.forEach(l=>{
+    const ws = l.words||[], i = ws.findIndex(x=>/^\d/.test(x.text)); if(i<1) return;
+    const nm = norm(ws.slice(0,i).map(x=>x.text).join('')); if(nm.length<2) return;
+    let best=null, bs=0;
+    STORES.forEach(s=>{ const t=norm(s[1]); const sc=2*lcs(nm,t)/(nm.length+t.length); if(sc>bs){ bs=sc; best=s[1]; } });
+    if(!best || bs<0.6 || (rows[best] && rows[best].sc>=bs)) return;
+    rows[best] = { sc:bs, y:l.bbox.y0, nums: ws.slice(i).map(x=>({t:x.text.replace(/[.。、,]+$/,''), x:x.bbox.x1})).filter(o=>isN(o.t)) };
+  });
+  const names = Object.keys(rows), tol = W*0.02;
+  const xs = [].concat(...names.map(n=>rows[n].nums.map(o=>o.x))).sort((a,b)=>a-b), cl=[];
+  xs.forEach(x=>{ const c=cl[cl.length-1]; if(c && x-c.last<=tol){ c.sum+=x; c.n++; c.last=x; } else cl.push({sum:x,n:1,last:x}); });
+  const need = Math.max(1, Math.ceil(names.length*0.3)), col = cl.filter(c=>c.n>=need).map(c=>c.sum/c.n);
+  const r = Object.assign({}, base, { qty:{}, prev:{}, ck:{}, pos:{}, order:[] });
+  if(col.length!==6){ r.colsBad = true; return r; }     // 列が 6つ そろわない 写真は 使わない
+  const at = (o,k) => { const f=o.nums.find(q=>Math.abs(q.x-col[k])<=tol); return f ? nv(f.t) : null; };
+  names.sort((a,b)=>rows[a].y-rows[b].y).forEach(n=>{
+    const v=at(rows[n],0), v16=at(rows[n],1); if(v==null) return;   // 当日 全日の 位置に 数字が ない 店は 読めない あつかい
+    r.qty[n]=v; r.prev[n]=at(rows[n],2); r.ck[n]=(v16!=null && v<v16); r.pos[n]=rows[n].y/(H||1); r.order.push(n);
+  });
+  return r;
+}
+// 同じ 写真を 2つの 大きさで 読んだ 結果を 合わせる。数字が 合わない 店・片方しか 読めない 店は 黄色に する
+function combine2(a,b){
+  if(a.colsBad && b.colsBad) return a; if(a.colsBad) return b; if(b.colsBad) return a;
+  const r = Object.assign({}, a, { qty:{}, prev:{}, ck:{}, pos:{}, day:a.day||b.day, at:a.at||b.at,
+    hasK:a.hasK||b.hasK, hasC:a.hasC||b.hasC, isRank:a.isRank||b.isRank, hasToday:a.hasToday||b.hasToday }), alt = {};
+  [...new Set(Object.keys(a.qty).concat(Object.keys(b.qty)))].forEach(n=>{
+    const x=a.qty[n], y=b.qty[n];
+    r.pos[n] = (n in a.qty) ? a.pos[n] : b.pos[n]; r.prev[n] = a.prev[n]!=null ? a.prev[n] : b.prev[n];
+    if(x!=null && y!=null && x===y){ r.qty[n]=x; r.ck[n]=!!(a.ck[n]&&b.ck[n]); }
+    else if(x!=null && y!=null){ r.qty[n]=x; alt[n]=y; r.ck[n]=true; }
+    else { r.qty[n] = x!=null ? x : y; r.ck[n]=true; }
+  });
+  r.order = Object.keys(r.qty).sort((p,q)=>r.pos[p]-r.pos[q]);
+  // 合わない 時は、上下の 店と 多い順に なる 方を えらぶ（写真は 多い順）
+  r.order.forEach((n,i)=>{ if(alt[n]==null) return;
+    const up = i>0 ? r.qty[r.order[i-1]] : Infinity, dn = i<r.order.length-1 ? r.qty[r.order[i+1]] : -1, ok = v => v<=up && v>=dn;
+    if(!ok(r.qty[n]) && ok(alt[n])) r.qty[n]=alt[n]; });
+  return r;
+}
+// 2枚に 分かれた 写真を 1つに まとめる（数字の 大きい 写真が 上）
+function mergeOcr(list){
+  const nbad = list.filter(p=>p.colsBad).length;
+  list = list.filter(p=>!p.colsBad && Object.keys(p.qty).length).sort((a,b)=>Math.max(...Object.values(b.qty))-Math.max(...Object.values(a.qty)));
+  const r = { qty:{}, prev:{}, ck:{}, order:[], day:'', at:'', hasK:false, hasC:false, isRank:false, hasToday:false, days:[] };
+  list.forEach(p=>{
+    p.order.forEach(n=>{
+      if(n in r.qty){ if(r.qty[n]!==p.qty[n]) r.ck[n]=true; return; }   // 2枚で 数字が ちがう 店
+      r.qty[n]=p.qty[n]; r.prev[n]=p.prev[n]; r.ck[n]=p.ck[n]; r.order.push(n);
+    });
+    if(p.day){ r.days.push(p.day); if(!r.day){ r.day=p.day; r.at=p.at; } }
+    r.hasK=r.hasK||p.hasK; r.hasC=r.hasC||p.hasC; r.isRank=r.isRank||p.isRank; r.hasToday=r.hasToday||p.hasToday;
+  });
+  r.mixDay = r.days.some(d=>d!==r.day); r.nbad = nbad;
+  return r;
 }
 function loadScript(src){ return new Promise((ok,ng)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>ng(new Error('読み取りの 道具が 読みこめません')); document.head.appendChild(s); }); }
-async function shrink(file){
+async function shrink(file, small){
   const img = await new Promise((ok,ng)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ng(new Error('写真が 開けません')); i.src=URL.createObjectURL(file); });
-  const mx = Math.max(img.width,img.height); const k = mx>2200 ? 2200/mx : (mx<1700 ? Math.min(2, 2600/mx) : 1); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  const mx = Math.max(img.width,img.height); const k = small ? (mx>2200 ? 1700/mx : (mx<1700 ? Math.min(1.5, 2000/mx) : 0.8)) : (mx>2200 ? 2200/mx : (mx<1700 ? Math.min(2, 2600/mx) : 1)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
   const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(img,0,0,c.width,c.height); return c;
 }
 let PH = null;
-async function readPhoto(file){
-  const m=$('phMsg'); $('phBox').style.display='none'; m.className='msg'; m.textContent='写真を 読んでいます…（はじめは 30秒ほど かかります）';
+async function readPhoto(files){
+  const m=$('phMsg'); $('phBox').style.display='none'; m.className='msg'; m.textContent='写真を 読んでいます…（2回 読んで 確かめるので 30秒ほど かかります）';
+  let w=null;
   try{
     if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
-    const cv = await shrink(file);
-    const w = await Tesseract.createWorker('jpn'); await w.setParameters({preserve_interword_spaces:'1'});
-    const r = await w.recognize(cv); await w.terminate();
-    showPhoto(parseOcr(r.data.text));
-  }catch(e){ m.className='msg err'; m.textContent='読めません でした（'+e.message+'）。下の「1店ずつ 手で 入れる」を 使って ください。'; }
+    w = await Tesseract.createWorker('jpn'); await w.setParameters({preserve_interword_spaces:'1'});
+    const list=[];
+    for(let i=0;i<files.length;i++){
+      if(files.length>1) m.textContent='写真を 読んでいます…（'+(i+1)+'／'+files.length+' 枚目）';
+      const two=[]; for(const sm of [false,true]){ const cv = await shrink(files[i], sm); const r = await w.recognize(cv, {}, {blocks:true, text:true}); two.push(parseWords(r.data, cv.width, cv.height)); }
+      list.push(combine2(two[0], two[1]));
+    }
+    await w.terminate(); w=null;
+    showPhoto(mergeOcr(list), files.length);
+  }catch(e){ if(w) try{ await w.terminate(); }catch(_){}
+    m.className='msg err'; m.textContent='読めません でした（'+e.message+'）。下の「1店ずつ 手で 入れる」を 使って ください。'; }
 }
-function showPhoto(p){
+function showPhoto(p, nf){
   PH = p; const m=$('phMsg'); const n=Object.keys(p.qty).length;
+  if(!n && p.nbad){ m.className='msg err'; m.textContent='この 写真は 表の 列（当日・前日・前週同曜日の 6つ）が そろって 読めません でした。まちがった 列を 入れない ために 止めました。表の 左から 右まで ぜんぶ 入った 写真を えらんで ください。'; return; }
   if(n<5){ m.className='msg err'; m.textContent='この 写真からは 店の 数字が 読めません でした（読めた 店 '+n+'）。画面ぜんたいが まっすぐ 入るように とって ください。'; return; }
   const warn=[];
   if(!p.day) warn.push('日付が 読めません でした → 上で えらんでいる 日（'+DAYS[di()][1]+'）に 入れます');
   else if(!DAYS.some(d=>d[0]===p.day)) warn.push('写真の 日付（'+p.day.slice(0,2)+'/'+p.day.slice(2)+'）は ラリーの 4日間では ありません');
   else if(p.day!==DAY){ DAY=p.day; render(); }
+  if(p.nbad) warn.push('列が そろって 読めない 写真が '+p.nbad+'枚 あったので、その 写真は 使って いません');
+  if(p.mixDay) warn.push('えらんだ 写真の 日付が そろって いません。同じ 日の 写真か 確かめて ください');
+  if(nf<2 && n===20 && (!p.hasToday || !p.isRank)) warn.push('「当日 販売数」の 見出しが 読めません でした。数字の 列が ずれて いないか、写真と くらべて ください');
   if(!p.hasK || !p.hasC) warn.push('「からあげクン」と「Lチキ・フライドチキ」の 2つを えらんだ 画面か 確かめて ください');
-  if(n<20) warn.push('読めなかった 店が '+(20-n)+'店 あります（赤い 店）。数字を 手で 入れるか、空の ままなら その店は 変えません');
+  if(n<20) warn.push('読めなかった 店が '+(20-n)+'店 あります（赤い 店）。数字を 手で 入れるか、空の ままなら その店は 変えません。写真が 2枚に 分かれて いる 時は、2枚 いっしょに えらび直して ください');
+  const nck = Object.keys(p.qty).filter(n=>p.ck[n]).length;
+  if(nck) warn.push('数字が おかしい かも しれない 店が '+nck+'店 あります（黄色）。写真の「当日・全日」と くらべて ください');
   m.className='msg'+(warn.length?' err':' good'); m.innerHTML = (warn.length?'⚠ '+warn.map(esc).join('<br>⚠ '):'20店 ぜんぶ 読めました。数字を 確かめて 送って ください。');
-  $('phInfo').textContent = '入れる 日：'+DAYS[di()][1]+(p.at?'／写真は '+p.at+' 時点':'')+'　※「当日 販売数・全日」の 数字です。写真と 同じ順に ならべて います';
+  $('phInfo').textContent = '入れる 日：'+DAYS[di()][1]+(p.at?'／写真は '+p.at+' 時点':'')+'　※「当日 販売数・全日」の 数字です。写真と 同じ順に ならべて います。小さい 字は 写真の「前日・全日」です（見くらべ用・送りません）';
   // 写真と 同じ順（上から）で ならべる。写真は 多い順なので、順が おかしい 数字に 印を つける
   const od = p.order || Object.keys(p.qty), ck = {};
+  od.forEach(n=>{ if(p.ck && p.ck[n]) ck[n]=1; });
   for(let i=1;i<od.length;i++) if(p.qty[od[i]] > p.qty[od[i-1]]){ ck[od[i]]=1; ck[od[i-1]]=1; }
   const rest = STORES.map(s=>s[1]).filter(n=>!(n in p.qty));
-  $('phList').innerHTML = od.map(n=>`<div class="pr${ck[n]?' ck':''}"><b>${esc(n)}</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value="${p.qty[n]}"></div>`).join('')
+  $('phList').innerHTML = od.map(n=>`<div class="pr${ck[n]?' ck':''}"><b>${esc(n)}${p.prev && p.prev[n]!=null ? '<small>前日 '+p.prev[n]+' 個</small>' : ''}</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value="${p.qty[n]}"></div>`).join('')
     + rest.map(n=>`<div class="pr ng"><b>${esc(n)}（読めません でした）</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value=""></div>`).join('');
   $('phBox').style.display='block';
 }
@@ -275,7 +361,7 @@ async function sendPhoto(){
   }catch(e){ m.className='msg err'; m.textContent='送れません でした。もう一度 おして ください（'+(e.name==='AbortError'?'時間切れ':e.message)+'）'; }
   $('phSend').disabled=false;
 }
-$('ph').onchange = e=>{ if(e.target.files[0]) readPhoto(e.target.files[0]); };
+$('ph').onchange = e=>{ if(e.target.files.length) readPhoto([...e.target.files].slice(0,4)); };
 $('phSend').onclick = sendPhoto; $('phCancel').onclick = ()=>{ $('phBox').style.display='none'; $('phMsg').textContent=''; $('ph').value=''; };
 // はじめ
 $('st').innerHTML = '<option value="">— 店を えらぶ —</option>' + STORES.map(s=>`<option value="${s[1]}">${s[1]}（${s[2]}）</option>`).join('');
