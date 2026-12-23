@@ -83,6 +83,11 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
     <div class="msg" id="phMsg"></div>
     <div id="phBox" style="display:none">
       <div class="small" id="phInfo"></div>
+      <div id="phAtBox" style="border:2px solid #cfd8dc;border-radius:10px;padding:10px;margin:8px 0">
+        <label for="phAt" id="phAtLb" style="margin-top:0">🕒 何時の 画面の 数字 ですか</label>
+        <div style="display:flex;gap:8px;align-items:center"><input id="phAt" type="time" style="flex:1;min-height:48px;font-size:20px"><button class="btn2" id="phNow" type="button" style="min-height:48px;white-space:nowrap">今の 時刻</button></div>
+        <div class="small" id="phAtNote"></div>
+      </div>
       <div id="phList"></div>
       <button class="btn" id="phSend">この 数字で まとめて 送る</button>
       <button class="btn2" id="phCancel" style="width:100%;margin-top:8px">やめる</button>
@@ -414,13 +419,27 @@ function showPhoto(p, nf){
   const rest = ACT.map(s=>s[1]).filter(n=>!(n in p.qty));
   $('phList').innerHTML = od.map(n=>`<div class="pr${ck[n]?' ck':''}"><b>${esc(n)}${p.prev && p.prev[n]!=null ? '<small>前日 '+p.prev[n]+' 個</small>' : ''}</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value="${p.qty[n]}"></div>`).join('')
     + rest.map(n=>`<div class="pr ng"><b>${esc(n)}（読めません でした）</b><input type="text" inputmode="numeric" data-s="${esc(n)}" value=""></div>`).join('');
+  // 画面の 時刻：写真から 読めた 時は 入れておく（直せる）。写って いない 時は 空に して、手で 入れて もらう
+  const am = /^(\d{1,2}):(\d{2})$/.exec(p.at||'');
+  $('phAt').value = am ? ('0'+am[1]).slice(-2)+':'+am[2] : '';
+  atMark();
   $('phBox').style.display='block';
 }
+function atMark(){
+  const has = !!$('phAt').value, read = !!(PH && PH.at);
+  $('phAtBox').style.borderColor = has ? '#cfd8dc' : '#e53935';
+  $('phAtBox').style.background = has ? '' : '#ffebee';
+  $('phAtNote').textContent = has ? (read ? '写真から 読んだ 時刻です。ちがう 時は 直して ください。' : '') : '⚠ 写真に 時刻が 写って いません。オーナーポータルを 見た 時刻を 入れて ください（入れないと 送れません）。';
+  $('phAtNote').style.color = has ? '' : '#c62828';
+}
+function atText(){ const m=/^(\d{2}):(\d{2})/.exec($('phAt').value||''); return m ? parseInt(m[1],10)+':'+m[2] : ''; }
 async function sendPhoto(){
   const m=$('phMsg'), items=[]; let bad=false;
   document.querySelectorAll('#phList input').forEach(i=>{ if(i.value.trim()==='') return; const q=numOf(i.value); if(isNaN(q)||q>5000) bad=true; else items.push({store:i.dataset.s, qty:q}); });
   if(bad){ m.className='msg err'; m.textContent='数字で ない 所が あります'; return; }
   if(!items.length){ m.className='msg err'; m.textContent='送る 数字が ありません'; return; }
+  const at = atText();
+  if(!at){ atMark(); m.className='msg err'; m.textContent='「何時の 画面の 数字 ですか」に 時刻を 入れて ください'; $('phAtBox').scrollIntoView({block:'center'}); return; }
   if(!PH || !PH.sendDay){ m.className='msg err'; m.textContent='写真を えらび直して ください'; return; }
   if(PH.day && !DAYS.some(d=>d[0]===PH.day)){ m.className='msg err'; m.textContent='写真の 日付が ラリーの 4日間では ないので 送れません'; return; }
   if(PH.mixDay){ m.className='msg err'; m.textContent='写真の 日付が そろって いないので 送れません。同じ 日の 写真だけを えらび直して ください'; return; }
@@ -429,7 +448,7 @@ async function sendPhoto(){
   try{
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),40000);
     const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal,
-      body:JSON.stringify({action:'xmSaveAll',day:sd,items:items,by:(PH.ai?'写真AI':'写真')+(PH.at?' '+PH.at+'時点':'')})});
+      body:JSON.stringify({action:'xmSaveAll',day:sd,items:items,by:(PH.ai?'写真AI':'写真')+' '+at+'時点'})});
     clearTimeout(tm); const j=await r.json(); if(j.error) throw new Error(j.error);
     if(DAY!==sd){ DAY=sd; } PH=null;
     setRows(j.rows); render(); $('phBox').style.display='none'; $('ph').value='';
@@ -440,6 +459,8 @@ async function sendPhoto(){
   $('phSend').disabled=false;
 }
 $('ph').onchange = e=>{ if(e.target.files.length) readPhoto([...e.target.files].slice(0,3)); };
+$('phAt').oninput = atMark; $('phAt').onchange = atMark;
+$('phNow').onclick = ()=>{ $('phAt').value = new Date().toTimeString().slice(0,5); atMark(); };
 $('phSend').onclick = sendPhoto; $('phCancel').onclick = ()=>{ $('phBox').style.display='none'; $('phMsg').textContent=''; $('ph').value=''; };
 // ───── LINEに 送る 1枚の 画像（今の 進み具合） ─────
 function shareCanvas(){
