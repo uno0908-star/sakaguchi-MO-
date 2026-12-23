@@ -470,6 +470,8 @@ function shareCanvas(){
   // 時点＝いちばん 新しく 入った 行。写真から 入れた 時は 画面の 時刻（◯:◯◯時点）を 使う
   const last = list.filter(x=>x.ts).sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0).pop();
   const scr = last ? /(\d{1,2}:\d{2})時点/.exec(last.by) : null;
+  // 次の日 より あとに 入れ直した 数字（前日の 確定）は、時刻を 出さずに「1日の 結果」と 書く
+  const fin = !!last && last.ts.slice(0,10) > '2026-'+DAY.slice(0,2)+'-'+DAY.slice(2);
   const at = last ? (scr ? scr[1] : last.ts.slice(11,16)) : '';
   const g = {}; list.forEach(x=>{ (g[x.sc]=g[x.sc]||{name:x.sc,q:0,goal:0}); g[x.sc].q+=x.q; g[x.sc].goal+=x.goal; });
   const areas = Object.values(g).map(a=>Object.assign(a,{pc:a.goal?a.q/a.goal*100:0})).sort((a,b)=>b.pc-a.pc);
@@ -482,7 +484,7 @@ function shareCanvas(){
   const bar = (X,Y,w,h,p)=>{ rr(X,Y,w,h,h/2,'#e6ebf0'); if(p>0) rr(X,Y,Math.max(h,w*Math.min(100,p)/100),h,h/2,col(p)); };
   x.fillStyle='#0d3b2e'; x.fillRect(0,0,W,H);
   tx('🎄 クリスマス チキンラリー 🍗', W/2, 56, 46, '#fff', 'center');
-  tx(DAYS[i][1]+(at?'　'+at+' 時点':'')+'　からあげクン＋チキン', W/2, 112, 28, '#cfe8dc', 'center', false);
+  tx(DAYS[i][1]+(fin?'　1日の 結果（確定）':at?'　'+at+' 時点':'')+'　からあげクン＋チキン', W/2, 112, 28, '#cfe8dc', 'center', false);
   // 全店の 合計
   let y=150; rr(30,y,W-60,280,24,'#fff');
   tx('全店の 合計', 70, y+48, 32, '#333');
