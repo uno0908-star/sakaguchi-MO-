@@ -56,8 +56,9 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
 <body>
 <canvas id="fx"></canvas>
 <div id="shBox"><div class="in">
+  <div id="shHead" style="display:none;background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;font-weight:800;font-size:18px;line-height:1.5">✅ 数字を 入れました！<br><span style="color:#c62828">つぎは この 画像を LINEに 送って ください 👇</span><div class="small" style="font-weight:500">みんなが LINEで 今の 進み具合を 見ます。送るまでが 1回の 進捗です。</div></div>
+  <button class="btn" id="shSend" style="margin:0 0 10px;background:#06c755;font-size:20px">📤 LINEに 送る</button>
   <img id="shImg" alt="進み具合の 画像">
-  <button class="btn" id="shSend">📤 LINEなどに 送る</button>
   <a class="btn" id="shSave" download="chicken-rally.png" style="display:block;text-align:center;line-height:56px;text-decoration:none;background:#455a64">💾 画像を 保存する</a>
   <div class="small" id="shNote" style="color:#fff;margin-top:8px">送れない 時は、画像を 長おしして 保存 → LINEで 送って ください。</div>
   <button class="btn2" id="shClose" style="width:100%;margin-top:10px">とじる</button>
@@ -76,7 +77,7 @@ select,input{width:100%;min-height:52px;font-size:20px;border:2px solid #8a94a3;
 
   <div class="card">
     <b style="font-size:18px">📷 写真で 全店 まとめて 入れる</b>
-    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を えらぶと、AIが 店ごとの「当日 販売数・全日」を 読み取ります。スマホで 画面を とった 写真でも OK。2枚に 分かれて いる 時は、2枚 いっしょに えらんで ください。</div>
+    <div class="small">オーナーポータルの「個店別販売状況確認（店舗ランキング）」の 画面の 写真を えらぶと、AIが 店ごとの「当日 販売数・全日」を 読み取ります。スマホで 画面を とった 写真でも OK。2枚に 分かれて いる 時は、2枚 いっしょに えらんで ください。<br><b style="color:#c62828">① 写真を えらぶ → ② 数字を 送る → ③ 出てくる 画像を LINEに 送る（ここまで かならず）</b></div>
     <label class="btn" for="ph" style="display:block;text-align:center;line-height:56px;margin-top:8px;background:#0d3b2e">📷 写真を えらぶ</label>
     <input id="ph" type="file" accept="image/*" multiple style="display:none">
     <div class="msg" id="phMsg"></div>
@@ -217,6 +218,7 @@ async function save(){
     setRows(j.rows); $('qty').value=''; render();
     if(q>=goal){ m.className='msg good'; m.textContent='🎉 目標 クリア！ おめでとう ございます！（'+q+'／'+goal+' 個）'; if(before<goal) party(); }
     else { m.className='msg good'; m.textContent='送りました！ あと '+(goal-q)+' 個で 目標クリアです 💪'; }
+    m.textContent += '　→ 下の「📤 LINEに 送る 画像を 作る」を おして、LINEにも 送って ください。';
   }catch(e){ m.className='msg err'; m.textContent='送れません でした。もう一度 おして ください（'+(e.name==='AbortError'?'時間切れ':e.message)+'）'; }
   $('save').disabled = false;
 }
@@ -432,7 +434,8 @@ async function sendPhoto(){
     if(DAY!==sd){ DAY=sd; } PH=null;
     setRows(j.rows); render(); $('phBox').style.display='none'; $('ph').value='';
     const i=si, cl=items.filter(x=>x.qty>=STORES.find(s=>s[1]===x.store)[3][i]).length;
-    m.className='msg good'; m.textContent='✅ '+items.length+'店の 数字を 入れました！'+(cl?' 🎉 目標クリア '+cl+'店':'')+' 下の ランキングを 見て ください。'; if(cl) party();
+    m.className='msg good'; m.textContent='✅ '+items.length+'店の 数字を 入れました！'+(cl?' 🎉 目標クリア '+cl+'店':'')+' つぎは LINEに 送って ください。'; if(cl) party();
+    shareOpen(true);
   }catch(e){ m.className='msg err'; m.textContent='送れません でした。もう一度 おして ください（'+(e.name==='AbortError'?'時間切れ':e.message)+'）'; }
   $('phSend').disabled=false;
 }
@@ -441,9 +444,12 @@ $('phSend').onclick = sendPhoto; $('phCancel').onclick = ()=>{ $('phBox').style.
 // ───── LINEに 送る 1枚の 画像（今の 進み具合） ─────
 function shareCanvas(){
   const i = di(), F = "'Hiragino Sans','Yu Gothic','Meiryo',sans-serif";
-  const list = ACT.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?String(r.ts):'',pc:s[3][i]?q/s[3][i]*100:0}; });
+  const list = ACT.map(s=>{ const r=DATA[DAY+'|'+s[1]]; const q=r?Number(r.qty)||0:0; return {name:s[1],sc:s[2],goal:s[3][i],inTot:s[4],q:q,has:!!r,ts:r?String(r.ts):'',by:r?String(r.by||''):'',pc:s[3][i]?q/s[3][i]*100:0}; });
   const tot = list.filter(x=>x.inTot), now = tot.reduce((a,x)=>a+x.q,0), goal = tot.reduce((a,x)=>a+x.goal,0), pc = goal?now/goal*100:0;
-  const at = list.map(x=>x.ts).filter(Boolean).sort().pop() || '';
+  // 時点＝いちばん 新しく 入った 行。写真から 入れた 時は 画面の 時刻（◯:◯◯時点）を 使う
+  const last = list.filter(x=>x.ts).sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0).pop();
+  const scr = last ? /(\d{1,2}:\d{2})時点/.exec(last.by) : null;
+  const at = last ? (scr ? scr[1] : last.ts.slice(11,16)) : '';
   const g = {}; list.forEach(x=>{ (g[x.sc]=g[x.sc]||{name:x.sc,q:0,goal:0}); g[x.sc].q+=x.q; g[x.sc].goal+=x.goal; });
   const areas = Object.values(g).map(a=>Object.assign(a,{pc:a.goal?a.q/a.goal*100:0})).sort((a,b)=>b.pc-a.pc);
   list.sort((a,b)=>(b.has-a.has)||(b.pc-a.pc)||(b.q-a.q));
@@ -455,7 +461,7 @@ function shareCanvas(){
   const bar = (X,Y,w,h,p)=>{ rr(X,Y,w,h,h/2,'#e6ebf0'); if(p>0) rr(X,Y,Math.max(h,w*Math.min(100,p)/100),h,h/2,col(p)); };
   x.fillStyle='#0d3b2e'; x.fillRect(0,0,W,H);
   tx('🎄 クリスマス チキンラリー 🍗', W/2, 56, 46, '#fff', 'center');
-  tx(DAYS[i][1]+(at?'　'+at.slice(11,16)+' 時点':'')+'　からあげクン＋チキン', W/2, 112, 28, '#cfe8dc', 'center', false);
+  tx(DAYS[i][1]+(at?'　'+at+' 時点':'')+'　からあげクン＋チキン', W/2, 112, 28, '#cfe8dc', 'center', false);
   // 全店の 合計
   let y=150; rr(30,y,W-60,280,24,'#fff');
   tx('全店の 合計', 70, y+48, 32, '#333');
@@ -491,12 +497,15 @@ function shareCanvas(){
   return c;
 }
 let SHBLOB = null;
-async function shareOpen(){
+async function shareOpen(after){
+  after = after===true;
+  $('shHead').style.display = after ? 'block' : 'none';
+  $('shClose').textContent = after ? 'LINEに 送らずに とじる' : 'とじる';
   const c = shareCanvas(); SHBLOB = await new Promise(ok=>c.toBlob(ok,'image/png'));
   const u = URL.createObjectURL(SHBLOB); $('shImg').src = u; $('shSave').href = u;
   const f = new File([SHBLOB],'chicken-rally.png',{type:'image/png'});
   $('shSend').style.display = (navigator.canShare && navigator.canShare({files:[f]})) ? '' : 'none';
-  $('shBox').style.display = 'block';
+  $('shBox').style.display = 'block'; $('shBox').scrollTop = 0;
 }
 $('shMake').onclick = shareOpen;
 $('shClose').onclick = ()=>{ $('shBox').style.display='none'; };
