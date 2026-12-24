@@ -211,7 +211,7 @@ canvas#repcv{max-width:100%;border-radius:9px;border:1px solid var(--line);margi
      C 清掃           14項目 28点
    データは端末内(IndexedDB)に保存。オフラインでも動作する。
    ================================================================ */
-const APP_VER = '1.1.0';
+const APP_VER = '1.2.0';
 
 const STORES = [
   {id:1, name:'吹田垂水三丁目'},   {id:2, name:'江坂東'},
@@ -1092,10 +1092,11 @@ function renderReport(){
   }
   h+=`</div>
 
-    <div class="panel"><h3>③ レポート画像（1枚）</h3>
-      <button class="btn sub" id="btnPng">🖼 スコアカードを画像で書き出す</button>
-      <canvas id="repcv" style="display:none"></canvas>
-      <p class="mini">LINEに1枚貼るだけで点数と要改善点が伝わります。</p>
+    <div class="panel"><h3>③ レポート画像（1枚・写真つき）</h3>
+      <button class="btn sub" id="btnPng">🖼 レポート画像を作る（写真つき）</button>
+      <p class="mini">点数・要改善・写真が1枚にまとまります。作ったら下の緑のボタンでLINEに送れます。</p>
+      <button class="btn" id="btnSendRep" style="display:none;background:#06c755;border-color:#06c755;color:#fff">📤 LINEに送る／保存する</button>
+      <canvas id="repcv" style="display:none;max-width:100%;height:auto;margin-top:10px;border:1px solid #d5dde6;border-radius:8px"></canvas>
     </div>`;
   return h;
 }
@@ -1120,7 +1121,21 @@ async function bindReport(root){
   const sh=root.querySelector('#btnShare');
   if(sh) sh.onclick=sharePhotos;
   const pg=root.querySelector('#btnPng');
-  if(pg) pg.onclick=()=>drawReport(S.rec);
+  if(pg) pg.onclick=async()=>{
+    pg.disabled=true; toast('画像を作っています…',20000);
+    try{ await drawReport(S.rec); }
+    catch(e){ console.error(e); toast('画像を作れませんでした（'+(e.message||e)+'）',8000); }
+    pg.disabled=false;
+  };
+  const sd=root.querySelector('#btnSendRep');
+  if(sd) sd.onclick=async()=>{
+    const f=S.repFile; if(!f) return;
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{ await navigator.share({files:[f]}); return; }
+      catch(e){ if(e.name==='AbortError') return; }
+    }
+    dl(f,f.name); toast('画像を保存しました');
+  };
 }
 
 async function sharePhotos(){
@@ -1144,7 +1159,15 @@ async function sharePhotos(){
 }
 
 /* ── スコアカードPNG ─────────────────────────────── */
-function drawReport(rec){
+function loadPh(pid){
+  return new Promise(async res=>{
+    try{
+      const p=await idbGet('photos',pid); if(!p||!p.blob) return res(null);
+      const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=phUrl(pid,p.blob);
+    }catch(e){ res(null); }
+  });
+}
+async function drawReport(rec){
   const sc=calcScore(rec), ngs=ngItems(rec), fx=fixedItems(rec);
   const W=760, pad=30;
   const lines=[];
@@ -1154,14 +1177,31 @@ function drawReport(rec){
     if(it.type==='staff') lines.push({t:`・${r.v==='r50'?'半分以上':'半分未満'}の従業員しかできていない`});
     (r.failed||[]).forEach(i=>lines.push({t:'・'+it.cr[i]}));
     if(r.memo) lines.push({t:'→ '+r.memo,em:true});
+    if(r.photos&&r.photos.length) lines.push({ph:r.photos.slice()});
   });
+  // 要改善でない項目に付けた写真
+  const others=ITEMS.filter(it=>!ngs.includes(it)&&((rec.results[it.no]||{}).photos||[]).length);
+  if(others.length){
+    lines.push({t:''}); lines.push({t:'■ そのほかの写真',hd:true});
+    others.forEach(it=>{ lines.push({t:`【${it.no}】${it.name}`,sub:true}); lines.push({ph:rec.results[it.no].photos.slice()}); });
+  }
   if(fx.length){ lines.push({t:'',b:false}); lines.push({t:`✓ 前回から改善：${fx.map(i=>i.name).join('、')}`,ok:true}); }
 
   const wrap=[];
   const cv=document.getElementById('repcv'), g=cv.getContext('2d');
   g.font='15px sans-serif';
+  // 写真は2枚ずつならべる（多い時は3枚ずつ）
+  const nAll=lines.reduce((n,l)=>n+(l.ph?l.ph.length:0),0);
+  const COLS=nAll>24?3:2, GAP=10, CW=Math.floor((W-pad*2-GAP*(COLS-1))/COLS), CH=Math.round(CW*.75);
+  for(const l of lines.slice()){
+    if(!l.ph) continue;
+    const ims=(await Promise.all(l.ph.map(loadPh))).filter(Boolean);
+    const rows=[]; for(let i=0;i<ims.length;i+=COLS) rows.push({imgs:ims.slice(i,i+COLS)});
+    lines.splice(lines.indexOf(l),1,...rows);
+  }
+  const hOf=l=> l.imgs?CH+GAP : !l.t?12 : 24;
   lines.forEach(l=>{
-    if(!l.t){wrap.push(l);return;}
+    if(l.imgs||!l.t){wrap.push(l);return;}
     let cur='';
     for(const ch of l.t){
       if(g.measureText(cur+ch).width > W-pad*2-14){ wrap.push({...l,t:cur}); cur='　'+ch; }
@@ -1170,7 +1210,7 @@ function drawReport(rec){
     wrap.push({...l,t:cur});
   });
 
-  const headH=200, catH=CATS.length*30+16, bodyH=wrap.length*24+50;
+  const headH=200, catH=CATS.length*30+16, bodyH=wrap.reduce((s,l)=>s+hOf(l),0)+50;
   const H=headH+catH+bodyH+40;
   cv.width=W; cv.height=H;
   const x=g;
@@ -1213,17 +1253,34 @@ function drawReport(rec){
   x.fillText(ngs.length?`■ 要改善項目（${ngs.length}件）`:'■ 全項目クリア。この状態を維持してください。',pad,y);
   y+=26;
   wrap.forEach(l=>{
+    if(l.imgs){
+      const top=y-14;
+      l.imgs.forEach((im,i)=>{
+        const cx=pad+i*(CW+GAP);
+        x.fillStyle='#eef2f6'; x.fillRect(cx,top,CW,CH);
+        const sc2=Math.min(CW/im.naturalWidth,CH/im.naturalHeight);
+        const dw=im.naturalWidth*sc2, dh=im.naturalHeight*sc2;
+        try{ x.drawImage(im,cx+(CW-dw)/2,top+(CH-dh)/2,dw,dh); }catch(e){}
+      });
+      y+=CH+GAP; return;
+    }
     if(!l.t){y+=12;return;}
-    x.font=(l.b?'bold ':'')+'15px sans-serif';
-    x.fillStyle= l.ok?'#12a150' : l.b?'#e0344a' : l.em?'#00529a' : '#3c4b5a';
-    x.fillText(l.t,pad+(l.b?0:8),y);
+    const bold=l.b||l.hd||l.sub;
+    x.font=(bold?'bold ':'')+'15px sans-serif';
+    x.fillStyle= l.ok?'#12a150' : l.hd?'#00529a' : l.sub?'#16212c' : l.b?'#e0344a' : l.em?'#00529a' : '#3c4b5a';
+    x.fillText(l.t,pad+(bold?0:8),y);
     y+=24;
   });
   x.fillStyle='#8a97a4'; x.font='12px sans-serif';
   x.fillText('有限会社阪口商店　26年度 3つの徹底チェック出来栄え基準書に基づく',pad,H-16);
 
   cv.style.display='block';
-  cv.toBlob(b=>{ dl(b,`出来栄えチェック_${rec.storeName}_${rec.date}.png`); toast('画像を保存しました'); },'image/png');
+  const jpg=nAll>0;       // 写真つきはJPEG（PNGだと重くてLINEで送りにくい）
+  const b=await new Promise(r=>cv.toBlob(r,jpg?'image/jpeg':'image/png',.9));
+  if(!b) throw new Error('画像の変換に失敗');
+  S.repFile=new File([b],`出来栄えチェック_${rec.storeName}_${rec.date}.${jpg?'jpg':'png'}`,{type:b.type});
+  const sd=document.getElementById('btnSendRep'); if(sd) sd.style.display='';
+  toast(nAll?`画像ができました（写真${nAll}枚）。緑のボタンで送れます`:'画像ができました。緑のボタンで送れます',4000);
 }
 
 /* ================================================================
