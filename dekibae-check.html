@@ -211,7 +211,7 @@ canvas#repcv{max-width:100%;border-radius:9px;border:1px solid var(--line);margi
      C 清掃           14項目 28点
    データは端末内(IndexedDB)に保存。オフラインでも動作する。
    ================================================================ */
-const APP_VER = '1.2.0';
+const APP_VER = '1.3.0';
 
 const STORES = [
   {id:1, name:'吹田垂水三丁目'},   {id:2, name:'江坂東'},
@@ -1092,11 +1092,12 @@ function renderReport(){
   }
   h+=`</div>
 
-    <div class="panel"><h3>③ レポート画像（1枚・写真つき）</h3>
-      <button class="btn sub" id="btnPng">🖼 レポート画像を作る（写真つき）</button>
-      <p class="mini">点数・要改善・写真が1枚にまとまります。作ったら下の緑のボタンでLINEに送れます。</p>
-      <button class="btn" id="btnSendRep" style="display:none;background:#06c755;border-color:#06c755;color:#fff">📤 LINEに送る／保存する</button>
-      <canvas id="repcv" style="display:none;max-width:100%;height:auto;margin-top:10px;border:1px solid #d5dde6;border-radius:8px"></canvas>
+    <div class="panel"><h3>③ レポート（写真つき）</h3>
+      <button class="btn sub" id="btnPng">🖼 レポートを作る（写真つき）</button>
+      <p class="mini">1枚目＝点数とまとめ。2枚目から＝要改善の項目ごとに、コメントと大きい写真。</p>
+      <button class="btn" id="btnSendRep" style="display:none;background:#06c755;border-color:#06c755;color:#fff">📤 画像でLINEに送る</button>
+      <button class="btn sub" id="btnSendPdf" style="display:none">📄 PDFで送る／保存する（印刷用）</button>
+      <div id="repPages"></div>
     </div>`;
   return h;
 }
@@ -1123,19 +1124,23 @@ async function bindReport(root){
   const pg=root.querySelector('#btnPng');
   if(pg) pg.onclick=async()=>{
     pg.disabled=true; toast('画像を作っています…',20000);
-    try{ await drawReport(S.rec); }
+    try{ await makeReport(S.rec); }
     catch(e){ console.error(e); toast('画像を作れませんでした（'+(e.message||e)+'）',8000); }
     pg.disabled=false;
   };
-  const sd=root.querySelector('#btnSendRep');
-  if(sd) sd.onclick=async()=>{
-    const f=S.repFile; if(!f) return;
-    if(navigator.canShare&&navigator.canShare({files:[f]})){
-      try{ await navigator.share({files:[f]}); return; }
+  const send=async(files,title)=>{
+    if(!files||!files.length) return;
+    if(navigator.canShare&&navigator.canShare({files})){
+      try{ await navigator.share({files}); return; }
       catch(e){ if(e.name==='AbortError') return; }
     }
-    dl(f,f.name); toast('画像を保存しました');
+    files.forEach((f,i)=>setTimeout(()=>dl(f,f.name),i*350));
+    toast(title+'を保存しました');
   };
+  const sd=root.querySelector('#btnSendRep');
+  if(sd) sd.onclick=()=>send(S.repFiles,'画像');
+  const sp=root.querySelector('#btnSendPdf');
+  if(sp) sp.onclick=()=>send(S.repPdf?[S.repPdf]:[],'PDF');
 }
 
 async function sharePhotos(){
@@ -1158,7 +1163,24 @@ async function sharePhotos(){
   toast(files.length+'枚を保存しました');
 }
 
-/* ── スコアカードPNG ─────────────────────────────── */
+/* ── レポート（A4たて・何ページでも）─────────────────
+   1ページ目＝点数とまとめ／2ページ目から＝項目ごとにコメントと写真
+   同じページ画像をLINE用（JPEG）とPDFの両方に使う            */
+const RP={W:1080,H:1528,P:48};
+const rpF=(px,b)=>(b?'bold ':'')+px+'px sans-serif';
+function rpWrap(g,font,t,maxW){
+  g.font=font; const out=[]; let cur='';
+  for(const ch of String(t)){
+    if(ch==='\n'){out.push(cur);cur='';continue;}
+    if(cur&&g.measureText(cur+ch).width>maxW){out.push(cur);cur=ch;} else cur+=ch;
+  }
+  if(cur||!out.length) out.push(cur);
+  return out;
+}
+function rpFit(g,t,px,bold,maxW){            // 入りきらない時だけ字を小さくする
+  while(px>18){ g.font=rpF(px,bold); if(g.measureText(t).width<=maxW) break; px-=2; }
+  return px;
+}
 function loadPh(pid){
   return new Promise(async res=>{
     try{
@@ -1167,120 +1189,206 @@ function loadPh(pid){
     }catch(e){ res(null); }
   });
 }
-async function drawReport(rec){
+function rpPhotoRows(imgs,CW){
+  const G=16, rows=[];
+  if(imgs.length===1){
+    const im=imgs[0], ch=Math.min(560,Math.round(CW*im.naturalHeight/im.naturalWidth));
+    rows.push({imgs,cw:CW,ch});
+  }else{
+    // 2枚ずつ。奇数の時は最後の3枚を1行にして、1枚だけ次のページに行かないようにする
+    const cw=(CW-G)/2, ch=Math.round(cw*.75), odd=imgs.length%2===1, n2=odd?imgs.length-3:imgs.length;
+    for(let i=0;i<n2;i+=2) rows.push({imgs:imgs.slice(i,i+2),cw,ch});
+    if(odd){ const c3=(CW-G*2)/3; rows.push({imgs:imgs.slice(n2),cw:c3,ch:Math.round(c3*.75)}); }
+  }
+  return rows.map(r=>({h:r.ch+G, draw(x,y){
+    r.imgs.forEach((im,i)=>{
+      const cx=RP.P+i*(r.cw+G);
+      x.fillStyle='#eef2f6'; x.fillRect(cx,y,r.cw,r.ch);
+      const k=Math.min(r.cw/im.naturalWidth,r.ch/im.naturalHeight), dw=im.naturalWidth*k, dh=im.naturalHeight*k;
+      try{ x.drawImage(im,cx+(r.cw-dw)/2,y+(r.ch-dh)/2,dw,dh); }catch(e){}
+    });
+  }}));
+}
+async function buildReportBlocks(rec){
   const sc=calcScore(rec), ngs=ngItems(rec), fx=fixedItems(rec);
-  const W=760, pad=30;
-  const lines=[];
+  const {W,P}=RP, CW=W-P*2, LH=44;
+  const g=document.createElement('canvas').getContext('2d');
+  const B=[];
+  const others=ITEMS.filter(it=>!ngs.includes(it)&&((rec.results[it.no]||{}).photos||[]).length);
+
+  /* 1ページ目：ヘッダー */
+  B.push({h:330,draw(x,y){
+    const grd=x.createLinearGradient(0,0,W,300); grd.addColorStop(0,'#0068b7'); grd.addColorStop(1,'#00529a');
+    x.fillStyle=grd; x.fillRect(0,0,W,300);
+    x.fillStyle='#fff'; x.textAlign='left';
+    x.font=rpF(28,true); x.fillText('3つの徹底チェック / 出来栄え基準',P,62);
+    const nm=rec.storeName+'店';
+    x.font=rpF(rpFit(x,nm,54,true,560),true); x.fillText(nm,P,136);
+    x.font=rpF(26); x.fillText(`${rec.date}（${wd(rec.date)}）${rec.time?' '+rec.time:''}`,P,184);
+    x.fillText(`実施者：${rec.inspector||'—'}`,P,222);
+    x.textAlign='right';
+    x.font=rpF(130,true); x.fillText(String(sc.got),W-P-150,178);
+    x.font=rpF(34,true); x.fillText(`/ ${sc.denAll}点`,W-P,178);
+    x.textAlign='left';
+    x.fillStyle='rgba(255,255,255,.28)'; x.fillRect(P,246,CW,20);
+    x.fillStyle='#ffdf5e'; x.fillRect(P,246,CW*(sc.denAll?sc.got/sc.denAll:0),20);
+  }});
+  /* カテゴリ別 */
+  B.push({h:CATS.length*62+34,draw(x,y){
+    let yy=y+38;
+    CATS.forEach(c=>{
+      const cs=catScore(rec,c.key), ratio=cs.full?cs.got/cs.full:0;
+      x.fillStyle='#16212c'; x.font=rpF(30,true); x.textAlign='left'; x.fillText(c.full,P,yy);
+      x.fillStyle='#e6ecf3'; x.fillRect(P+330,yy-22,460,24);
+      x.fillStyle= ratio===1?'#12a150' : ratio>=.8?'#e8871a' : '#e0344a';
+      x.fillRect(P+330,yy-22,460*ratio,24);
+      x.fillStyle='#16212c'; x.textAlign='right'; x.fillText(`${cs.got}/${cs.full}点`,W-P,yy); x.textAlign='left';
+      yy+=62;
+    });
+  }});
+  /* 要改善のまとめ（名前と点だけ） */
+  B.push({h:70,draw(x,y){
+    x.fillStyle='#00529a'; x.font=rpF(34,true);
+    x.fillText(ngs.length?`■ 要改善（${ngs.length}件）`:'■ 全項目クリア。この状態を維持してください。',P,y+44);
+  }});
   ngs.forEach(it=>{
     const r=rec.results[it.no];
-    lines.push({t:`【${it.no}】${it.name}　${itemScore(it,r)}/${it.pt}点`,b:true});
-    if(it.type==='staff') lines.push({t:`・${r.v==='r50'?'半分以上':'半分未満'}の従業員しかできていない`});
-    (r.failed||[]).forEach(i=>lines.push({t:'・'+it.cr[i]}));
-    if(r.memo) lines.push({t:'→ '+r.memo,em:true});
-    if(r.photos&&r.photos.length) lines.push({ph:r.photos.slice()});
+    const ls=rpWrap(g,rpF(30,true),`【${it.no}】${it.name}`,CW-190);
+    B.push({h:ls.length*LH+10,draw(x,y){
+      x.fillStyle='#e0344a'; x.font=rpF(30,true);
+      ls.forEach((l,i)=>x.fillText(l,P,y+32+i*LH));
+      x.textAlign='right'; x.fillText(`${itemScore(it,r)}/${it.pt}点`,W-P,y+32); x.textAlign='left';
+      x.fillStyle='#e6ecf3'; x.fillRect(P,y+ls.length*LH+2,CW,2);
+    }});
   });
-  // 要改善でない項目に付けた写真
-  const others=ITEMS.filter(it=>!ngs.includes(it)&&((rec.results[it.no]||{}).photos||[]).length);
+  if(fx.length){
+    const ls=rpWrap(g,rpF(28,true),`✓ 前回から改善：${fx.map(i=>i.name).join('、')}`,CW);
+    B.push({h:ls.length*40+30,draw(x,y){ x.fillStyle='#12a150'; x.font=rpF(28,true); ls.forEach((l,i)=>x.fillText(l,P,y+50+i*40)); }});
+  }
+  if(ngs.length||others.length){
+    B.push({h:70,draw(x,y){ x.fillStyle='#5b6876'; x.font=rpF(26); x.fillText('▶ くわしい内容と写真は、次のページから',P,y+52); }});
+  }
+  B.push({brk:true});
+
+  /* 2ページ目から：項目ごと */
+  let nPh=0;
+  const itemBlocks=async(it,isNg)=>{
+    const r=rec.results[it.no]||{};
+    const imgs=(await Promise.all((r.photos||[]).map(loadPh))).filter(Boolean); nPh+=imgs.length;
+    const col=isNg?'#e0344a':'#5b6876';
+    const hl=rpWrap(g,rpF(32,true),`【${it.no}】${it.name}`,CW-48-(isNg?150:0));
+    const headH=Math.max(72,hl.length*LH+28);
+    const crit=[];
+    if(isNg){
+      if(it.type==='staff') crit.push(...rpWrap(g,rpF(30),`・${r.v==='r50'?'半分以上':'半分未満'}の従業員しかできていない`,CW-20));
+      (r.failed||[]).forEach(i=>rpWrap(g,rpF(30),it.cr[i],CW-50).forEach((l,k)=>crit.push((k?'　':'・')+l)));
+    }
+    const memo=r.memo?rpWrap(g,rpF(30,true),'コメント：'+r.memo,CW-56):[];
+    const memoH=memo.length?memo.length*LH+30:0;
+    const rows=rpPhotoRows(imgs,CW);
+    const first=rows.shift();
+    const textH=headH+14+crit.length*LH+(crit.length?10:0)+(memoH?memoH+16:0);
+    B.push({h:textH+(first?first.h:0),draw(x,y){
+      x.fillStyle=col; x.fillRect(P,y,CW,headH);
+      x.fillStyle='#fff'; x.font=rpF(32,true);
+      hl.forEach((l,i)=>x.fillText(l,P+24,y+(headH-hl.length*LH)/2+33+i*LH));
+      if(isNg){ x.textAlign='right'; x.fillText(`${itemScore(it,r)}/${it.pt}点`,P+CW-24,y+(headH-LH)/2+33); x.textAlign='left'; }
+      let yy=y+headH+14;
+      x.fillStyle='#16212c'; x.font=rpF(30);
+      crit.forEach(l=>{ x.fillText(l,P+8,yy+32); yy+=LH; });
+      if(crit.length) yy+=10;
+      if(memoH){
+        x.fillStyle='#eaf3fb'; x.fillRect(P,yy,CW,memoH);
+        x.fillStyle='#0068b7'; x.fillRect(P,yy,8,memoH);
+        x.fillStyle='#00529a'; x.font=rpF(30,true);
+        memo.forEach((l,i)=>x.fillText(l,P+28,yy+15+32+i*LH));
+        yy+=memoH+16;
+      }
+      if(first) first.draw(x,yy);
+    }});
+    rows.forEach(rw=>B.push({...rw,cont:`【${it.no}】${it.name}（つづき）`,col}));
+    B.push({h:30,spacer:true});
+  };
+  for(const it of ngs) await itemBlocks(it,true);
   if(others.length){
-    lines.push({t:''}); lines.push({t:'■ そのほかの写真',hd:true});
-    others.forEach(it=>{ lines.push({t:`【${it.no}】${it.name}`,sub:true}); lines.push({ph:rec.results[it.no].photos.slice()}); });
+    B.push({h:74,draw(x,y){ x.fillStyle='#00529a'; x.font=rpF(34,true); x.fillText('■ そのほかの写真',P,y+46); }});
+    for(const it of others) await itemBlocks(it,false);
   }
-  if(fx.length){ lines.push({t:'',b:false}); lines.push({t:`✓ 前回から改善：${fx.map(i=>i.name).join('、')}`,ok:true}); }
-
-  const wrap=[];
-  const cv=document.getElementById('repcv'), g=cv.getContext('2d');
-  g.font='15px sans-serif';
-  // 写真は2枚ずつならべる（多い時は3枚ずつ）
-  const nAll=lines.reduce((n,l)=>n+(l.ph?l.ph.length:0),0);
-  const COLS=nAll>24?3:2, GAP=10, CW=Math.floor((W-pad*2-GAP*(COLS-1))/COLS), CH=Math.round(CW*.75);
-  for(const l of lines.slice()){
-    if(!l.ph) continue;
-    const ims=(await Promise.all(l.ph.map(loadPh))).filter(Boolean);
-    const rows=[]; for(let i=0;i<ims.length;i+=COLS) rows.push({imgs:ims.slice(i,i+COLS)});
-    lines.splice(lines.indexOf(l),1,...rows);
+  return {blocks:B,nPh};
+}
+function rpPaginate(blocks){
+  const {H,P,W}=RP, bottom=H-74, top=124;
+  const pages=[[]]; let cur=pages[0], y=0;
+  const np=()=>{ cur=[]; pages.push(cur); y=top; };
+  for(const b of blocks){
+    if(b.brk){ if(cur.length) np(); continue; }
+    if(b.spacer&&!cur.length) continue;
+    if(y+b.h>bottom&&cur.length) np();
+    if(b.cont&&!cur.length){
+      const t=b.cont, col=b.col;
+      cur.push({y,b:{h:56,draw(x,yy){ x.fillStyle=col; x.font=rpF(28,true); x.fillText(t,P,yy+34); }}}); y+=56;
+    }
+    cur.push({b,y}); y+=b.h;
   }
-  const hOf=l=> l.imgs?CH+GAP : !l.t?12 : 24;
-  lines.forEach(l=>{
-    if(l.imgs||!l.t){wrap.push(l);return;}
-    let cur='';
-    for(const ch of l.t){
-      if(g.measureText(cur+ch).width > W-pad*2-14){ wrap.push({...l,t:cur}); cur='　'+ch; }
-      else cur+=ch;
+  return pages.filter(pg=>pg.some(e=>!e.b.spacer));
+}
+async function makeReport(rec){
+  const {W,H,P}=RP;
+  const {blocks,nPh}=await buildReportBlocks(rec);
+  const pages=rpPaginate(blocks);
+  const files=[], jpgs=[];
+  const base=`出来栄えチェック_${rec.storeName}_${rec.date}`;
+  for(let i=0;i<pages.length;i++){
+    const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const x=cv.getContext('2d');
+    x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.textBaseline='alphabetic';
+    if(i>0){
+      x.fillStyle='#00529a'; x.fillRect(0,0,W,92);
+      x.fillStyle='#fff'; x.font=rpF(30,true); x.fillText(`${rec.storeName}店　${rec.date}（${wd(rec.date)}）`,P,58);
+      x.textAlign='right'; x.font=rpF(26); x.fillText('3つの徹底チェック',W-P,58); x.textAlign='left';
     }
-    wrap.push({...l,t:cur});
+    pages[i].forEach(e=>{ if(e.b.draw) e.b.draw(x,e.y); });
+    x.fillStyle='#8a97a4'; x.font=rpF(20); x.textAlign='left';
+    x.fillText('有限会社阪口商店　26年度 3つの徹底チェック出来栄え基準書に基づく',P,H-28);
+    x.textAlign='right'; x.font=rpF(24,true); x.fillText(`${i+1} / ${pages.length}`,W-P,H-28); x.textAlign='left';
+    const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.88));
+    freeCv(cv);
+    if(!b) throw new Error('画像の変換に失敗');
+    files.push(new File([b],`${base}_${i+1}.jpg`,{type:'image/jpeg'}));
+    jpgs.push(new Uint8Array(await blobToBuf(b)));
+  }
+  S.repFiles=files;
+  S.repPdf=new File([jpgsToPdf(jpgs,W,H)],base+'.pdf',{type:'application/pdf'});
+  // 画面に見本を出す
+  (S.repUrls||[]).forEach(u=>URL.revokeObjectURL(u));
+  S.repUrls=files.map(f=>URL.createObjectURL(f));
+  const box=document.getElementById('repPages');
+  if(box) box.innerHTML=S.repUrls.map((u,i)=>`<img src="${u}" alt="${i+1}ページ目" style="display:block;width:100%;height:auto;margin-top:10px;border:1px solid #d5dde6;border-radius:8px">`).join('');
+  const sd=document.getElementById('btnSendRep'); if(sd){ sd.style.display=''; sd.textContent=`📤 画像でLINEに送る（${files.length}枚）`; }
+  const sp=document.getElementById('btnSendPdf'); if(sp) sp.style.display='';
+  toast(`レポートができました（${files.length}ページ・写真${nPh}枚）`,4000);
+}
+/* JPEGをそのままA4のPDFにする（外部ライブラリなし） */
+function jpgsToPdf(jpgs,w,h){
+  const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
+  const put=d=>{ const u=typeof d==='string'?enc.encode(d):d; parts.push(u); len+=u.length; };
+  const obj=(n,body)=>{ offs[n]=len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+  const n=jpgs.length, PW=595.28, PH=841.89;
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1,()=>put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>put(`<< /Type /Pages /Count ${n} /Kids [${jpgs.map((_,i)=>(3+i*3)+' 0 R').join(' ')}] >>`));
+  jpgs.forEach((j,i)=>{
+    const pg=3+i*3, ct=pg+1, im=pg+2;
+    const c=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+    obj(pg,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+    obj(ct,()=>put(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`));
+    obj(im,()=>{ put(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`); put(j); put('\nendstream'); });
   });
-
-  const headH=200, catH=CATS.length*30+16, bodyH=wrap.reduce((s,l)=>s+hOf(l),0)+50;
-  const H=headH+catH+bodyH+40;
-  cv.width=W; cv.height=H;
-  const x=g;
-  x.fillStyle='#fff'; x.fillRect(0,0,W,H);
-  // ヘッダー
-  const grd=x.createLinearGradient(0,0,W,headH); grd.addColorStop(0,'#0068b7'); grd.addColorStop(1,'#00529a');
-  x.fillStyle=grd; x.fillRect(0,0,W,headH);
-  x.fillStyle='#fff';
-  x.font='bold 20px sans-serif'; x.fillText('3つの徹底チェック / 出来栄え基準',pad,44);
-  x.font='bold 30px sans-serif'; x.fillText(rec.storeName+'店',pad,88);
-  x.font='15px sans-serif';
-  x.fillText(`${rec.date}（${wd(rec.date)}）${rec.time?' '+rec.time:''}　実施者：${rec.inspector||'—'}`,pad,116);
-  x.font='bold 62px sans-serif'; x.textAlign='right';
-  x.fillText(String(sc.got),W-pad-92,110);
-  x.font='bold 22px sans-serif'; x.fillText(`/ ${sc.denAll}点`,W-pad,110);
-  x.textAlign='left';
-  // 全体バー
-  x.fillStyle='rgba(255,255,255,.28)'; x.fillRect(pad,144,W-pad*2,16);
-  x.fillStyle='#ffdf5e'; x.fillRect(pad,144,(W-pad*2)*(sc.denAll?sc.got/sc.denAll:0),16);
-  x.fillStyle='#fff'; x.font='13px sans-serif';
-  x.fillText(`入力 ${sc.done}/${ITEMS.length}項目　要改善 ${ngs.length}件`,pad,180);
-
-  // カテゴリ別
-  let y=headH+30;
-  CATS.forEach(c=>{
-    const cs=catScore(rec,c.key), ratio=cs.full?cs.got/cs.full:0;
-    x.fillStyle='#16212c'; x.font='bold 15px sans-serif';
-    x.fillText(c.full,pad,y);
-    x.fillStyle='#e6ecf3'; x.fillRect(pad+180,y-13,340,16);
-    x.fillStyle= ratio===1?'#12a150' : ratio>=.8?'#e8871a' : '#e0344a';
-    x.fillRect(pad+180,y-13,340*ratio,16);
-    x.fillStyle='#16212c'; x.font='bold 15px sans-serif'; x.textAlign='right';
-    x.fillText(`${cs.got}/${cs.full}`,W-pad,y); x.textAlign='left';
-    y+=30;
-  });
-
-  // 要改善
-  y+=22;
-  x.fillStyle='#00529a'; x.font='bold 16px sans-serif';
-  x.fillText(ngs.length?`■ 要改善項目（${ngs.length}件）`:'■ 全項目クリア。この状態を維持してください。',pad,y);
-  y+=26;
-  wrap.forEach(l=>{
-    if(l.imgs){
-      const top=y-14;
-      l.imgs.forEach((im,i)=>{
-        const cx=pad+i*(CW+GAP);
-        x.fillStyle='#eef2f6'; x.fillRect(cx,top,CW,CH);
-        const sc2=Math.min(CW/im.naturalWidth,CH/im.naturalHeight);
-        const dw=im.naturalWidth*sc2, dh=im.naturalHeight*sc2;
-        try{ x.drawImage(im,cx+(CW-dw)/2,top+(CH-dh)/2,dw,dh); }catch(e){}
-      });
-      y+=CH+GAP; return;
-    }
-    if(!l.t){y+=12;return;}
-    const bold=l.b||l.hd||l.sub;
-    x.font=(bold?'bold ':'')+'15px sans-serif';
-    x.fillStyle= l.ok?'#12a150' : l.hd?'#00529a' : l.sub?'#16212c' : l.b?'#e0344a' : l.em?'#00529a' : '#3c4b5a';
-    x.fillText(l.t,pad+(bold?0:8),y);
-    y+=24;
-  });
-  x.fillStyle='#8a97a4'; x.font='12px sans-serif';
-  x.fillText('有限会社阪口商店　26年度 3つの徹底チェック出来栄え基準書に基づく',pad,H-16);
-
-  cv.style.display='block';
-  const jpg=nAll>0;       // 写真つきはJPEG（PNGだと重くてLINEで送りにくい）
-  const b=await new Promise(r=>cv.toBlob(r,jpg?'image/jpeg':'image/png',.9));
-  if(!b) throw new Error('画像の変換に失敗');
-  S.repFile=new File([b],`出来栄えチェック_${rec.storeName}_${rec.date}.${jpg?'jpg':'png'}`,{type:b.type});
-  const sd=document.getElementById('btnSendRep'); if(sd) sd.style.display='';
-  toast(nAll?`画像ができました（写真${nAll}枚）。緑のボタンで送れます`:'画像ができました。緑のボタンで送れます',4000);
+  const total=2+n*3, xref=len;
+  put(`xref\n0 ${total+1}\n0000000000 65535 f \n`);
+  for(let k=1;k<=total;k++) put(String(offs[k]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<< /Size ${total+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
 }
 
 /* ================================================================
