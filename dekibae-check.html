@@ -211,7 +211,7 @@ canvas#repcv{max-width:100%;border-radius:9px;border:1px solid var(--line);margi
      C 清掃           14項目 28点
    データは端末内(IndexedDB)に保存。オフラインでも動作する。
    ================================================================ */
-const APP_VER = '1.0.0';
+const APP_VER = '1.1.0';
 
 const STORES = [
   {id:1, name:'吹田垂水三丁目'},   {id:2, name:'江坂東'},
@@ -548,15 +548,50 @@ function openDB(){
       if(!db.objectStoreNames.contains('checks')) db.createObjectStore('checks',{keyPath:'id'});
       if(!db.objectStoreNames.contains('photos')) db.createObjectStore('photos',{keyPath:'pid'});
     };
-    r.onsuccess=e=>{DB=e.target.result;res(DB);};
+    r.onsuccess=e=>{DB=e.target.result;DB.onclose=()=>{DB=null;};DB.onversionchange=()=>{try{DB.close();}catch(_){}DB=null;};res(DB);};
     r.onerror=e=>rej(e.target.error);
   });
 }
 function tx(store,mode){return DB.transaction(store,mode).objectStore(store);}
-function idbPut(store,val){return new Promise((res,rej)=>{const q=tx(store,'readwrite').put(val);q.onsuccess=()=>res(val);q.onerror=()=>rej(q.error);});}
-function idbGet(store,key){return new Promise((res,rej)=>{const q=tx(store,'readonly').get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error);});}
-function idbAll(store){return new Promise((res,rej)=>{const q=tx(store,'readonly').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});}
-function idbDel(store,key){return new Promise((res,rej)=>{const q=tx(store,'readwrite').delete(key);q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}
+/* iPhoneはカメラから戻った時などにDBの接続が切れることがある → つなぎ直して1回だけやり直す */
+async function idbRetry(fn){
+  try{ if(!DB) await openDB(); return await fn(); }
+  catch(e){
+    try{ if(DB) DB.close(); }catch(_){}
+    DB=null; await openDB();
+    return await fn();
+  }
+}
+function fixPhoto(p){
+  if(p && !p.blob && p.buf) p.blob=new Blob([p.buf],{type:p.type||'image/jpeg'});
+  return p;
+}
+function idbPut(store,val){return idbRetry(()=>new Promise((res,rej)=>{
+  let t;
+  try{ t=DB.transaction(store,'readwrite'); t.objectStore(store).put(val); }catch(e){ return rej(e); }
+  t.oncomplete=()=>res(val);
+  t.onerror=()=>rej(t.error||new Error('保存エラー'));
+  t.onabort=()=>rej(t.error||new Error('保存が中断されました'));
+}));}
+function idbGet(store,key){return idbRetry(()=>new Promise((res,rej)=>{const q=tx(store,'readonly').get(key);q.onsuccess=()=>res(fixPhoto(q.result||null));q.onerror=()=>rej(q.error);}));}
+function idbAll(store){return idbRetry(()=>new Promise((res,rej)=>{const q=tx(store,'readonly').getAll();q.onsuccess=()=>res((q.result||[]).map(fixPhoto));q.onerror=()=>rej(q.error);}));}
+function idbDel(store,key){return idbRetry(()=>new Promise((res,rej)=>{
+  let t;
+  try{ t=DB.transaction(store,'readwrite'); t.objectStore(store).delete(key); }catch(e){ return rej(e); }
+  t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('中断'));
+}));}
+function blobToBuf(b){
+  if(b.arrayBuffer) return b.arrayBuffer();
+  return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsArrayBuffer(b);});
+}
+/* 写真の保存：Blobのまま入らない端末（iPhoneの一部）は中身だけ（ArrayBuffer）で入れ直す */
+async function putPhoto(p){
+  try{ await idbPut('photos',p); }
+  catch(e){
+    const buf=await blobToBuf(p.blob);
+    await idbPut('photos',{pid:p.pid,w:p.w,h:p.h,th:p.th||'',type:'image/jpeg',buf});
+  }
+}
 
 /* ================================================================
    状態
@@ -764,25 +799,43 @@ function bindCheck(root){
    写真（項目別・複数枚）
    撮影した写真は長辺1280pxのJPEGに圧縮してIndexedDBへ保存する
    ================================================================ */
-function compress(file,max,q){
+function loadImg(file){
   return new Promise((res,rej)=>{
-    const fr=new FileReader();
-    fr.onload=()=>{
-      const img=new Image();
-      img.onload=()=>{
-        let{width:w,height:h}=img;
-        const sc=Math.min(1,max/Math.max(w,h));
-        w=Math.round(w*sc); h=Math.round(h*sc);
-        const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
-        cv.getContext('2d').drawImage(img,0,0,w,h);
-        cv.toBlob(b=>b?res({blob:b,w,h}):rej(new Error('画像変換に失敗')),'image/jpeg',q);
-      };
-      img.onerror=()=>rej(new Error('画像を読み込めません'));
-      img.src=fr.result;
-    };
-    fr.onerror=()=>rej(new Error('ファイルを読み込めません'));
-    fr.readAsDataURL(file);
+    const u=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(u);res(img);};
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('この写真は読み込めません'));};
+    img.src=u;
   });
+}
+function cvBlob(cv,q){
+  return new Promise((res,rej)=>{
+    try{
+      cv.toBlob(b=>{
+        if(b&&b.size>0) return res(b);
+        try{ res(dataUrlToBlob(cv.toDataURL('image/jpeg',q))); }catch(e){ rej(new Error('画像の変換に失敗')); }
+      },'image/jpeg',q);
+    }catch(e){ rej(new Error('画像の変換に失敗')); }
+  });
+}
+function freeCv(cv){ try{cv.width=0;cv.height=0;}catch(_){} }   // iPhoneはキャンバスのメモリに上限がある
+async function compress(file,max,q){
+  const img=await loadImg(file);
+  const W=img.naturalWidth||img.width, H=img.naturalHeight||img.height;
+  if(!W||!H) throw new Error('この写真は読み込めません');
+  const sc=Math.min(1,max/Math.max(W,H));
+  const w=Math.round(W*sc), h=Math.round(H*sc);
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  let blob, th='';
+  try{
+    cv.getContext('2d').drawImage(img,0,0,w,h);
+    blob=await cvBlob(cv,q);
+    const ts=Math.min(1,240/Math.max(w,h));
+    const tc=document.createElement('canvas'); tc.width=Math.max(1,Math.round(w*ts)); tc.height=Math.max(1,Math.round(h*ts));
+    try{ tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height); th=tc.toDataURL('image/jpeg',.6); }catch(_){ th=''; }
+    freeCv(tc);
+  }finally{ freeCv(cv); img.src=''; }
+  if(blob.size<200) throw new Error('画像の変換に失敗');
+  return {blob,w,h,th};
 }
 function phUrl(pid,blob){
   if(!S.urls[pid]) S.urls[pid]=URL.createObjectURL(blob);
@@ -794,7 +847,7 @@ async function renderPhotos(box,no){
   for(const pid of r.photos){
     const p=await idbGet('photos',pid);
     const d=document.createElement('div'); d.className='ph';
-    if(p){ const im=new Image(); im.src=phUrl(pid,p.blob); im.loading='lazy'; d.appendChild(im); }
+    if(p){ const im=new Image(); im.loading='lazy'; im.decoding='async'; im.src=p.th||phUrl(pid,p.blob); d.appendChild(im); }
     const x=document.createElement('button'); x.textContent='✕';
     x.onclick=async()=>{
       r.photos=r.photos.filter(v=>v!==pid);
@@ -805,22 +858,33 @@ async function renderPhotos(box,no){
   const add=document.createElement('button'); add.className='addph';
   add.innerHTML='<span>📷</span>写真を追加';
   add.onclick=()=>{
+    // iPhoneは画面に付いていない input だと、えらんだ写真が届かないことがある → 画面に付けて使う
+    const old=document.getElementById('phInput'); if(old) old.remove();
     const inp=document.createElement('input');
-    inp.type='file'; inp.accept='image/*'; inp.multiple=true;
+    inp.id='phInput'; inp.type='file'; inp.accept='image/*'; inp.multiple=true;
+    inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(inp);
     inp.onchange=async()=>{
       const files=[...inp.files];
-      if(!files.length) return;
-      toast('写真を保存中…',6000);
+      if(!files.length){ inp.remove(); return; }
+      toast('写真を保存中…',20000);
+      let ok=0, why='';
       for(const f of files){
         try{
-          const{blob,w,h}=await compress(f,1280,.72);
+          let c;
+          try{ c=await compress(f,1280,.72); }
+          catch(e1){ c=await compress(f,800,.7); }      // メモリが足りない時は小さくしてもう1回
           const pid='P'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-          await idbPut('photos',{pid,blob,w,h});
-          r.photos.push(pid);
-        }catch(e){ toast('保存できない写真がありました'); }
+          await putPhoto({pid,blob:c.blob,w:c.w,h:c.h,th:c.th});
+          r.photos.push(pid); ok++;
+          await save();                                  // 1枚ごとに記録（途中で止まっても残る）
+        }catch(e){ why=(e&&(e.message||e.name))||'原因不明'; console.error('photo',e); }
       }
-      await save(); renderPhotos(box,no); render();
-      toast(files.length+'枚追加しました');
+      inp.remove();
+      renderPhotos(box,no); render();
+      const ng=files.length-ok;
+      if(!ng) toast(ok+'枚追加しました');
+      else toast((ok?ok+'枚追加・':'')+ng+'枚は保存できませんでした（'+why+'）。もう1回ためしてください',9000);
     };
     inp.click();
   };
@@ -895,7 +959,8 @@ async function backup(){
   const photos=await idbAll('photos');
   const ph=[];
   for(const p of photos){
-    ph.push({pid:p.pid,w:p.w,h:p.h,data:await blobToDataUrl(p.blob)});
+    if(!p.blob) continue;
+    ph.push({pid:p.pid,w:p.w,h:p.h,th:p.th||'',data:await blobToDataUrl(p.blob)});
   }
   const json=JSON.stringify({app:'dekibae',ver:APP_VER,exportedAt:new Date().toISOString(),checks,photos:ph});
   dl(new Blob([json],{type:'application/json'}),`出来栄えチェック_backup_${S.date}.json`);
@@ -910,7 +975,7 @@ function restore(){
       if(o.app!=='dekibae') throw new Error('このアプリのバックアップではありません');
       if(!confirm(`検査${(o.checks||[]).length}件・写真${(o.photos||[]).length}枚を読み込みます。\n同じ店舗・同じ日付の記録は上書きされます。よろしいですか？`)) return;
       for(const c of (o.checks||[])) await idbPut('checks',c);
-      for(const p of (o.photos||[])) await idbPut('photos',{pid:p.pid,w:p.w,h:p.h,blob:dataUrlToBlob(p.data)});
+      for(const p of (o.photos||[])) await putPhoto({pid:p.pid,w:p.w,h:p.h,th:p.th||'',blob:dataUrlToBlob(p.data)});
       await loadRec(); render(); toast('読み込みました');
     }catch(e){ alert('読み込めませんでした：'+e.message); }
   };
