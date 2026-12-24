@@ -211,7 +211,7 @@ canvas#repcv{max-width:100%;border-radius:9px;border:1px solid var(--line);margi
      C 清掃           14項目 28点
    データは端末内(IndexedDB)に保存。オフラインでも動作する。
    ================================================================ */
-const APP_VER = '1.3.0';
+const APP_VER = '1.3.1';
 
 const STORES = [
   {id:1, name:'吹田垂水三丁目'},   {id:2, name:'江坂東'},
@@ -1096,6 +1096,8 @@ function renderReport(){
       <button class="btn sub" id="btnPng">🖼 レポートを作る（写真つき）</button>
       <p class="mini">1枚目＝点数とまとめ。2枚目から＝要改善の項目ごとに、コメントと大きい写真。</p>
       <button class="btn" id="btnSendRep" style="display:none;background:#06c755;border-color:#06c755;color:#fff">📤 画像でLINEに送る</button>
+      <button class="btn sub" id="btnSaveRep" style="display:none">📥 スマホに保存する（写真アプリ）</button>
+      <p class="mini" id="saveHint" style="display:none">iPhone：出てきたメニューで「<b>◯枚の画像を保存</b>」をえらぶと、写真アプリに入ります。下の見本を長押し →「写真に保存」でも1枚ずつ保存できます。</p>
       <button class="btn sub" id="btnSendPdf" style="display:none">📄 PDFで送る／保存する（印刷用）</button>
       <div id="repPages"></div>
     </div>`;
@@ -1139,6 +1141,18 @@ async function bindReport(root){
   };
   const sd=root.querySelector('#btnSendRep');
   if(sd) sd.onclick=()=>send(S.repFiles,'画像');
+  const sv=root.querySelector('#btnSaveRep');
+  if(sv) sv.onclick=async()=>{
+    const files=S.repFiles; if(!files||!files.length) return;
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    // iPhoneは写真アプリへ直接は書けない → メニューの「画像を保存」を使う。ほかはそのままダウンロード
+    if(ios&&navigator.canShare&&navigator.canShare({files})){
+      try{ await navigator.share({files}); return; }
+      catch(e){ if(e.name==='AbortError') return; }
+    }
+    files.forEach((f,i)=>setTimeout(()=>dl(f,f.name),i*350));
+    toast(files.length+'枚を保存しました');
+  };
   const sp=root.querySelector('#btnSendPdf');
   if(sp) sp.onclick=()=>send(S.repPdf?[S.repPdf]:[],'PDF');
 }
@@ -1366,6 +1380,7 @@ async function makeReport(rec){
   if(box) box.innerHTML=S.repUrls.map((u,i)=>`<img src="${u}" alt="${i+1}ページ目" style="display:block;width:100%;height:auto;margin-top:10px;border:1px solid #d5dde6;border-radius:8px">`).join('');
   const sd=document.getElementById('btnSendRep'); if(sd){ sd.style.display=''; sd.textContent=`📤 画像でLINEに送る（${files.length}枚）`; }
   const sp=document.getElementById('btnSendPdf'); if(sp) sp.style.display='';
+  ['btnSaveRep','saveHint'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display=''; });
   toast(`レポートができました（${files.length}ページ・写真${nPh}枚）`,4000);
 }
 /* JPEGをそのままA4のPDFにする（外部ライブラリなし） */
